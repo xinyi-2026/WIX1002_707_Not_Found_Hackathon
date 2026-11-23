@@ -9,7 +9,7 @@ public class Food {
     private String foodID;
     private String foodName;
     private double price;
-    private boolean available;
+    boolean available;
     
     //constuctor
     public Food(String foodID, String foodName, double price, boolean available){
