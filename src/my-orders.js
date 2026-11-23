@@ -1,144 +1,433 @@
 
-const orders = [
-  {
-    id: 'SB1024',
-    date: 'Today · 12:30 PM',
-    status: 'Preparing',
-    type: 'current',
-    items: [
-      {
-        name: 'Nasi Lemak',
-        quantity: 1,
-        price: 8.50,
-        image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600'
-      }
-    ],
-    total: 8.50
-  },
-  {
-    id: 'SB1023',
-    date: 'Today · 11:15 AM',
-    status: 'Ready for Pickup',
-    type: 'current',
-    items: [
-      {
-        name: 'Chicken Rice',
-        quantity: 1,
-        price: 9.00,
-        image: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600'
-      }
-    ],
-    total: 9.00
-  },
-  {
-    id: 'SB1020',
-    date: 'Yesterday · 1:20 PM',
-    status: 'Completed',
-    type: 'history',
-    items: [
-      {
-        name: 'Mee Goreng',
-        quantity: 1,
-        price: 7.50,
-        image: 'https://images.unsplash.com/photo-1555126634-323283e090fa?w=600'
-      }
-    ],
-    total: 7.50
+
+/* =========================
+   SmartBite My Orders
+========================= */
+
+// Load saved data
+function readJSON(key, fallback) {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || 'null');
+    return data ?? fallback;
+  } catch (error) {
+    console.error(`Unable to read ${key}:`, error);
+    return fallback;
   }
-]
+}
 
-const ordersList = document.querySelector('#orders-list')
-const tabs = document.querySelectorAll('.order-tab')
+const currentUser = readJSON('smartbiteUser', null);
+const savedOrders = readJSON('smartbiteOrders', []);
 
-let currentTab = 'current'
+const ordersList = document.querySelector('#orders-list');
+const tabs = document.querySelectorAll('.order-tab');
 
-// Display order list
+let currentTab = 'current';
+
+// Check login
+if (
+  localStorage.getItem('smartbiteLoggedIn') !== 'true' ||
+  !currentUser ||
+  currentUser.role !== 'student'
+) {
+  window.location.replace('index.html');
+}
+
+// Add-on pricing
+function getAddOnPrice(item) {
+  const rules = {
+    Rice: {
+      ricePortion: { extra: 1.5 },
+      addEgg: { yes: 1.0 }
+    },
+    Noodles: {
+      noodlePortion: { extra: 1.5 },
+      addEgg: { yes: 1.0 }
+    },
+    Snacks: {
+      sauce: { extra: 0.5 },
+      portion: { extra: 2.0 }
+    },
+    Drinks: {}
+  };
+
+  const itemRules = rules[item.category] || {};
+
+  return Object.entries(item.customizations || {}).reduce(
+    (total, [key, value]) =>
+      total + (itemRules[key]?.[value] || 0),
+    0
+  );
+}
+
+// Customization labels
+function getCustomizationLabels(item) {
+  const labels = {
+    ricePortion: {
+      regular: 'Regular Rice',
+      extra: 'Extra Rice'
+    },
+    noodlePortion: {
+      regular: 'Regular Noodles',
+      extra: 'Extra Noodles'
+    },
+    spiceLevel: {
+      mild: 'Mild',
+      medium: 'Medium',
+      'extra-spicy': 'Extra Spicy'
+    },
+    addEgg: {
+      no: 'No Extra Egg',
+      yes: 'Add Egg'
+    },
+    sauce: {
+      regular: 'Regular Sauce',
+      extra: 'Extra Sauce'
+    },
+    portion: {
+      regular: 'Regular Portion',
+      extra: 'Extra Portion'
+    },
+    iceLevel: {
+      normal: 'Normal Ice',
+      less: 'Less Ice',
+      none: 'No Ice'
+    },
+    sugarLevel: {
+      normal: 'Normal Sugar',
+      less: 'Less Sugar',
+      none: 'No Sugar'
+    }
+  };
+
+  return Object.entries(item.customizations || {})
+    .map(([key, value]) => labels[key]?.[value])
+    .filter(Boolean);
+}
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function formatRM(amount) {
+  return `RM ${Number(amount || 0).toFixed(2)}`;
+}
+
+// Format order date
+function formatOrderDate(order) {
+  const date = new Date(order.confirmedAt || order.createdAt);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Date unavailable';
+  }
+
+  const isToday =
+    date.toDateString() === new Date().toDateString();
+
+  const dateLabel = isToday
+    ? 'Today'
+    : date.toLocaleDateString('en-MY', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+
+  const timeLabel = date.toLocaleTimeString('en-MY', {
+    hour: 'numeric',
+    minute: '2-digit'
+  });
+
+  return `${dateLabel} · ${timeLabel}`;
+}
+
+function formatPickupDate(dateString) {
+  if (!dateString) return 'Not selected';
+
+  return new Date(`${dateString}T00:00:00`).toLocaleDateString(
+    'en-MY',
+    {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    }
+  );
+}
+
+// Normalize saved orders into display format
+function normalizeOrder(order) {
+  const status = order.status || 'Pending';
+
+  const items = (order.items || []).map((item) => {
+    const addOnPrice = getAddOnPrice(item);
+
+    return {
+      ...item,
+      addOnPrice,
+      lineTotal:
+        (Number(item.price) + addOnPrice) * item.quantity
+    };
+  });
+
+  return {
+    ...order,
+    id: String(order.orderId || order.id),
+    date: formatOrderDate(order),
+    status,
+    type: ['Completed', 'Cancelled'].includes(status)
+      ? 'history'
+      : 'current',
+    items,
+    total: Number(order.total || 0),
+    pickupDate: order.pickup?.date || '',
+    pickupWindow: order.pickup?.window || 'Not selected'
+  };
+}
+
+// Only show the current student's orders
+const orders = (Array.isArray(savedOrders) ? savedOrders : [])
+  .filter((order) =>
+    order.customer?.email?.toLowerCase() ===
+    currentUser?.email?.toLowerCase()
+  )
+  .map(normalizeOrder)
+  .sort((a, b) =>
+    new Date(b.confirmedAt || b.createdAt) -
+    new Date(a.confirmedAt || a.createdAt)
+  );
+
+/* =========================
+   Order Progress
+========================= */
+
+const progressSteps = [
+  'Order Placed',
+  'Order Confirmed',
+  'Preparing',
+  'Ready for Pickup',
+  'Completed'
+];
+
+function getProgressIndex(status) {
+  const progressMap = {
+    Pending: 0,
+    'Order Placed': 0,
+    Confirmed: 1,
+    'Order Confirmed': 1,
+    Preparing: 2,
+    Ready: 3,
+    'Ready for Pickup': 3,
+    Completed: 4
+  };
+
+  return progressMap[status] ?? 0;
+}
+
+/* =========================
+   Food Image
+========================= */
+
+function renderFoodImage(item) {
+  if (item.image) {
+    return `
+      <img
+        src="${escapeHTML(item.image)}"
+        alt="${escapeHTML(item.name)}"
+      >
+    `;
+  }
+
+  if (item.sheet) {
+    const isClassic = item.sheet === 'classic';
+    const imageFile = isClassic
+      ? '/menu-foods.png'
+      : '/menu-foods-expanded.png';
+
+    const backgroundSize = isClassic
+      ? '300% 200%'
+      : '400% 300%';
+
+    return `
+      <div
+        class="order-item-food-image"
+        role="img"
+        aria-label="${escapeHTML(item.name)}"
+        style="
+          width: 65px;
+          height: 65px;
+          flex-shrink: 0;
+          border-radius: 10px;
+          background-image: url('${imageFile}');
+          background-size: ${backgroundSize};
+          background-position: ${escapeHTML(item.position || '0% 0%')};
+          background-repeat: no-repeat;
+        "
+      ></div>
+    `;
+  }
+
+  return `
+    <div class="order-item-placeholder">🍽️</div>
+  `;
+}
+
+/* =========================
+   Render Orders
+========================= */
+
 function renderOrders() {
-  const filteredOrders = orders.filter(order => order.type === currentTab)
+  if (!ordersList) return;
+
+  const filteredOrders = orders.filter(
+    (order) => order.type === currentTab
+  );
 
   if (filteredOrders.length === 0) {
-    ordersList.innerHTML = '<p>No orders found.</p>'
-    return
+    ordersList.innerHTML = `
+      <div class="empty-orders">
+        <h3>No ${currentTab === 'current' ? 'current' : 'previous'} orders found.</h3>
+        <p>
+          ${currentTab === 'current'
+            ? 'Your current orders will appear here after checkout.'
+            : 'Your completed orders will appear here.'
+          }
+        </p>
+        <a href="food-menu.html">Explore Food Menu →</a>
+      </div>
+    `;
+
+    return;
   }
 
-  ordersList.innerHTML = filteredOrders.map(order => `
+  ordersList.innerHTML = filteredOrders.map((order) => `
     <article class="order-card">
+
       <div class="order-card-top">
         <div>
-          <h3>Order #${order.id}</h3>
-          <p>${order.date}</p>
+          <h3>Order #${escapeHTML(order.id)}</h3>
+          <p>${escapeHTML(order.date)}</p>
         </div>
-        <span class="order-status">${order.status}</span>
+
+        <span class="order-status">
+          ${escapeHTML(order.status)}
+        </span>
       </div>
 
       <div class="order-card-items">
-        ${order.items.map(item => `
+
+        ${order.items.map((item) => `
           <div class="order-item">
-            <img src="${item.image}" alt="${item.name}">
+
+            ${renderFoodImage(item)}
+
             <div>
-              <h4>${item.name}</h4>
+              <h4>${escapeHTML(item.name)}</h4>
               <p>Quantity: ${item.quantity}</p>
+
+              ${getCustomizationLabels(item).length
+                ? `<p>${getCustomizationLabels(item).map(escapeHTML).join(', ')}</p>`
+                : ''
+              }
             </div>
+
           </div>
         `).join('')}
+
+      </div>
+
+      <div class="order-pickup-info">
+        <span>Pickup: ${escapeHTML(formatPickupDate(order.pickupDate))}</span>
+        <span>${escapeHTML(order.pickupWindow)}</span>
       </div>
 
       <div class="order-card-bottom">
-        <strong>Total: RM ${order.total.toFixed(2)}</strong>
-        <button class="view-details" data-id="${order.id}">
+        <strong>Total: ${formatRM(order.total)}</strong>
+
+        <button class="view-details" data-id="${escapeHTML(order.id)}">
           View Details →
         </button>
       </div>
-    </article>
-  `).join('')
 
-  document.querySelectorAll('.view-details').forEach(button => {
-    button.addEventListener('click', () => {
-      showOrderDetails(button.dataset.id)
-    })
-  })
+    </article>
+  `).join('');
 }
 
-// Display individual order details
+/* =========================
+   View Order Details
+========================= */
+
 function showOrderDetails(orderId) {
-  const order = orders.find(item => item.id === orderId)
+  const order = orders.find(
+    (item) => item.id === orderId
+  );
 
-  if (!order) return
+  if (!order || !ordersList) return;
 
-  const progressSteps = [
-    'Order Placed',
-    'Order Confirmed',
-    'Preparing',
-    'Ready for Pickup',
-    'Completed'
-  ]
-
-  const currentStep = progressSteps.indexOf(order.status)
+  const currentStep = getProgressIndex(order.status);
 
   ordersList.innerHTML = `
-    <button class="back-button" id="back-button">
+    <button class="back-button" id="back-button" type="button">
       ← Back to My Orders
     </button>
 
     <div class="order-detail-card">
-      <h2>Order #${order.id}</h2>
-      <p>${order.date}</p>
-      <span class="order-status">${order.status}</span>
+
+      <div class="order-card-top">
+        <div>
+          <h2>Order #${escapeHTML(order.id)}</h2>
+          <p>${escapeHTML(order.date)}</p>
+        </div>
+
+        <span class="order-status">
+          ${escapeHTML(order.status)}
+        </span>
+      </div>
+
+      <h3>Pickup Information</h3>
+
+      <p>
+        ${escapeHTML(formatPickupDate(order.pickupDate))}
+        · ${escapeHTML(order.pickupWindow)}
+      </p>
 
       <h3>Order Items</h3>
 
-      ${order.items.map(item => `
+      ${order.items.map((item) => `
         <div class="detail-item">
-          <img src="${item.image}" alt="${item.name}">
+
+          ${renderFoodImage(item)}
+
           <div>
-            <h4>${item.name}</h4>
+            <h4>${escapeHTML(item.name)}</h4>
             <p>Quantity: ${item.quantity}</p>
-            <p>RM ${item.price.toFixed(2)}</p>
+            <p>Base Price: ${formatRM(item.price)}</p>
+            <p>Add-ons: ${formatRM(item.addOnPrice)}</p>
+
+            ${getCustomizationLabels(item).length
+              ? `<p>${getCustomizationLabels(item).map(escapeHTML).join(', ')}</p>`
+              : ''
+            }
+
+            <strong>${formatRM(item.lineTotal)}</strong>
           </div>
+
         </div>
       `).join('')}
 
-      <h3>Total: RM ${order.total.toFixed(2)}</h3>
+      <h3>Payment Method</h3>
+      <p>
+        ${order.paymentMethod === 'online'
+          ? 'Online Payment (Demo)'
+          : 'Pay at Counter'
+        }
+      </p>
+
+      <h3>Total: ${formatRM(order.total)}</h3>
 
       <h3>Order Progress</h3>
 
@@ -150,25 +439,62 @@ function showOrderDetails(orderId) {
           </div>
         `).join('')}
       </div>
-    </div>
-  `
 
-  document.querySelector('#back-button').addEventListener('click', () => {
-  renderOrders()
-})
+    </div>
+  `;
 }
 
-// Switch between Current Orders and Order History
-tabs.forEach(tab => {
+/* =========================
+   Event Listeners
+========================= */
+
+// Switch Current Orders / History
+tabs.forEach((tab) => {
   tab.addEventListener('click', () => {
-    currentTab = tab.dataset.tab
+    currentTab = tab.dataset.tab;
 
-    tabs.forEach(item => item.classList.remove('active'))
-    tab.classList.add('active')
+    tabs.forEach((item) => item.classList.remove('active'));
+    tab.classList.add('active');
 
-    renderOrders()
-  })
-})
+    renderOrders();
+  });
+});
+
+// Delegate View Details and Back buttons
+ordersList?.addEventListener('click', (event) => {
+
+  const viewButton = event.target.closest('.view-details');
+
+  if (viewButton) {
+    showOrderDetails(viewButton.dataset.id);
+    return;
+  }
+
+  if (event.target.closest('#back-button')) {
+    renderOrders();
+  }
+});
 
 // Initial display
-renderOrders()
+renderOrders();
+// Automatically refresh orders when Staff updates their status
+window.addEventListener('storage', (event) => {
+  if (event.key !== 'smartbiteOrders') return;
+
+  const latestOrders = readJSON('smartbiteOrders', []);
+
+  const refreshedOrders = latestOrders
+    .filter((order) =>
+      order.customer?.email?.toLowerCase() ===
+      currentUser?.email?.toLowerCase()
+    )
+    .map(normalizeOrder)
+    .sort((a, b) =>
+      new Date(b.confirmedAt || b.createdAt) -
+      new Date(a.confirmedAt || a.createdAt)
+    );
+
+  orders.splice(0, orders.length, ...refreshedOrders);
+
+  renderOrders();
+});

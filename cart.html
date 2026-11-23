@@ -1,0 +1,115 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <meta
+    name="description"
+    content="Review and customise your SmartBite food order."
+  />
+
+  <title>SmartBite | Your Cart</title>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./src/cart.css" />
+</head>
+
+<body>
+
+  <!-- Cart Header -->
+  <header class="cart-page-header">
+
+    <a href="home.html" class="brand-logo" aria-label="SmartBite home">
+      <span class="logo-mark">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+        </svg>
+      </span>
+
+      <span>Smart<span class="logo-highlight">Bite</span></span>
+    </a>
+
+    <a href="food-menu.html" class="continue-shopping-link">
+      ← Continue Shopping
+    </a>
+
+  </header>
+
+  <!-- Main Cart -->
+  <main class="cart-page-main">
+
+    <div class="cart-page-heading">
+      <div>
+        <p class="section-kicker">YOUR ORDER</p>
+        <h1>Shopping Cart</h1>
+        <p>Review your food and customise your favourites.</p>
+      </div>
+    </div>
+
+    <div class="cart-page-layout">
+
+      <!-- Cart Items -->
+      <section
+        class="cart-page-items"
+        id="cart-page-items"
+        aria-label="Shopping cart items"
+      >
+        <!-- Cart items will be displayed by JavaScript -->
+      </section>
+
+      <!-- Order Summary -->
+      <aside class="cart-summary">
+
+        <h2>Order Summary</h2>
+        <div id="cart-active-promotions" class="cart-active-promotions"></div>
+        <div class="cart-summary-row">
+          <span>Food Subtotal</span>
+          <strong id="cart-page-subtotal">RM 0.00</strong>
+        </div>
+
+        <div class="cart-summary-row">
+          <span>Add-ons</span>
+          <strong id="cart-page-addons">RM 0.00</strong>
+        </div>
+
+        <div class="cart-summary-row">
+            <span>Discounts</span>
+            <strong id="cart-page-discounts">RM 0.00</strong>
+        </div>
+        <div class="cart-summary-divider"></div>
+
+        <div class="cart-summary-total">
+          <span>Total</span>
+          <strong id="cart-page-total">RM 0.00</strong>
+        </div>
+
+        <button
+          class="proceed-checkout-button"
+          id="proceed-to-checkout"
+          type="button"
+          disabled
+        >
+          Proceed to Checkout →
+        </button>
+
+        <p class="cart-summary-note">
+          Your order details will be reviewed before checkout.
+        </p>
+
+      </aside>
+
+    </div>
+
+  </main>
+
+  <script type="module" src="./src/cart.js"></script>
+
+</body>
+</html>

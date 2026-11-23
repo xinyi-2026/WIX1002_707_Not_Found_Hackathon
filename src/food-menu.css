@@ -61,7 +61,7 @@ svg {
   stroke-width: 1.8;
 }
 
-.site-header {
+ .site-header{
   position: sticky;
   z-index: 20;
   top: 0;
@@ -70,7 +70,7 @@ svg {
   backdrop-filter: blur(18px);
 }
 
-.nav-shell {
+ .nav-shell{
   display: flex;
   width: min(100% - 64px, 1320px);
   height: 78px;
@@ -1227,4 +1227,51 @@ svg {
 
 .login-modal-button:hover {
   background: #cf5e24;
+}
+
+/* Food Availability Badge */
+
+.food-image {
+  position: relative;
+}
+
+.food-availability-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.food-availability-badge.available {
+  background: #E6F5EC;
+  color: #38815A;
+}
+
+.food-availability-badge.unavailable {
+  background: #FCE9E6;
+  color: #C65D52;
+}
+
+/* Unavailable Food Button */
+
+.add-button:disabled {
+  background: #E8E2DC;
+  color: #9B9087;
+  border-color: #E8E2DC;
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.add-button:disabled:hover {
+  background: #E8E2DC;
+  color: #9B9087;
+  transform: none;
+  box-shadow: none;
 }
