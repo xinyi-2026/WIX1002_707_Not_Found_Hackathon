@@ -35,9 +35,18 @@ public class InventoryItem {
         return stockQuantity > 0;
     }
     
-    public boolean reduceStock(int quantity) {
-        if (!food.isAvailable() || quantity <= 0 || stockQuantity < quantity) {
-            return false;
+    public boolean reduceStock(int quantity) throws InvalidFoodException{
+               
+        if(!food.isAvailable()){
+            throw new InvalidFoodException("Food is unavailable");
+        }
+        
+        if(quantity <= 0){
+            throw new InvalidFoodException("Invalid quantity!");
+        }
+        
+        if(stockQuantity < quantity){
+            throw new InvalidFoodException("Insufficient stock!");
         }
 
         stockQuantity -= quantity;
