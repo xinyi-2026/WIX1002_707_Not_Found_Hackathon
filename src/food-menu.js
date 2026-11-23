@@ -158,18 +158,116 @@ const sampleFoodItems = [
   },
 ]
 
+/* =========================
+   Shared Ingredient Availability
+========================= */
+
+const INVENTORY_KEY = 'smartbiteIngredients';
+
+const defaultIngredientStock = {
+  1: 20, // Rice
+  2: 0,  // Chicken
+  3: 5,  // Eggs
+  4: 12, // Yellow Noodles
+  5: 1,  // Potatoes
+  6: 6,  // Milo Powder
+  7: 4,  // Tea Leaves
+  8: 0   // Oranges
+};
+
+const foodIngredientRequirements = {
+  1: [1, 3],
+  2: [1, 2],
+  3: [1, 3],
+  4: [1, 2],
+  5: [3, 4],
+  6: [4],
+  7: [4],
+  8: [2, 4],
+  9: [5],
+  10: [5],
+  11: [2],
+  12: [],
+  13: [6],
+  14: [7],
+  15: [7],
+  16: [8]
+};
+
+function getCurrentIngredientStock() {
+  const stock = { ...defaultIngredientStock };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(INVENTORY_KEY) || '[]'
+    );
+
+    if (Array.isArray(saved)) {
+      saved.forEach((item) => {
+        if (
+          Number.isInteger(item.id) &&
+          Number.isFinite(item.quantity) &&
+          item.quantity >= 0 &&
+          Object.hasOwn(stock, item.id)
+        ) {
+          stock[item.id] = item.quantity;
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Unable to load inventory:', error);
+  }
+
+  return stock;
+}
+
+function isFoodAvailable(item) {
+  const stock = getCurrentIngredientStock();
+
+  const requiredIngredients =
+    foodIngredientRequirements[item.id] || [];
+
+  return requiredIngredients.every(
+    (ingredientId) => stock[ingredientId] > 0
+  );
+}
+
  const params = new URLSearchParams(window.location.search)
 const requestedCategory = params.get('category')
 
 const allowedCategories = ['Rice', 'Noodles', 'Snacks', 'Drinks']
+
+ 
+// Load saved cart from localStorage
+const savedCart = (() => {
+  try {
+    const storedCart = JSON.parse(
+      localStorage.getItem('smartbiteCart') || '[]'
+    );
+
+    return Array.isArray(storedCart) ? storedCart : [];
+  } catch (error) {
+    console.error('Unable to load saved cart:', error);
+    return [];
+  }
+})();
 
 const state = {
   category: allowedCategories.includes(requestedCategory)
     ? requestedCategory
     : 'All',
   search: '',
-  cart: [],
+  cart: savedCart,
+};
+
+// Save cart whenever it changes
+function saveCart() {
+  localStorage.setItem(
+    'smartbiteCart',
+    JSON.stringify(state.cart)
+  );
 }
+
 
 document.querySelector('#menu-app').innerHTML = `
   <header class="site-header">
@@ -282,7 +380,7 @@ document.querySelector('#menu-app').innerHTML = `
       <button class="checkout-button" type="button">
         Continue to cart ${icons.arrow}
       </button>
-      <p>Checkout will be available when the Java backend is connected.</p>
+      <p>Review and customise your food before checkout.</p>
     </div>
   </aside>
 
@@ -305,37 +403,66 @@ function getVisibleItems() {
   })
 }
 
+
 function renderMenu() {
-  const items = getVisibleItems()
+  const items = getVisibleItems();
+
   foodGrid.innerHTML = items
-    .map(
-      (item) => `
-        <article class="food-card">
-          <div class="food-image food-image--${item.sheet}" style="background-position: ${item.position}" role="img" aria-label="${item.name}">
+    .map((item) => {
+      const available = isFoodAvailable(item);
+
+      return `
+        <article class="food-card ${available ? '' : 'is-unavailable'}">
+
+          <div
+            class="food-image food-image--${item.sheet}"
+            style="background-position: ${item.position}"
+            role="img"
+            aria-label="${item.name}"
+          >
             <span class="category-badge">${item.category}</span>
+
+            <span class="food-availability-badge ${available ? 'available' : 'unavailable'}">
+              ${available ? 'Available' : 'Unavailable'}
+            </span>
           </div>
+
           <div class="food-card-body">
+
             <div class="food-card-heading">
               <h3>${item.name}</h3>
               <strong>RM ${item.price.toFixed(2)}</strong>
             </div>
+
             <p>${item.description}</p>
-            <button class="add-button" type="button" data-item-id="${item.id}">
-              ${icons.plus}<span>Add to Cart</span>
+
+            <button
+              class="add-button"
+              type="button"
+              data-item-id="${item.id}"
+              ${available ? '' : 'disabled'}
+            >
+              ${icons.plus}
+              <span>${available ? 'Add to Cart' : 'Unavailable'}</span>
             </button>
+
           </div>
         </article>
-      `,
-    )
-    .join('')
+      `;
+    })
+    .join('');
 
-  document.querySelector('#result-count').textContent = `Showing ${items.length} ${items.length === 1 ? 'item' : 'items'}`
-  emptyState.hidden = items.length !== 0
-  foodGrid.hidden = items.length === 0
+  document.querySelector('#result-count').textContent =
+    `Showing ${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+
+  emptyState.hidden = items.length !== 0;
+  foodGrid.hidden = items.length === 0;
 
   document.querySelectorAll('.add-button').forEach((button) => {
-    button.addEventListener('click', () => addToCart(Number(button.dataset.itemId), button))
-  })
+    button.addEventListener('click', () =>
+      addToCart(Number(button.dataset.itemId), button)
+    );
+  });
 }
 
 function showToast(message) {
@@ -391,15 +518,24 @@ function addToCart(itemId, button) {
     return
   }
 
-  const item = sampleFoodItems.find((food) => food.id === itemId)
-  const cartItem = state.cart.find((food) => food.id === itemId)
+   const item = sampleFoodItems.find((food) => food.id === itemId)
+
+if (!item) return;
+
+// Check ingredient availability
+if (!isFoodAvailable(item)) {
+  showToast(`${item.name} is currently unavailable.`);
+  return;
+}
+
+const cartItem = state.cart.find((food) => food.id === itemId)
 
   if (cartItem) {
     cartItem.quantity += 1
   } else {
     state.cart.push({ ...item, quantity: 1 })
   }
-
+  saveCart()
   button.classList.add('is-added')
   button.querySelector('span').textContent = 'Added'
   window.setTimeout(() => {
@@ -413,6 +549,8 @@ function addToCart(itemId, button) {
 
 function removeFromCart(itemId) {
   state.cart = state.cart.filter((item) => item.id !== itemId)
+
+  saveCart()
   renderCart()
 }
 
@@ -518,9 +656,19 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeCart()
 })
 
-document.querySelector('.checkout-button').addEventListener('click', () => {
-  showToast('Shopping Cart page will be connected with the Java backend.')
-})
+// Navigate to the independent Cart Page
+const checkoutButton = document.querySelector('.checkout-button');
+
+checkoutButton?.addEventListener('click', () => {
+  if (state.cart.length === 0) {
+    showToast('Your cart is empty.');
+    return;
+  }
+
+  saveCart();
+
+  window.location.href = 'cart.html';
+});
 
 
 
@@ -533,3 +681,10 @@ document.querySelector('.mobile-menu-button').addEventListener('click', (event) 
 
 renderMenu()
 renderCart()
+
+// Refresh menu when Staff updates ingredient stock
+window.addEventListener('storage', (event) => {
+  if (event.key === INVENTORY_KEY) {
+    window.location.reload();
+  }
+});

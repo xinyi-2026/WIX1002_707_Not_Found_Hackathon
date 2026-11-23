@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartBite | Stall Dashboard</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./src/staff-dashboard.css">
+</head>
+
+<body>
+
+  <div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a href="home.html" class="brand-logo" aria-label="SmartBite home">
+  <span class="logo-mark">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+      <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+    </svg>
+  </span>
+  <span>Smart<span class="logo-highlight">Bite</span></span>
+</a>
+
+      <p class="sidebar-label">STALL MANAGEMENT</p>
+
+      <nav class="sidebar-nav">
+  <a href="#sales-overview" class="sidebar-link active">Dashboard</a>
+  <a href="#orders" class="sidebar-link">Orders</a>
+  <a href="#menu-management" class="sidebar-link">Menu Management</a>
+  <a href="#ai-insights" class="sidebar-link">AI Insights</a>
+</nav>
+
+      <div class="sidebar-bottom">
+        <a href="index.html" class="sidebar-link logout-link">Log Out</a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+
+      <header class="dashboard-header">
+        <div>
+          <p class="header-eyebrow">STALL OWNER PANEL</p>
+          <h1>Dashboard</h1>
+          <p class="header-description">Here's how your stall is performing today.</p>
+        </div>
+
+        <div class="header-right">
+          <span class="date-display" id="current-date"></span>
+          <div class="staff-profile">
+            <div class="profile-avatar">S</div>
+            <div class="profile-info">
+              <strong>Stall Owner</strong>
+              <span>Staff Account</span>
+            </div>
+          </div>
+        </div>
+      </header>
+<div class="dashboard-view active" id="dashboard-view">
+      <!-- Sales Overview -->
+<section class="sales-overview" id="sales-overview">
+
+  <div class="section-heading">
+    <div>
+      <h2>Sales Overview</h2>
+      <p>Track your stall's performance at a glance.</p>
+    </div>
+
+    <select id="sales-period">
+      <option value="today">Today</option>
+      <option value="week">This Week</option>
+      <option value="month">This Month</option>
+    </select>
+  </div>
+
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-top">
+        <span>Total Sales</span>
+        <span class="stat-icon">💰</span>
+      </div>
+      <h3 id="total-sales">RM 1,248.50</h3>
+      <p class="stat-growth positive">↑ 12.8% from previous day</p>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-top">
+        <span>Total Orders</span>
+        <span class="stat-icon">🛍️</span>
+      </div>
+      <h3 id="total-orders">86</h3>
+      <p class="stat-growth positive">↑ 8 orders from previous day</p>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-top">
+        <span>Average Order Value</span>
+        <span class="stat-icon">📊</span>
+      </div>
+      <h3 id="average-order">RM 14.52</h3>
+      <p class="stat-note">Average spending per order</p>
+    </div>
+
+  </div>
+
+</section>
+
+<!-- Sales Analytics -->
+<section class="sales-analytics">
+
+  <div class="section-heading">
+    <div>
+      <h2>Sales Analytics</h2>
+      <p>Explore your stall's sales performance.</p>
+    </div>
+    <span class="chart-label">Last 7 Days</span>
+  </div>
+
+  <div class="analytics-grid">
+
+    <!-- Weekly Sales Line Chart -->
+    <div class="chart-card">
+      <div class="chart-title">
+        <div>
+          <h3>Weekly Sales</h3>
+          <p>Daily revenue performance</p>
+        </div>
+      </div>
+
+      <div class="line-chart-container">
+        <canvas id="weekly-sales-chart"></canvas>
+      </div>
+
+      <div class="selected-data">
+        <span>Selected Day</span>
+        <strong id="selected-day">Saturday</strong>
+        <span>Revenue</span>
+        <strong id="selected-revenue">RM 1,200.00</strong>
+      </div>
+    </div>
+
+    <!-- Sales Distribution Donut Chart -->
+    <div class="chart-card">
+      <div class="chart-title">
+        <div>
+          <h3>Sales Distribution</h3>
+          <p>Revenue by food category</p>
+        </div>
+      </div>
+
+      <div class="donut-container">
+        <canvas id="sales-donut-chart"></canvas>
+      </div>
+
+      <div class="selected-data">
+        <span>Selected Category</span>
+        <strong id="selected-category">Rice</strong>
+        <span>Revenue Share</span>
+        <strong id="selected-category-share">40%</strong>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- Popular Foods -->
+<section class="popular-foods">
+
+  <div class="section-heading">
+    <div>
+      <h2>Popular Foods</h2>
+      <p>Discover your best-selling menu items.</p>
+    </div>
+    <span class="chart-label">This Week</span>
+  </div>
+
+  <div class="popular-food-grid" id="popular-food-grid">
+    <!-- Food cards will be generated by JavaScript -->
+  </div>
+
+</section>
+</div>
+
+<div class="dashboard-view" id="orders-view">
+<!-- Orders Management -->
+<section class="orders-management" id="orders">
+
+  <div class="section-heading">
+    <div>
+      <h2>Order Overview</h2>
+<p>Monitor your orders and track their progress.</p>
+    </div>
+    <span class="chart-label">Today's Orders</span>
+  </div>
+
+  <!-- Order Summary -->
+  <div class="order-summary-grid">
+
+    <div class="order-summary-card">
+      <span>Pending</span>
+      <h3 id="pending-count">5</h3>
+      <p>Waiting for confirmation</p>
+    </div>
+
+    <div class="order-summary-card">
+      <span>Preparing</span>
+      <h3 id="preparing-count">8</h3>
+      <p>Currently being prepared</p>
+    </div>
+
+    <div class="order-summary-card">
+      <span>Ready for Pickup</span>
+      <h3 id="ready-count">4</h3>
+      <p>Waiting for collection</p>
+    </div>
+
+    <div class="order-summary-card">
+      <span>Completed</span>
+      <h3 id="completed-count">7</h3>
+      <p>Successfully collected</p>
+    </div>
+
+  </div>
+
+<!-- Pickup Capacity Management -->
+<div class="pickup-capacity-section">
+
+  <div class="section-heading">
+    <div>
+      <h2>Pickup Capacity Management</h2>
+      <p>Monitor order limits for each 15-minute pickup window.</p>
+    </div>
+
+    <span class="chart-label">Peak Hour Management</span>
+  </div>
+
+<div class="pickup-capacity-date-control">
+  <label for="staff-capacity-date">Manage Pickup Date</label>
+  <input
+    type="date"
+    id="staff-capacity-date"
+  >
+</div>
+
+  <div class="pickup-capacity-table-wrapper">
+
+    <table class="pickup-capacity-table">
+
+      <thead>
+        <tr>
+          <th>Pickup Window</th>
+          <th>Maximum Orders</th>
+          <th>Booked Orders</th>
+          <th>Remaining Slots</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+     
+<tbody id="pickup-capacity-body">
+</tbody>
+    </table>
+
+  </div>
+
+</div>
+
+  <!-- Orders Table -->
+  <div class="orders-table-card">
+
+    <div class="orders-table-heading">
+      <div>
+        <h3>Recent Orders</h3>
+        <p>Manage incoming and ongoing orders.</p>
+      </div>
+    </div>
+
+    <div class="orders-table-wrapper">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Order Time</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+       <tbody>
+  <!-- Orders will be generated by JavaScript -->
+</tbody> 
+      </table>
+    </div>
+
+  </div>
+
+</section>
+</div>
+<!-- Menu Management View -->
+<div class="dashboard-view" id="menu-view">
+
+  
+<section class="menu-management" id="menu-management">
+
+  <!-- Menu Tabs -->
+  <div class="menu-tabs">
+    <button class="menu-tab active" type="button" data-tab="food-items">
+      🍱 Food Items
+    </button>
+
+    <button class="menu-tab" type="button" data-tab="inventory">
+      📦 Ingredient Inventory
+    </button>
+
+    <button class="menu-tab" type="button" data-tab="sales-report">
+        📊 Daily Sales Report
+    </button>
+  </div>
+
+  <!-- Food Items Panel -->
+  <div class="menu-tab-panel active" id="food-items-panel">
+
+    <div class="menu-panel-heading">
+      <div>
+        <h2>Food Items</h2>
+        <p>Manage your food menu, prices and availability.</p>
+      </div>
+
+      <button class="add-food-button" type="button">
+        + Add New Item
+      </button>
+    </div>
+
+    <div id="food-items-list" class="food-items-grid">
+      <!-- Food items will be displayed here -->
+    </div>
+
+  </div>
+
+  <!-- Ingredient Inventory Panel -->
+  <div class="menu-tab-panel" id="inventory-panel" hidden>
+
+    <div class="menu-panel-heading">
+      <div>
+        <h2>Ingredient Inventory</h2>
+        <p>Monitor ingredient stock and availability.</p>
+      </div>
+
+      <button class="add-ingredient-button" type="button">
+        + Add Ingredient
+      </button>
+    </div>
+
+    <div id="inventory-list">
+      <!-- Ingredient inventory will be displayed here -->
+    </div>
+
+  </div>
+
+
+
+<!-- Daily Sales Report Panel -->
+<div class="menu-tab-panel" id="sales-report-panel" hidden>
+
+  <!-- Report Heading -->
+  <div class="menu-panel-heading">
+    <div>
+      <h2>Daily Sales Report</h2>
+      <p>Detailed insights into your daily sales performance.</p>
+    </div>
+
+    <div class="report-actions">
+      <input
+        type="date"
+        id="daily-report-date"
+        aria-label="Select report date"
+      >
+
+      <button
+        class="export-report-button"
+        id="export-daily-report"
+        type="button"
+      >
+        ↓ Export Excel
+      </button>
+    </div>
+  </div>
+
+  <!-- Sales Charts -->
+  <div class="daily-report-charts">
+
+    <!-- Hourly Sales -->
+    <div class="daily-report-chart-card">
+      <div class="daily-report-card-heading">
+        <h3>Hourly Sales</h3>
+        <p>Revenue performance throughout the day.</p>
+      </div>
+
+      <div class="daily-report-chart-container">
+        <canvas id="hourly-sales-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Category Sales -->
+    <div class="daily-report-chart-card">
+      <div class="daily-report-card-heading">
+        <h3>Sales by Category</h3>
+        <p>Revenue contribution from each food category.</p>
+      </div>
+
+      <div class="daily-report-chart-container category-chart-container">
+        <canvas id="category-sales-chart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Food Sales Breakdown -->
+  <div class="daily-report-table-card">
+
+    <div class="daily-report-card-heading">
+      <h3>Food Sales Breakdown</h3>
+      <p>Detailed sales performance of individual food items.</p>
+    </div>
+
+    <div class="daily-report-table-wrapper">
+      <table class="daily-sales-table">
+
+        <thead>
+          <tr>
+            <th>Food Item</th>
+            <th>Category</th>
+            <th>Units Sold</th>
+            <th>Revenue</th>
+          </tr>
+        </thead>
+
+        <tbody id="daily-food-sales-body">
+          <!-- Sales records will be displayed here -->
+        </tbody>
+
+      </table>
+    </div>
+
+  </div>
+
+</div>
+
+</section>
+
+
+</div>
+<div class="dashboard-view" id="ai-view">
+
+<!-- AI Promotion Suggestions -->
+<section class="ai-suggestions" id="ai-insights">
+  <div class="section-heading">
+    <div>
+      <h2>AI Promotion Suggestions</h2>
+      <p>Smart recommendations to grow your stall sales.</p>
+    </div>
+    <span class="ai-badge">✦ AI Powered</span>
+  </div>
+
+  
+
+<div class="suggestion-grid">
+
+  <!-- 1. Smart Bundle -->
+  <div class="suggestion-card">
+    <div class="suggestion-icon">🍱</div>
+    <span class="suggestion-tag">BUNDLE DEAL</span>
+    <h3>Smart Bundle Recommendation</h3>
+    <p>
+      Pair popular food items with slower-selling products
+      to encourage customers to try more items.
+    </p>
+    <div class="suggestion-action">
+      <strong>Suggested Action</strong>
+      <span id="insight-bundle-action">
+        Create a Nasi Lemak + Iced Milo combo.
+      </span>
+    </div>
+  </div>
+
+  <!-- 2. Happy Hour -->
+  <div class="suggestion-card">
+    <div class="suggestion-icon">🕒</div>
+    <span class="suggestion-tag">TIME-BASED PROMOTION</span>
+    <h3>Happy Hour Opportunity</h3>
+    <p>
+      Identify quieter business hours and recommend
+      special promotions to attract more customers.
+    </p>
+    <div class="suggestion-action">
+      <strong>Suggested Action</strong>
+      <span id="insight-hour-action">
+        Introduce a 2 PM – 4 PM special deal.
+      </span>
+    </div>
+  </div>
+
+  <!-- 3. Slow-Moving Food -->
+  <div class="suggestion-card">
+    <div class="suggestion-icon">📉</div>
+    <span class="suggestion-tag">SALES PERFORMANCE</span>
+    <h3>Slow-Moving Food Alert</h3>
+    <p>
+      Detect menu items with consistently low sales
+      and highlight products that need attention.
+    </p>
+    <div class="suggestion-action">
+      <strong>Suggested Action</strong>
+      <span id="insight-slow-action">
+        Review underperforming menu items.
+      </span>
+    </div>
+  </div>
+
+  <!-- 4. Sales Trends -->
+  <div class="suggestion-card">
+    <div class="suggestion-icon">📊</div>
+    <span class="suggestion-tag">TREND ANALYSIS</span>
+    <h3>Sales Trend Insights</h3>
+    <p>
+      Analyse historical sales patterns to identify
+      growing or declining food categories.
+    </p>
+    <div class="suggestion-action">
+      <strong>Suggested Action</strong>
+      <span id="insight-trend-action">
+        Adjust promotions based on sales trends.
+      </span>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- Discount Management -->
+<div class="discount-management-panel">
+
+  <div class="section-heading">
+    <div>
+      <h2>Discount & Promotion Management</h2>
+      <p>Review recommended promotions and manage active discounts.</p>
+    </div>
+    <span class="ai-badge">✦ Smart Recommendations</span>
+  </div>
+
+  <div
+    id="discount-recommendation-grid"
+    class="discount-recommendation-grid"
+  ></div>
+
+  <div class="active-promotions-section">
+    <h3>Active Promotions</h3>
+    <div id="active-promotions-list"></div>
+  </div>
+
+</div>
+
+
+</section>
+</div>
+
+    </main>
+
+  </div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- ExcelJS Library -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+
+<script src="./src/staff-dashboard.js"></script>
+</body>
+</html>

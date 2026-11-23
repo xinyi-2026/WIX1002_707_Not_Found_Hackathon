@@ -355,17 +355,70 @@ document.querySelector('#forgot-password').addEventListener('click', () => {
   status.className = 'form-status is-info'
 })
 
+
 authForm.addEventListener('submit', (event) => {
   event.preventDefault()
   status.textContent = ''
+
   if (!validateForm()) return
 
-  status.textContent =
-    state.mode === 'register'
-      ? 'Your details look good. Account creation will be enabled when the Java backend API is connected.'
-      : 'Your details look good. Login will be enabled when the Java backend API is connected.'
-  status.className = 'form-status is-info'
+  const email = emailInput.value.trim().toLowerCase()
+
+  if (state.mode === 'register') {
+
+    // Save a demo profile without storing the password
+    const demoProfile = {
+      fullName: document.querySelector('#full-name').value.trim(),
+      campusId: document.querySelector('#campus-id').value.trim(),
+      email,
+      role: isStudentSelected() ? 'student' : 'owner'
+    }
+
+    localStorage.setItem(
+      'smartbiteUser',
+      JSON.stringify(demoProfile)
+    )
+
+    localStorage.setItem('smartbiteLoggedIn', 'true')
+
+    status.textContent =
+      'Demo account created successfully!'
+
+    status.className = 'form-status is-info'
+
+    window.location.href = 'food-menu.html'
+
+  } else {
+
+    // Demo login: match the saved profile email.
+    // Password authentication will be handled by the backend.
+    let savedProfile = null
+
+    try {
+      savedProfile = JSON.parse(
+        localStorage.getItem('smartbiteUser') || 'null'
+      )
+    } catch (error) {
+      console.error('Unable to read demo profile:', error)
+    }
+
+    if (!savedProfile || savedProfile.email !== email) {
+      status.textContent =
+        'No matching demo account. Please create an account first.'
+
+      status.className = 'form-status is-error'
+      return
+    }
+
+    localStorage.setItem('smartbiteLoggedIn', 'true')
+
+    status.textContent = 'Demo login successful!'
+    status.className = 'form-status is-info'
+
+    window.location.href = 'food-menu.html'
+  }
 })
+
 const initialMode = new URLSearchParams(window.location.search).get('mode')
 
 if (initialMode === 'register') {

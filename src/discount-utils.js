@@ -1,0 +1,205 @@
+
+/* =========================
+   SmartBite Shared Discounts
+========================= */
+
+export const PROMO_KEY = 'smartbiteActivePromotions';
+
+export function loadActivePromotions() {
+  try {
+    const promotions = JSON.parse(
+      localStorage.getItem(PROMO_KEY) || '[]'
+    );
+
+    return Array.isArray(promotions)
+      ? promotions.filter((promo) => promo.active === true)
+      : [];
+  } catch (error) {
+    console.error('Unable to load promotions:', error);
+    return [];
+  }
+}
+
+function roundMoney(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function calculateCartDiscounts(items = [], addOnTotal = 0) {
+
+  const promotions = loadActivePromotions();
+
+  const subtotal = items.reduce(
+    (sum, item) =>
+      sum + Number(item.price || 0) * Number(item.quantity || 0),
+    0
+  );
+
+  const safeAddOns = Number(addOnTotal) || 0;
+
+  // Track quantities so the same unit cannot receive
+  // both a bundle discount and an item discount.
+  const remainingQuantities = new Map();
+  const itemById = new Map();
+
+  items.forEach((item) => {
+    const id = Number(item.id);
+
+    remainingQuantities.set(
+      id,
+      (remainingQuantities.get(id) || 0) +
+        Number(item.quantity || 0)
+    );
+
+    itemById.set(id, item);
+  });
+
+  let bundleDiscount = 0;
+  let itemDiscount = 0;
+  let orderDiscount = 0;
+
+  const appliedPromotions = [];
+
+  // 1. Apply bundle promotions first
+  promotions
+    .filter((promo) => promo.type === 'bundle')
+    .forEach((promo) => {
+
+      const ids = promo.itemIds || [];
+
+      if (ids.length < 2) return;
+
+      const pairCount = Math.min(
+        ...ids.map((id) => remainingQuantities.get(id) || 0)
+      );
+
+      if (pairCount <= 0) return;
+
+      const originalBundlePrice = ids.reduce(
+        (sum, id) =>
+          sum + Number(itemById.get(id)?.price || 0),
+        0
+      );
+
+      const savingPerBundle = Math.max(
+        0,
+        originalBundlePrice - Number(promo.bundlePrice || 0)
+      );
+
+      const saving = savingPerBundle * pairCount;
+
+      if (saving <= 0) return;
+
+      bundleDiscount += saving;
+
+      ids.forEach((id) => {
+        remainingQuantities.set(
+          id,
+          (remainingQuantities.get(id) || 0) - pairCount
+        );
+      });
+
+      appliedPromotions.push(
+        `${promo.name} (save RM ${roundMoney(saving).toFixed(2)})`
+      );
+    });
+
+  // 2. Apply the best eligible item discount to
+  // the remaining quantity of each item.
+  const itemPromotions = promotions.filter(
+    (promo) => promo.type === 'item'
+  );
+
+  const itemIds = [...new Set(
+    itemPromotions.map((promo) => Number(promo.itemId))
+  )];
+
+  itemIds.forEach((itemId) => {
+
+    const quantity = remainingQuantities.get(itemId) || 0;
+    const item = itemById.get(itemId);
+
+    if (!item || quantity <= 0) return;
+
+    const candidates = itemPromotions.filter(
+      (promo) => Number(promo.itemId) === itemId
+    );
+
+    const bestPromotion = candidates.sort((a, b) => {
+      const discountA =
+        Number(item.price) * Number(a.percent || 0) / 100;
+
+      const discountB =
+        Number(item.price) * Number(b.percent || 0) / 100;
+
+      return discountB - discountA;
+    })[0];
+
+    const unitDiscount =
+      Number(item.price) * Number(bestPromotion.percent || 0) / 100;
+
+    const saving = unitDiscount * quantity;
+
+    if (saving <= 0) return;
+
+    itemDiscount += saving;
+    remainingQuantities.set(itemId, 0);
+
+    appliedPromotions.push(
+      `${bestPromotion.name} (save RM ${roundMoney(saving).toFixed(2)})`
+    );
+  });
+
+  // 3. Apply at most one order-level discount.
+  // The minimum spend is checked before discounts.
+  const orderCandidates = promotions.filter(
+    (promo) =>
+      promo.type === 'order' &&
+      subtotal + safeAddOns >= Number(promo.minSpend || 0)
+  );
+
+  const amountBeforeOrderDiscount = Math.max(
+    0,
+    subtotal + safeAddOns - bundleDiscount - itemDiscount
+  );
+
+  const bestOrderPromotion = orderCandidates
+    .map((promo) => {
+      const percentageDiscount =
+        amountBeforeOrderDiscount * Number(promo.percent || 0) / 100;
+
+      const saving = Math.min(
+        percentageDiscount,
+        Number(promo.maxDiscount ?? Infinity)
+      );
+
+      return { promo, saving };
+    })
+    .sort((a, b) => b.saving - a.saving)[0];
+
+  if (bestOrderPromotion && bestOrderPromotion.saving > 0) {
+    orderDiscount = bestOrderPromotion.saving;
+
+    appliedPromotions.push(
+      `${bestOrderPromotion.promo.name} (save RM ${roundMoney(orderDiscount).toFixed(2)})`
+    );
+  }
+
+  const discountTotal = roundMoney(
+    bundleDiscount + itemDiscount + orderDiscount
+  );
+
+  const total = roundMoney(
+    Math.max(0, subtotal + safeAddOns - discountTotal)
+  );
+
+  return {
+    subtotal: roundMoney(subtotal),
+    addOns: roundMoney(safeAddOns),
+    bundleDiscount: roundMoney(bundleDiscount),
+    itemDiscount: roundMoney(itemDiscount),
+    orderDiscount: roundMoney(orderDiscount),
+    discountTotal,
+    total,
+    appliedPromotions
+  };
+}
