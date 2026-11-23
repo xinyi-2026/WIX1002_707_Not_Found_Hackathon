@@ -11,12 +11,14 @@ public class Order {
     private OrderItem[] items;
     private int itemCount;
     private String status;
+    private PickupSlot pickupSlot;
     
-    public Order(String orderID, Student customer, int capacity){
+    public Order(String orderID, Student customer, int capacity, PickupSlot pickupSlot){
         this.orderID = orderID;
         this.customer = customer;
         this.itemCount = 0;
         this.status = "Pending";
+        this.pickupSlot = pickupSlot;
         
         items = new OrderItem[capacity];
     }
@@ -31,6 +33,10 @@ public class Order {
     
     public String getStatus(){
         return status;
+    }
+    
+    public PickupSlot getPickupSlot(){
+        return pickupSlot;
     }
     
     public void setStatus(String status){
@@ -56,4 +62,21 @@ public class Order {
         
         return total;
     }
-}
+    
+    public boolean validateOrder() throws InvalidOrderException{
+        if(itemCount == 0){
+            throw new InvalidOrderException("Order cannot be empty!");
+        }
+        for(int i = 0; i < itemCount; i++){
+            if(!items[i].getFood().isAvailable()){
+                throw new InvalidOrderException("Food is unavailable!");
+            }
+            
+            if(items[i].getQuantity() <= 0){
+                throw new InvalidOrderException("Invalid item quantity!");
+            }
+        }
+        return true;
+        }
+    }
+

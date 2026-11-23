@@ -39,15 +39,17 @@ public class UserManager {
         return null;
     }
     
-    public User login(String userID, String password){
+    public User login(String userID, String password)throws InvalidLoginException{
         User user = findUser(userID);
 
-        if(user != null){
-            if(user.checkPassword(password)){
-                return user;
-            }
+        if(user == null){
+            throw new InvalidLoginException("User not found!");
         }
-
-        return null;
+        
+        if(!user.checkPassword(password)){
+            throw new InvalidLoginException("Incorrect password!");
+        }
+        
+        return user;
     }
 }
