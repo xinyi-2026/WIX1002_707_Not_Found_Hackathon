@@ -175,7 +175,9 @@ function renderSalesOverview() {
   const currentRange = sbGetPeriodRange(period, 0);
   const previousRange = sbGetPeriodRange(period, 1);
 
-  const orders = sbLoadOrders();
+const orders = sbLoadOrders().filter(
+  order => order.status !== 'Cancelled'
+);
 
   const currentOrders = orders.filter(order =>
     sbIsWithinRange(order, currentRange)
@@ -264,7 +266,9 @@ function renderWeeklySalesChart() {
 
   if (!window.Chart || !canvas || !donutCanvas) return;
 
-  const orders = sbLoadOrders();
+  const orders = sbLoadOrders().filter(
+  order => order.status !== 'Cancelled'
+);
   const dates = sbGetLastSevenDays();
 
   const dailySales = dates.map(date => {
@@ -461,9 +465,12 @@ function renderWeeklySalesChart() {
   if (categories.length) {
     showSelectedCategory(0);
   } else {
-    document.getElementById('selected-category').textContent = 'No sales yet';
-    document.getElementById('selected-category-share').textContent = '0%';
-  }
+  const nameElement = document.getElementById('selected-category');
+  const shareElement = document.getElementById('selected-category-share');
+
+  if (nameElement) nameElement.textContent = 'No sales yet';
+  if (shareElement) shareElement.textContent = '0%';
+}
 }
 
 /* Popular Foods */
@@ -492,11 +499,18 @@ const sbFoodImages = {
 function renderPopularFoods() {
   if (!popularFoodGrid) return;
 
-  const orders = sbLoadOrders().filter(order => {
-    const date = sbGetOrderDate(order);
-    const range = sbGetPeriodRange('week');
-    return date && date >= range.start && date < range.end;
-  });
+  const range = sbGetPeriodRange('week');
+
+const orders = sbLoadOrders().filter(order => {
+  const date = sbGetOrderDate(order);
+
+  return (
+    order.status !== 'Cancelled' &&
+    date &&
+    date >= range.start &&
+    date < range.end
+  );
+});
 
   const foods = {};
 
@@ -569,15 +583,7 @@ function renderSalesDashboard() {
 
 renderSalesDashboard();
 
-window.addEventListener('storage', event => {
-  if (event.key === SB_ORDERS_KEY) {
-    renderSalesDashboard();
-  }
-});
 
-window.addEventListener('smartbite:orders-updated', () => {
-  renderSalesDashboard();
-});
 
 // Sidebar navigation active state
 
@@ -694,7 +700,7 @@ menuTabs.forEach((tab) => {
    Vendor Menu Items
 ========================= */
 
-const vendorMenuItems = [
+const defaultVendorMenuItems = [
   { id: 1, name: 'Nasi Lemak', description: 'Coconut rice with sambal, egg, anchovies and crunchy peanuts.', price: 7.5, category: 'Rice', sheet: 'expanded', position: '0% 0%', available: true },
   { id: 2, name: 'Chicken Rice', description: 'Tender roasted chicken, fragrant rice and crisp cucumber.', price: 8.9, category: 'Rice', sheet: 'classic', position: '0% 0%', available: true },
   { id: 3, name: 'Nasi Goreng', description: 'Smoky fried rice with egg, vegetables and a touch of sambal.', price: 8.5, category: 'Rice', sheet: 'classic', position: '50% 0%', available: true },
@@ -712,49 +718,60 @@ const vendorMenuItems = [
   { id: 15, name: 'Lemon Tea', description: 'Refreshing black tea with bright lemon and plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'classic', position: '100% 100%', available: true },
   { id: 16, name: 'Orange Juice', description: 'Fresh and vibrant orange juice served perfectly chilled.', price: 4.5, category: 'Drinks', sheet: 'expanded', position: '33.333% 100%', available: true }
 ];
-
-/* Display Food Items */
-
-const foodItemsList = document.getElementById('food-items-list');
-
-if (foodItemsList) {
-  foodItemsList.innerHTML = vendorMenuItems.map((item) => `
-    <article class="vendor-food-card" data-food-id="${item.id}">
-
-      <div
-        class="vendor-food-image food-image--${item.sheet}"
-        style="background-position: ${item.position};"
-        role="img"
-        aria-label="${item.name}"
-      ></div>
-
-      <div class="vendor-food-info">
-
-        <div class="vendor-food-top">
-          <span class="vendor-food-category">${item.category}</span>
-          <span class="menu-availability ${item.available ? 'available' : 'unavailable'}">
-            ${item.available ? 'Available' : 'Unavailable'}
-          </span>
-        </div>
-
-        <h3>${item.name}</h3>
-
-        <p>${item.description}</p>
-
-        <div class="vendor-food-footer">
-          <strong>RM ${item.price.toFixed(2)}</strong>
-          <span>Food ID: #${item.id}</span>
-        </div>
-
-      </div>
-    </article>
-  `).join('');
-}
-
 /* =========================
-   Vendor Ingredient Inventory
+   Add New Food Item
 ========================= */
 
+const MENU_STORAGE_KEY = 'smartbiteVendorMenuItems';
+const DELETED_MENU_ITEMS_KEY = 'smartbiteDeletedMenuItems';
+// Load saved menu items
+function loadVendorMenuItems() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(MENU_STORAGE_KEY) || 'null'
+    );
+
+    const deletedIds = JSON.parse(
+      localStorage.getItem(DELETED_MENU_ITEMS_KEY) || '[]'
+    );
+
+    const deletedSet = new Set(
+      Array.isArray(deletedIds) ? deletedIds.map(Number) : []
+    );
+
+    const savedItems = Array.isArray(saved) ? saved : [];
+
+    const savedMap = new Map(
+      savedItems.map(item => [Number(item.id), item])
+    );
+
+    const defaultIds = new Set(
+      defaultVendorMenuItems.map(item => Number(item.id))
+    );
+
+    // Restore original items, except deleted ones.
+    const originalFoods = defaultVendorMenuItems
+      .filter(item => !deletedSet.has(Number(item.id)))
+      .map(item => ({
+        ...item,
+        ...(savedMap.get(Number(item.id)) || {})
+      }));
+
+    // Keep newly added items, except deleted ones.
+    const newFoods = savedItems.filter(item =>
+      !defaultIds.has(Number(item.id)) &&
+      !deletedSet.has(Number(item.id))
+    );
+
+    return [...originalFoods, ...newFoods];
+
+  } catch (error) {
+    console.error('Unable to load menu items:', error);
+    return [...defaultVendorMenuItems];
+  }
+}
+let vendorMenuItems = loadVendorMenuItems();
+window.smartbiteGetStaffMenu = () => vendorMenuItems;
 const vendorIngredients = [
   {
     id: 1,
@@ -789,12 +806,12 @@ const vendorIngredients = [
     usedIn: 'Mee Goreng, Char Kuey Teow, Curry Mee'
   },
   {
-    id: 5,
-    name: 'Potatoes',
-    quantity: 1,
-    unit: 'kg',
-    reorderLevel: 2,
-    usedIn: 'Curry Puff'
+  id: 5,
+  name: 'Potatoes',
+  quantity: 1,
+  unit: 'kg',
+  reorderLevel: 2,
+  usedIn: 'Curry Puff, French Fries'
   },
   {
     id: 6,
@@ -821,40 +838,608 @@ const vendorIngredients = [
     usedIn: 'Orange Juice'
   }
 ];
+// Save menu items
+function saveVendorMenuItems() {
+  const menuItems = [
+    ...defaultVendorMenuItems.map(defaultItem => {
+      const updatedItem = vendorMenuItems.find(
+        item => Number(item.id) === Number(defaultItem.id)
+      );
+
+      return updatedItem || defaultItem;
+    }),
+    ...vendorMenuItems.filter(item =>
+      !defaultVendorMenuItems.some(
+        defaultItem => Number(defaultItem.id) === Number(item.id)
+      )
+    )
+  ];
+
+  localStorage.setItem(
+    MENU_STORAGE_KEY,
+    JSON.stringify(menuItems)
+  );
+}
+
+// HTML escaping
+function escapeFoodHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+// Add New Item button
+const addFoodButton = document.getElementById('add-food-button');
+const addFoodForm = document.getElementById('add-food-form');
+let editingFoodId = null;
+const cancelAddFood = document.getElementById('cancel-add-food');
+const newFoodIngredientsContainer = document.getElementById(
+  'new-food-ingredients'
+);
+const FOOD_INGREDIENT_USAGE = {
+  1:  { 1: 0.15, 3: 1 },       // Nasi Lemak
+  2:  { 1: 0.15, 2: 0.18 },   // Chicken Rice
+  3:  { 1: 0.18, 3: 1 },      // Nasi Goreng
+  4:  { 1: 0.15, 2: 0.20 },   // Nasi Ayam Penyet
+  5:  { 3: 1, 4: 0.18 },       // Mee Goreng
+  6:  { 4: 0.18 },             // Char Kuey Teow
+  7:  { 4: 0.18 },             // Curry Mee
+  8:  { 2: 0.15, 4: 0.15 },   // Chicken Noodle Soup
+  9:  { 5: 0.10 },             // Curry Puff
+  10: { 5: 0.15 },             // French Fries
+  11: { 2: 0.12 },             // Chicken Nuggets
+  12: {},                      // Spring Rolls
+  13: { 6: 0.03 },             // Iced Milo
+  14: { 7: 0.01 },             // Teh Tarik
+  15: { 7: 0.01 },             // Lemon Tea
+  16: { 8: 0.25 }              // Orange Juice
+};
+
+
+function renderNewFoodIngredientFields() {
+  if (!newFoodIngredientsContainer) return;
+
+  const editingFood = editingFoodId !== null
+    ? vendorMenuItems.find(
+        item => Number(item.id) === Number(editingFoodId)
+      )
+    : null;
+
+  const selectedIngredients = editingFood
+    ? (
+        Array.isArray(editingFood.ingredients)
+          ? editingFood.ingredients
+          : Object.entries(
+              FOOD_INGREDIENT_USAGE[editingFood.id] || {}
+            ).map(([id, amount]) => ({
+              id: Number(id),
+              amount
+            }))
+      )
+    : [];
+
+  newFoodIngredientsContainer.innerHTML =
+    vendorIngredients.map(ingredient => {
+      const selected = selectedIngredients.find(
+        item => Number(item.id) === Number(ingredient.id)
+      );
+
+      return `
+        <div class="new-food-ingredient-row">
+
+          <label class="new-food-ingredient-label">
+            <input
+              type="checkbox"
+              class="new-food-ingredient-checkbox"
+              value="${ingredient.id}"
+              ${selected ? 'checked' : ''}
+            >
+            <span>${escapeFoodHTML(ingredient.name)}</span>
+          </label>
+
+          <input
+            type="number"
+            class="new-food-ingredient-amount"
+            data-ingredient-id="${ingredient.id}"
+            min="0.001"
+            step="0.001"
+            placeholder="Amount (${ingredient.unit})"
+            value="${selected ? selected.amount : ''}"
+          >
+
+        </div>
+      `;
+    }).join('');
+}
+
+
+renderNewFoodIngredientFields();
+
+addFoodButton?.addEventListener('click', () => {
+  if (!addFoodForm.hidden) {
+    addFoodForm.hidden = true;
+    return;
+  }
+
+  editingFoodId = null;
+  addFoodForm.reset();
+  renderNewFoodIngredientFields();
+  addFoodForm.hidden = false;
+});
+
+cancelAddFood?.addEventListener('click', () => {
+  editingFoodId = null;
+  addFoodForm.reset();
+  renderNewFoodIngredientFields();
+  addFoodForm.hidden = true;
+});
+async function compressFoodImage(file) {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Invalid image file.');
+  }
+
+  const imageUrl = URL.createObjectURL(file);
+
+  try {
+    const image = new Image();
+
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = imageUrl;
+    });
+
+    const maxSize = 600;
+
+    const scale = Math.min(
+      1,
+      maxSize / Math.max(image.width, image.height)
+    );
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+
+    const context = canvas.getContext('2d');
+
+    context.drawImage(
+      image,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    return canvas.toDataURL('image/jpeg', 0.75);
+
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+// Submit new food item
+addFoodForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  
+  
+
+  const name = document.getElementById('new-food-name').value.trim();
+  const category = document.getElementById('new-food-category').value;
+  const price = Number(document.getElementById('new-food-price').value);
+  const description = document.getElementById('new-food-description').value.trim();
+
+  const imageFile = document.getElementById('new-food-image').files[0];
+
+  if (!name || !category || !description ||
+      !Number.isFinite(price) || price <= 0) {
+    alert('Please enter valid food information.');
+    return;
+  }
+
+  // Collect selected ingredients
+  const selectedCheckboxes = [
+    ...document.querySelectorAll('.new-food-ingredient-checkbox:checked')
+  ];
+
+  if (selectedCheckboxes.length === 0) {
+    alert('Please select at least one ingredient.');
+    return;
+  }
+
+  const ingredients = selectedCheckboxes.map(checkbox => {
+    
+    const ingredientId = Number(checkbox.value);
+
+    const amountInput = document.querySelector(
+      `.new-food-ingredient-amount[data-ingredient-id="${ingredientId}"]`
+    );
+
+    return {
+      id: ingredientId,
+      amount: Number(amountInput.value)
+    };
+  });
+
+  if (ingredients.some(item =>
+    !Number.isFinite(item.amount) || item.amount <= 0
+  )) {
+    alert('Please enter a valid usage amount for every selected ingredient.');
+    return;
+  }
+ 
+
+  // Read and compress uploaded image
+  let imageData = '';
+
+  if (imageFile) {
+    try {
+      imageData = await compressFoodImage(imageFile);
+    } catch (error) {
+      alert('Unable to process the selected image.');
+      return;
+    }
+  }
+
+  const deletedIds = JSON.parse(
+  localStorage.getItem(DELETED_MENU_ITEMS_KEY) || '[]'
+);
+
+const allUsedIds = [
+  ...defaultVendorMenuItems.map(item => Number(item.id)),
+  ...vendorMenuItems.map(item => Number(item.id)),
+  ...(Array.isArray(deletedIds) ? deletedIds.map(Number) : [])
+];
+
+const newId = Math.max(...allUsedIds, 0) + 1;
+
+  const existingFood = editingFoodId !== null
+  ? vendorMenuItems.find(
+      item => Number(item.id) === Number(editingFoodId)
+    )
+  : null;
+
+const newFood = {
+  id: editingFoodId !== null ? editingFoodId : newId,
+  name,
+  description,
+  price,
+  category,
+  image: imageData || existingFood?.image || '',
+  ingredients,
+  sheet: existingFood?.sheet || 'expanded',
+  position: existingFood?.position || '0% 0%',
+  available: existingFood?.available ?? true
+};
+
+if (editingFoodId !== null) {
+  const index = vendorMenuItems.findIndex(
+    item => Number(item.id) === Number(editingFoodId)
+  );
+
+  if (index !== -1) {
+    vendorMenuItems[index] = newFood;
+  }
+} else {
+  vendorMenuItems.push(newFood);
+}
+
+  try {
+  saveVendorMenuItems();
+
+} catch (error) {
+  if (editingFoodId !== null) {
+    const index = vendorMenuItems.findIndex(
+      item => Number(item.id) === Number(editingFoodId)
+    );
+
+    if (index !== -1 && existingFood) {
+      vendorMenuItems[index] = existingFood;
+    }
+  } else {
+    vendorMenuItems.pop();
+  }
+
+  alert('Unable to save this food item. Please use a smaller image.');
+  return;
+}
+
+  renderVendorMenuItems();
+updateFoodAvailability();
+updateIngredientUsedIn();
+
+const wasEditing = editingFoodId !== null;
+
+editingFoodId = null;
+
+addFoodForm.reset();
+renderNewFoodIngredientFields();
+addFoodForm.hidden = true;
+
+alert(
+  wasEditing
+    ? `${name} has been updated successfully.`
+    : `${name} has been added successfully.`
+);
+});
+/* =========================
+   Display Food Items
+========================= */
+
+const foodItemsList = document.getElementById('food-items-list');
+
+function renderVendorMenuItems() {
+  if (!foodItemsList) return;
+
+  foodItemsList.innerHTML = vendorMenuItems.map(item => `
+    <article class="vendor-food-card" data-food-id="${item.id}">
+
+      <div class="vendor-food-image" role="img"
+     aria-label="${escapeFoodHTML(item.name)}">
+
+  ${item.image
+    ? `<img
+         src="${escapeFoodHTML(item.image)}"
+         alt="${escapeFoodHTML(item.name)}"
+         style="width:100%; height:100%; object-fit:cover;"
+       >`
+    : `<div
+         class="food-image--${escapeFoodHTML(item.sheet || 'expanded')}"
+         style="background-position:${escapeFoodHTML(item.position || '0% 0%')}; width:100%; height:100%;"
+       ></div>`
+  }
+
+</div>
+
+      <div class="vendor-food-info">
+
+        <div class="vendor-food-top">
+          <span class="vendor-food-category">
+            ${escapeFoodHTML(item.category)}
+          </span>
+
+          <span class="menu-availability ${item.available ? 'available' : 'unavailable'}">
+            ${item.available ? 'Available' : 'Unavailable'}
+          </span>
+        </div>
+
+        <h3>${escapeFoodHTML(item.name)}</h3>
+
+        <p>${escapeFoodHTML(item.description)}</p>
+
+        <div class="vendor-food-footer">
+  <strong>RM ${Number(item.price).toFixed(2)}</strong>
+  <span>Food ID: #${item.id}</span>
+</div>
+<button
+  class="edit-food-button"
+  type="button"
+  data-food-id="${item.id}"
+>
+  Edit Item
+</button>
+
+<button
+  class="delete-food-button"
+  type="button"
+  data-food-id="${item.id}"
+>
+  Delete Item
+</button>
+      </div>
+    </article>
+  `).join('');
+}
+// Delete Food Item
+foodItemsList?.addEventListener('click', event => {
+  const editButton = event.target.closest('.edit-food-button');
+
+if (editButton) {
+  const foodId = Number(editButton.dataset.foodId);
+
+  const food = vendorMenuItems.find(
+    item => Number(item.id) === foodId
+  );
+
+  if (!food) return;
+  editingFoodId = foodId;
+  renderNewFoodIngredientFields();
+  document.getElementById('new-food-name').value = food.name;
+  document.getElementById('new-food-category').value = food.category;
+  document.getElementById('new-food-price').value = food.price;
+  document.getElementById('new-food-description').value = food.description;
+
+  const form = document.getElementById('add-food-form');
+  form.hidden = false;
+
+  form.scrollIntoView({
+    behavior: 'smooth',
+    block: 'center'
+  });
+
+  return;
+}
+  const button = event.target.closest('.delete-food-button');
+
+  if (!button) return;
+
+  const foodId = Number(button.dataset.foodId);
+
+  const food = vendorMenuItems.find(
+    item => Number(item.id) === foodId
+  );
+
+  if (!food) return;
+
+  const confirmed = confirm(
+    `Are you sure you want to delete ${food.name}?`
+  );
+
+  if (!confirmed) return;
+
+  // Remove food from current menu
+  vendorMenuItems = vendorMenuItems.filter(
+    item => Number(item.id) !== foodId
+  );
+
+  // Save deleted food ID
+  let deletedIds = [];
+
+  try {
+    deletedIds = JSON.parse(
+      localStorage.getItem(DELETED_MENU_ITEMS_KEY) || '[]'
+    );
+
+    if (!Array.isArray(deletedIds)) {
+      deletedIds = [];
+    }
+  } catch (error) {
+    deletedIds = [];
+  }
+
+  if (!deletedIds.includes(foodId)) {
+    deletedIds.push(foodId);
+  }
+
+  localStorage.setItem(
+    DELETED_MENU_ITEMS_KEY,
+    JSON.stringify(deletedIds)
+  );
+
+    // Save updated food menu
+  saveVendorMenuItems();
+
+  // Refresh food cards and ingredient availability
+  renderVendorMenuItems();
+  updateFoodAvailability();
+
+  // Remove ingredients that are no longer used by any food
+removeUnusedIngredients();
+
+  alert(`${food.name} has been deleted.`);
+});
+renderVendorMenuItems();
+/* =========================
+   Vendor Ingredient Inventory
+========================= */
+
+
 
 /* Shared Ingredient Inventory */
 
 const INVENTORY_STORAGE_KEY = 'smartbiteIngredients';
 
-function restoreIngredientStock() {
-  try {
-    const savedIngredients = JSON.parse(
-      localStorage.getItem(INVENTORY_STORAGE_KEY) || '[]'
-    );
 
-    if (!Array.isArray(savedIngredients)) return;
 
-    savedIngredients.forEach((saved) => {
-      const ingredient = vendorIngredients.find(
-        (item) => item.id === saved.id
-      );
+/* Toggle Add Ingredient Form */
 
-      if (
-        ingredient &&
-        Number.isFinite(saved.quantity) &&
-        saved.quantity >= 0
-      ) {
-        ingredient.quantity = saved.quantity;
-      }
-    });
+const addIngredientButton = document.querySelector(
+  '.add-ingredient-button'
+);
 
-  } catch (error) {
-    console.error('Unable to restore ingredient stock:', error);
+const addIngredientSection = document.getElementById(
+  'add-ingredient-section'
+);
+
+const closeIngredientFormButton = document.getElementById(
+  'close-ingredient-form'
+);
+
+// Open form
+addIngredientButton?.addEventListener('click', () => {
+  addIngredientSection.hidden = false;
+});
+
+// Close form
+closeIngredientFormButton?.addEventListener('click', () => {
+  addIngredientSection.hidden = true;
+});
+
+/* Add New Ingredient */
+
+const addIngredientForm = document.getElementById(
+  'add-ingredient-form'
+);
+
+addIngredientForm?.addEventListener('submit', event => {
+  event.preventDefault();
+
+  const name = document.getElementById(
+    'new-ingredient-name'
+  ).value.trim();
+
+  const quantity = Number(document.getElementById(
+    'new-ingredient-quantity'
+  ).value);
+
+  const unit = document.getElementById(
+    'new-ingredient-unit'
+  ).value.trim();
+
+  const reorderLevel = Number(document.getElementById(
+    'new-ingredient-reorder'
+  ).value);
+
+  const usedIn = document.getElementById(
+    'new-ingredient-used-in'
+  ).value.trim() || 'Not assigned';
+
+  if (
+    !name ||
+    !unit ||
+    !Number.isFinite(quantity) ||
+    quantity < 0 ||
+    !Number.isFinite(reorderLevel) ||
+    reorderLevel < 0
+  ) {
+    alert('Please enter valid ingredient information.');
+    return;
   }
-}
 
-restoreIngredientStock();
+  const duplicate = vendorIngredients.some(
+  item =>
+    typeof item.name === 'string' &&
+    item.name.toLowerCase() === name.toLowerCase()
+);
+  if (duplicate) {
+    alert('This ingredient already exists.');
+    return;
+  }
 
+  const newId = Math.max(
+    0,
+    ...vendorIngredients.map(item => Number(item.id))
+  ) + 1;
+
+  const newIngredient = {
+    id: newId,
+    name,
+    quantity,
+    unit,
+    reorderLevel,
+    usedIn
+  };
+
+  vendorIngredients.push(newIngredient);
+
+  localStorage.setItem(
+    INVENTORY_STORAGE_KEY,
+    JSON.stringify(vendorIngredients)
+  );
+
+  renderIngredientInventory();
+  renderNewFoodIngredientFields();
+
+  addIngredientForm.reset();
+
+addIngredientSection.hidden = true;
+
+alert(`${name} has been added successfully.`);
+});
 /* Food Ingredient Requirements */
 
 const foodIngredientRequirements = {
@@ -879,16 +1464,30 @@ const foodIngredientRequirements = {
 
 /* Automatically Update Food Availability */
 
+function getFoodIngredientIds(foodId) {
+  const food = vendorMenuItems.find(
+    item => Number(item.id) === Number(foodId)
+  );
+
+  // Newly added food items
+  if (food && Array.isArray(food.ingredients)) {
+    return food.ingredients.map(item => Number(item.id));
+  }
+
+  // Existing 16 food items
+  return foodIngredientRequirements[foodId] || [];
+}
+
+
 function updateFoodAvailability() {
   vendorMenuItems.forEach((item) => {
 
     const requiredIngredients =
-      foodIngredientRequirements[item.id] || [];
+      getFoodIngredientIds(item.id);
 
-    // Check whether all required ingredients are in stock
-    const isAvailable = requiredIngredients.every((ingredientId) => {
+    const isAvailable = requiredIngredients.every(ingredientId => {
       const ingredient = vendorIngredients.find(
-        (item) => item.id === ingredientId
+        item => item.id === ingredientId
       );
 
       return ingredient && ingredient.quantity > 0;
@@ -896,14 +1495,12 @@ function updateFoodAvailability() {
 
     item.available = isAvailable;
 
-    // Find the matching food card
     const foodCard = document.querySelector(
       `.vendor-food-card[data-food-id="${item.id}"]`
     );
 
     if (!foodCard) return;
 
-    // Update the availability label
     const statusBadge = foodCard.querySelector('.menu-availability');
 
     if (!statusBadge) return;
@@ -916,6 +1513,58 @@ function updateFoodAvailability() {
       isAvailable ? 'available' : 'unavailable'
     }`;
   });
+
+  saveVendorMenuItems();
+}
+/* Automatically Update Ingredient Used In */
+
+
+/* Automatically Update Ingredient Used In */
+
+function updateIngredientUsedIn() {
+  vendorIngredients.forEach(ingredient => {
+    const usedFoods = vendorMenuItems
+      .filter(food =>
+        getFoodIngredientIds(food.id).includes(
+          Number(ingredient.id)
+        )
+      )
+      .map(food => food.name);
+
+    ingredient.usedIn =
+      [...new Set(usedFoods)].join(', ') || 'Not assigned';
+  });
+
+  localStorage.setItem(
+    INVENTORY_STORAGE_KEY,
+    JSON.stringify(vendorIngredients)
+  );
+
+  renderIngredientInventory();
+}
+// Remove ingredients that are no longer used by any food
+// Remove ingredients that are no longer used by any food
+function removeUnusedIngredients() {
+
+  const usedIngredientIds = new Set(
+    vendorMenuItems.flatMap(food =>
+      getFoodIngredientIds(food.id)
+    )
+  );
+
+  // Remove unused ingredients without reassigning the const array
+  for (let i = vendorIngredients.length - 1; i >= 0; i--) {
+    if (!usedIngredientIds.has(Number(vendorIngredients[i].id))) {
+      vendorIngredients.splice(i, 1);
+    }
+  }
+
+  // Update ingredient usage
+  updateIngredientUsedIn();
+
+  // Refresh ingredient inventory and food form
+  renderIngredientInventory();
+  renderNewFoodIngredientFields();
 }
 
 // Check food availability when the page loads
@@ -945,7 +1594,80 @@ function getInventoryStatus(ingredient) {
   };
 }
 
-if (inventoryList) {
+
+/* =========================
+   Shared Ingredient Inventory
+========================= */
+
+// Restore saved ingredients, including newly added ones.
+function restoreIngredientStock() {
+  try {
+    const savedIngredients = JSON.parse(
+      localStorage.getItem(INVENTORY_STORAGE_KEY) || '[]'
+    );
+
+    if (!Array.isArray(savedIngredients)) return;
+
+    savedIngredients.forEach(saved => {
+      const ingredientId = Number(saved.id);
+
+      const ingredient = vendorIngredients.find(
+        item => Number(item.id) === ingredientId
+      );
+
+      if (ingredient) {
+        const quantity = Number(saved.quantity);
+
+        if (Number.isFinite(quantity) && quantity >= 0) {
+          ingredient.quantity = quantity;
+        }
+      } else {
+        vendorIngredients.push({
+          id: ingredientId,
+          name: saved.name,
+          quantity: Number(saved.quantity) || 0,
+          unit: saved.unit || 'kg',
+          reorderLevel: Number(saved.reorderLevel) || 0,
+          usedIn: saved.usedIn || 'Not assigned'
+        });
+      }
+    });
+
+  } catch (error) {
+    console.error('Unable to restore ingredient stock:', error);
+  }
+}
+
+restoreIngredientStock();
+
+// Remove invalid ingredients without a valid name
+const originalIngredientCount = vendorIngredients.length;
+
+for (let i = vendorIngredients.length - 1; i >= 0; i--) {
+  if (
+    !vendorIngredients[i] ||
+    typeof vendorIngredients[i].name !== 'string' ||
+    !vendorIngredients[i].name.trim()
+  ) {
+    vendorIngredients.splice(i, 1);
+  }
+}
+
+// Save cleaned ingredient inventory
+if (vendorIngredients.length !== originalIngredientCount) {
+  localStorage.setItem(
+    INVENTORY_STORAGE_KEY,
+    JSON.stringify(vendorIngredients)
+  );
+}
+// Refresh ingredient checkboxes so newly added ingredients are included.
+renderNewFoodIngredientFields();
+
+
+// Render Ingredient Inventory
+function renderIngredientInventory() {
+  if (!inventoryList) return;
+
   inventoryList.innerHTML = `
     <div class="inventory-table-wrapper">
       <table class="inventory-table">
@@ -961,7 +1683,7 @@ if (inventoryList) {
         </thead>
 
         <tbody>
-          ${vendorIngredients.map((ingredient) => {
+          ${vendorIngredients.map(ingredient => {
             const status = getInventoryStatus(ingredient);
 
             return `
@@ -976,13 +1698,23 @@ if (inventoryList) {
                   </span>
                 </td>
                 <td>
-                    <button
-                        class="edit-stock-button"
-                        type="button"
-                        data-ingredient-id="${ingredient.id}"
-                    > 
-                        Edit Stock
-                    </button>
+                  <div class="inventory-action-buttons">
+  <button
+    class="edit-stock-button"
+    type="button"
+    data-ingredient-id="${ingredient.id}"
+  >
+    Edit Stock
+  </button>
+
+  <button
+    class="delete-ingredient-button"
+    type="button"
+    data-ingredient-id="${ingredient.id}"
+  >
+    Delete
+  </button>
+</div>
                 </td>
               </tr>
             `;
@@ -992,58 +1724,120 @@ if (inventoryList) {
     </div>
   `;
 }
-// Edit Ingredient Stock
+
+// Initial rendering
+renderIngredientInventory();
+updateIngredientUsedIn();
+
+
+/* Edit and Delete Ingredient */
 if (inventoryList) {
-  inventoryList.addEventListener('click', (event) => {
-    const button = event.target.closest('.edit-stock-button');
+  inventoryList.addEventListener('click', event => {
+
+    // Find ingredient
+    const button = event.target.closest(
+      '.edit-stock-button, .delete-ingredient-button'
+    );
 
     if (!button) return;
 
     const ingredientId = Number(button.dataset.ingredientId);
 
-    const ingredient = vendorIngredients.find(
-      (item) => item.id === ingredientId
+    const ingredientIndex = vendorIngredients.findIndex(
+      item => Number(item.id) === ingredientId
     );
 
-    if (!ingredient) return;
+    if (ingredientIndex === -1) return;
 
-    const input = window.prompt(
-      `Enter new stock quantity for ${ingredient.name} (${ingredient.unit}):`,
-      ingredient.quantity
-    );
+    const ingredient = vendorIngredients[ingredientIndex];
 
-    if (input === null) return;
+    /* =========================
+       Delete Ingredient
+    ========================= */
 
-    const newQuantity = Number(input);
+    if (button.classList.contains('delete-ingredient-button')) {
 
-    if (input.trim() === '' || !Number.isFinite(newQuantity) || newQuantity < 0) {
-      alert('Please enter a valid non-negative quantity.');
+      // Check whether any food is using this ingredient
+      const usedFoods = vendorMenuItems.filter(food =>
+        getFoodIngredientIds(food.id).includes(ingredientId)
+      );
+
+      // Prevent deleting ingredients currently in use
+      if (usedFoods.length > 0) {
+        const foodNames = usedFoods
+          .map(food => food.name)
+          .join(', ');
+
+        alert(
+          `Cannot delete ${ingredient.name}.\n\n` +
+          `This ingredient is currently used in:\n${foodNames}\n\n` +
+          `Remove it from these food items first.`
+        );
+
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `Are you sure you want to delete ${ingredient.name}?\n\n` +
+        `This action cannot be undone.`
+      );
+
+      if (!confirmed) return;
+
+      // Remove ingredient
+      vendorIngredients.splice(ingredientIndex, 1);
+
+      // Save updated inventory
+      localStorage.setItem(
+        INVENTORY_STORAGE_KEY,
+        JSON.stringify(vendorIngredients)
+      );
+
+      // Refresh related sections
+      renderIngredientInventory();
+      renderNewFoodIngredientFields();
+      updateFoodAvailability();
+
+      alert(`${ingredient.name} has been deleted successfully.`);
+
       return;
     }
 
-    ingredient.quantity = newQuantity;
+    /* =========================
+       Edit Ingredient Stock
+    ========================= */
 
-  // Save inventory for Student Food Menu
-  localStorage.setItem(
-    INVENTORY_STORAGE_KEY,
-    JSON.stringify(
-      vendorIngredients.map((item) => ({
-      id: item.id,
-      quantity: item.quantity
-    }))
-  )
-);
-    const row = button.closest('tr');
-    const status = getInventoryStatus(ingredient);
+    if (button.classList.contains('edit-stock-button')) {
 
-    row.cells[1].textContent =
-      `${ingredient.quantity} ${ingredient.unit}`;
+      const input = window.prompt(
+        `Enter new stock quantity for ${ingredient.name} (${ingredient.unit}):`,
+        ingredient.quantity
+      );
 
-    const statusBadge = row.querySelector('.inventory-status');
+      if (input === null) return;
 
-    statusBadge.textContent = status.label;
-    statusBadge.className = `inventory-status ${status.className}`;
-    updateFoodAvailability();
+      const newQuantity = Number(input);
+
+      if (
+        input.trim() === '' ||
+        !Number.isFinite(newQuantity) ||
+        newQuantity < 0
+      ) {
+        alert('Please enter a valid non-negative quantity.');
+        return;
+      }
+
+      ingredient.quantity = newQuantity;
+
+      // Save complete ingredient information
+      localStorage.setItem(
+        INVENTORY_STORAGE_KEY,
+        JSON.stringify(vendorIngredients)
+      );
+
+      renderIngredientInventory();
+      updateFoodAvailability();
+    }
   });
 }
 
@@ -1083,11 +1877,15 @@ function sbGetHourlyLabels() {
 }
 
 function sbGetDailySalesData(dateString) {
-  const orders = sbLoadOrders().filter(order => {
-    const date = sbGetOrderDate(order);
-    return date && sbDateKey(date) === dateString;
-  });
+ const orders = sbLoadOrders().filter(order => {
+  const date = sbGetOrderDate(order);
 
+  return (
+    order.status !== 'Cancelled' &&
+    date &&
+    sbDateKey(date) === dateString
+  );
+});
   const foodMap = {};
   const hourlyMap = {};
 
@@ -1182,13 +1980,6 @@ function renderDailyFoodSalesTable() {
 }
 
 function renderDailyReportCharts() {
-  if (!window.Chart) return;
-
-  const hourlyCanvas = document.getElementById('hourly-sales-chart');
-  const categoryCanvas = document.getElementById('category-sales-chart');
-
-  if (!hourlyCanvas || !categoryCanvas) return;
-
   const dateString =
     dailyReportDateInput?.value || getLocalDateString();
 
@@ -1199,6 +1990,13 @@ function renderDailyReportCharts() {
   dailyCategorySales = report.categories;
 
   renderDailyFoodSalesTable();
+
+  if (!window.Chart) return;
+
+  const hourlyCanvas = document.getElementById('hourly-sales-chart');
+  const categoryCanvas = document.getElementById('category-sales-chart');
+
+  if (!hourlyCanvas || !categoryCanvas) return;
 
   const hourlyLabels = dailyHourlySales.map(item => item.hour);
   const hourlyValues = dailyHourlySales.map(item => item.revenue);
@@ -1339,6 +2137,13 @@ if (exportReportButton) {
       const reportDate =
         dailyReportDateInput?.value || getLocalDateString();
 
+        const report = sbGetDailySalesData(reportDate);
+
+dailyFoodSales = report.foods;
+dailyHourlySales = report.hourly;
+dailyCategorySales = report.categories;
+
+renderDailyFoodSalesTable();
       const workbook = new ExcelJS.Workbook();
 
       workbook.creator = 'SmartBite';
@@ -1903,14 +2708,44 @@ if (exportReportButton) {
 
     return classes[status] || 'status-pending';
   }
+  function getPeopleAhead(currentOrder, orders) {
+    if (['Completed', 'Cancelled'].includes(currentOrder.status)) {
+  return '—';
+}
+  const currentNumber = Number(
+    String(currentOrder.queueNumber || '').replace('Q', '')
+  );
 
+  if (!currentNumber || !currentOrder.pickup?.date) {
+    return '—';
+  }
+
+  return orders.filter(order => {
+    // Only count orders with the same pickup date
+    if (order.pickup?.date !== currentOrder.pickup.date) {
+      return false;
+    }
+
+    // Do not count completed or cancelled orders
+    if (['Completed', 'Cancelled'].includes(order.status)) {
+      return false;
+    }
+
+    const otherNumber = Number(
+      String(order.queueNumber || '').replace('Q', '')
+    );
+
+    // Count orders with smaller queue numbers
+    return otherNumber > 0 && otherNumber < currentNumber;
+  }).length;
+}
   function renderStaffOrders() {
     const orders = loadOrders();
 
     if (orders.length === 0) {
       tableBody.innerHTML = `
         <tr>
-          <td colspan="7">No orders received yet.</td>
+          <td colspan="9">No orders received yet.</td>
         </tr>
       `;
     } else {
@@ -1941,6 +2776,8 @@ if (exportReportButton) {
           <tr>
             <td>#${escapeHTML(orderId)}</td>
             <td>${escapeHTML(customer)}</td>
+            <td>${escapeHTML(order.queueNumber || '—')}</td>
+            <td>${getPeopleAhead(order, orders)}</td>
             <td>${itemCount} items</td>
             <td>RM ${Number(order.total || 0).toFixed(2)}</td>
             <td>${escapeHTML(time)}</td>
@@ -2013,25 +2850,25 @@ if (exportReportButton) {
 
 // Demo ingredient usage per food item.
 // Quantities must use the same units as Ingredient Inventory.
-const FOOD_INGREDIENT_USAGE = {
-  1:  { 1: 0.15, 3: 1 },       // Nasi Lemak
-  2:  { 1: 0.15, 2: 0.18 },   // Chicken Rice
-  3:  { 1: 0.18, 3: 1 },      // Nasi Goreng
-  4:  { 1: 0.15, 2: 0.20 },   // Nasi Ayam Penyet
-  5:  { 3: 1, 4: 0.18 },       // Mee Goreng
-  6:  { 4: 0.18 },             // Char Kuey Teow
-  7:  { 4: 0.18 },             // Curry Mee
-  8:  { 2: 0.15, 4: 0.15 },   // Chicken Noodle Soup
-  9:  { 5: 0.10 },             // Curry Puff
-  10: { 5: 0.15 },             // French Fries
-  11: { 2: 0.12 },             // Chicken Nuggets
-  12: {},                      // Spring Rolls
-  13: { 6: 0.03 },             // Iced Milo
-  14: { 7: 0.01 },             // Teh Tarik
-  15: { 7: 0.01 },             // Lemon Tea
-  16: { 8: 0.25 }              // Orange Juice
-};
 
+function getFoodIngredientUsage(foodId) {
+  const food = vendorMenuItems.find(
+    item => Number(item.id) === Number(foodId)
+  );
+
+  // Use the ingredient usage saved with newly added food
+  if (food && Array.isArray(food.ingredients)) {
+    return Object.fromEntries(
+      food.ingredients.map(ingredient => [
+        Number(ingredient.id),
+        Number(ingredient.amount)
+      ])
+    );
+  }
+
+  // Keep the original usage mapping for existing food items
+  return FOOD_INGREDIENT_USAGE[Number(foodId)] || {};
+}
 const INVENTORY_KEY = 'smartbiteIngredients';
 const CAPACITY_KEY = 'smartbitePickupCapacity';
 
@@ -2054,9 +2891,11 @@ function loadCurrentInventory() {
 
   return vendorIngredients.map(item => ({
     ...item,
-    quantity: savedMap.has(item.id)
-      ? savedMap.get(item.id)
-      : item.quantity
+    quantity: savedMap.has(item.id) &&
+  Number.isFinite(savedMap.get(item.id)) &&
+  savedMap.get(item.id) >= 0
+    ? savedMap.get(item.id)
+    : item.quantity
   }));
 }
 
@@ -2109,8 +2948,7 @@ function calculateOrderIngredientUsage(order) {
   const usage = {};
 
   (order.items || []).forEach(item => {
-    const itemUsage =
-      FOOD_INGREDIENT_USAGE[Number(item.id)] || {};
+    const itemUsage = getFoodIngredientUsage(item.id);
 
     const quantity = Number(item.quantity) || 0;
 
@@ -2276,7 +3114,23 @@ tableBody.addEventListener('change', (event) => {
 
   if (!statuses.includes(newStatus)) return;
 
-  // Cancel order
+  const statusOrder = {
+  Pending: 0,
+  Confirmed: 1,
+  Preparing: 2,
+  'Ready for Pickup': 3,
+  Completed: 4
+};
+
+if (
+  newStatus !== 'Cancelled' &&
+  statusOrder[newStatus] < statusOrder[order.status]
+) {
+  renderStaffOrders();
+  alert('Order status cannot move backwards.');
+  return;
+}
+// Cancel order
   if (newStatus === 'Cancelled') {
     const confirmCancel = window.confirm(
       `Cancel order #${orderId}? Reserved pickup capacity will be released and deducted inventory will be restored.`
@@ -2415,7 +3269,8 @@ tableBody.addEventListener('click', (event) => {
     );
 
     const itemTotal =
-      (Number(item.price) + addOn) * item.quantity;
+  Number(item.lineTotal) ||
+  (Number(item.price) + addOn) * Number(item.quantity || 0);
 
     const labels = Object.entries(options)
       .map(([key, value]) => customizationLabels[key]?.[value])
@@ -2455,7 +3310,10 @@ tableBody.addEventListener('click', (event) => {
 
         <button class="staff-modal-close" type="button">×</button>
       </div>
-
+      <div class="staff-detail-section">
+  <h3>Order Status</h3>
+  <p>${escapeHTML(order.status || 'Pending')}</p>
+</div>
       <div class="staff-detail-section">
         <h3>Customer Information</h3>
         <p>Name: ${escapeHTML(order.customer?.fullName || '—')}</p>
@@ -2522,6 +3380,7 @@ tableBody.addEventListener('click', (event) => {
 ========================= */
 
 function renderDynamicSalesInsights() {
+  
   const orders = sbLoadOrders();
   const currentWeek = sbGetPeriodRange('week', 0);
   const previousWeek = sbGetPeriodRange('week', 1);
@@ -2719,6 +3578,7 @@ renderDynamicSalesInsights();
 
 window.addEventListener('storage', event => {
   if (event.key === SB_ORDERS_KEY) {
+    renderSalesDashboard();
     renderDynamicSalesInsights();
   }
 });
@@ -2727,6 +3587,7 @@ window.addEventListener('smartbite:orders-updated', () => {
   renderSalesDashboard();
   renderDynamicSalesInsights();
 });
+
 
 /* =========================
    SmartBite Discount Manager
@@ -2749,6 +3610,7 @@ window.addEventListener('smartbite:orders-updated', () => {
     {
       id: 'fries-15',
       title: 'Slow-Moving Food Promotion',
+      category: 'Food Discount',
       offer: '15% OFF',
       description: 'Encourage more customers to purchase French Fries.',
       reason: 'Based on the demo sales data, this item has room for improvement.',
@@ -2763,6 +3625,7 @@ window.addEventListener('smartbite:orders-updated', () => {
     {
       id: 'nasi-milo-bundle',
       title: 'Smart Bundle Recommendation',
+      category: 'Bundle Deal',
       offer: 'RM 9.90',
       description: 'Combine Nasi Lemak and Iced Milo into one attractive bundle.',
       reason: 'Encourage customers to purchase food and drinks together.',
@@ -2777,6 +3640,7 @@ window.addEventListener('smartbite:orders-updated', () => {
     {
       id: 'order-10',
       title: 'Order Value Promotion',
+      category: 'Order Discount',
       offer: '10% OFF',
       description: 'Give customers a discount when they spend at least RM 20.',
       reason: 'Encourage larger orders and increase average order value.',
@@ -2791,36 +3655,58 @@ window.addEventListener('smartbite:orders-updated', () => {
     }
   ];
 
-  function getActivePromotions() {
-    try {
-      const data = JSON.parse(
-        localStorage.getItem(PROMO_KEY) || '[]'
-      );
+  function getPromotionCategory(type) {
+    const categories = {
+      item: 'Food Discount',
+      bundle: 'Bundle Deal',
+      order: 'Order Discount'
+    };
 
-      return Array.isArray(data) ? data : [];
-    } catch (error) {
-      console.error('Unable to load promotions:', error);
-      return [];
-    }
+    return categories[type] || 'Other Promotion';
   }
+
+  function getActivePromotions() {
+  try {
+    const data = JSON.parse(localStorage.getItem(PROMO_KEY) || '[]');
+
+    return Array.isArray(data)
+      ? data.map((promo) => ({
+          ...promo,
+          id: String(promo.id)
+        }))
+      : [];
+  } catch (error) {
+    console.error('Unable to load promotions:', error);
+    return [];
+  }
+}
 
   function savePromotions(promotions) {
     localStorage.setItem(
       PROMO_KEY,
       JSON.stringify(promotions)
     );
+
+    window.dispatchEvent(
+      new CustomEvent('smartbite:promotions-updated')
+    );
   }
 
   function renderPromotions() {
     const activePromotions = getActivePromotions();
 
+    // Recommendation Cards
     recommendationGrid.innerHTML = recommendations.map((item) => {
       const active = activePromotions.some(
-        (promo) => promo.id === item.id
+        promo => promo.id === item.id
       );
 
       return `
         <article class="discount-recommendation-card">
+
+          <span class="promotion-category-label">
+            ${item.category}
+          </span>
 
           <span class="discount-offer-label">
             ${item.offer}
@@ -2842,10 +3728,19 @@ window.addEventListener('smartbite:orders-updated', () => {
       `;
     }).join('');
 
+    // Active Promotions
     activeList.innerHTML = activePromotions.length
-      ? activePromotions.map((promo) => `
+      ? activePromotions.map(promo => `
           <div class="active-promotion-row">
-            <strong>${promo.name}</strong>
+
+            <div class="active-promotion-info">
+              <span class="promotion-category-label">
+  ${promo.category || getPromotionCategory(promo.type)}
+</span>
+
+              <strong>${promo.name}</strong>
+            </div>
+
             <button
               class="promotion-disable-button"
               type="button"
@@ -2853,12 +3748,14 @@ window.addEventListener('smartbite:orders-updated', () => {
             >
               Deactivate
             </button>
+
           </div>
         `).join('')
       : '<p>No active promotions yet.</p>';
   }
 
-  recommendationGrid.addEventListener('click', (event) => {
+  // Activate / Deactivate Recommended Promotions
+  recommendationGrid.addEventListener('click', event => {
     const button = event.target.closest('[data-toggle-promo]');
 
     if (!button) return;
@@ -2867,40 +3764,157 @@ window.addEventListener('smartbite:orders-updated', () => {
     const promotions = getActivePromotions();
 
     const existingIndex = promotions.findIndex(
-      (promo) => promo.id === promoId
+      promo => promo.id === promoId
     );
 
     if (existingIndex >= 0) {
       promotions.splice(existingIndex, 1);
     } else {
       const recommendation = recommendations.find(
-        (item) => item.id === promoId
+        item => item.id === promoId
       );
 
       if (recommendation) {
-        promotions.push({
-          ...recommendation.promotion,
-          active: true
-        });
-      }
+  promotions.push({
+    ...recommendation.promotion,
+    id: String(recommendation.promotion.id),
+    itemIds: recommendation.promotion.itemIds
+      ? recommendation.promotion.itemIds.map(Number)
+      : undefined,
+    itemId: recommendation.promotion.itemId !== undefined
+      ? Number(recommendation.promotion.itemId)
+      : undefined,
+    active: true
+  });
+}
     }
 
     savePromotions(promotions);
     renderPromotions();
   });
 
-  activeList.addEventListener('click', (event) => {
+  // Deactivate Active Promotions
+  activeList.addEventListener('click', event => {
     const button = event.target.closest('[data-remove-promo]');
 
     if (!button) return;
 
     const promotions = getActivePromotions().filter(
-      (promo) => promo.id !== button.dataset.removePromo
+      promo => promo.id !== button.dataset.removePromo
     );
 
     savePromotions(promotions);
     renderPromotions();
   });
 
+  // Refresh when promotions change in another tab
+  window.addEventListener('storage', event => {
+    if (event.key === PROMO_KEY) {
+      renderPromotions();
+    }
+  });
+  window.addEventListener('smartbite:promotions-updated', () => {
+  renderPromotions();
+});
+  // Create Custom Promotion
+  const customPromotionForm = document.getElementById(
+    'custom-promotion-form'
+  );
+
+  customPromotionForm?.addEventListener('submit', event => {
+    event.preventDefault();
+
+    const category = document.getElementById(
+      'custom-promo-category'
+    ).value.trim();
+
+    const name = document.getElementById(
+      'custom-promo-name'
+    ).value.trim();
+
+    const type = document.getElementById(
+      'custom-promo-type'
+    ).value;
+
+    const value = Number(
+      document.getElementById('custom-promo-value').value
+    );
+
+    const minimum = Number(
+      document.getElementById('custom-promo-minimum').value || 0
+    );
+
+    const startDate = document.getElementById(
+      'custom-promo-start'
+    ).value;
+
+    const endDate = document.getElementById(
+      'custom-promo-end'
+    ).value;
+
+    if (!category || !name || !type || value <= 0) {
+      alert('Please complete all required promotion details.');
+      return;
+    }
+
+    if (type === 'percentage' && value > 100) {
+      alert('Percentage discount cannot exceed 100%.');
+      return;
+    }
+
+    if (minimum < 0) {
+      alert('Minimum spending cannot be negative.');
+      return;
+    }
+
+    if (startDate && endDate && endDate < startDate) {
+      alert('End date cannot be earlier than start date.');
+      return;
+    }
+
+    const promotion = {
+      id: `custom-${Date.now()}`,
+      name,
+      category,
+      type,
+      value,
+      minSpend: minimum,
+      startDate,
+      endDate,
+      active: true,
+      custom: true
+    };
+
+    const promotions = getActivePromotions();
+    promotions.push(promotion);
+
+    savePromotions(promotions);
+    renderPromotions();
+
+    customPromotionForm.reset();
+
+    alert('Promotion created successfully!');
+  });
   renderPromotions();
 })();
+// Staff Sidebar Toggle
+const sidebar = document.getElementById('staff-sidebar');
+const sidebarToggle = document.getElementById('sidebar-toggle');
+
+sidebarToggle?.addEventListener('click', () => {
+  sidebar.classList.toggle('open');
+
+  const isOpen = sidebar.classList.contains('open');
+
+  sidebarToggle.setAttribute('aria-expanded', isOpen);
+  sidebarToggle.textContent = isOpen ? '✕' : '☰';
+});
+
+// Close menu after selecting a navigation link
+sidebar?.querySelectorAll('.sidebar-content a').forEach(link => {
+  link.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    sidebarToggle.textContent = '☰';
+    sidebarToggle.setAttribute('aria-expanded', 'false');
+  });
+});

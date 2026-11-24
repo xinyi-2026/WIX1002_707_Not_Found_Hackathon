@@ -147,17 +147,57 @@ document.querySelector('#app').innerHTML = `
           </label>
 
           <label id="terms-row" class="check-row is-hidden">
-            <input id="terms" type="checkbox" name="terms" />
-            <span class="custom-check"></span>
-            <span>I agree to the <button class="inline-link" type="button">Terms of Service</button> and <button class="inline-link" type="button">Privacy Policy</button>.</span>
-          </label>
+  <input id="terms" type="checkbox" name="terms" />
+  <span class="custom-check"></span>
+  <span>
+    I agree to the
+    <a class="inline-link" href="terms.html" target="_blank">Terms of Service</a>
+    and acknowledge the
+    <a class="inline-link" href="privacy.html" target="_blank">Privacy Policy</a>.
+  </span>
+</label>
 
           <button id="submit-button" class="submit-button" type="submit">
             <span>Log in to SmartBite</span>${icons.arrow}
           </button>
           <p id="form-status" class="form-status" role="status"></p>
         </form>
+    <div id="forgot-password-panel" class="forgot-password-panel is-hidden">
+  <div class="recovery-icon">
+  <span>${icons.mail}</span>
+</div>
+  <p class="kicker">Account Recovery</p>
+  <h2>Forgot your password?</h2>
+  <p class="recovery-description">
+    Enter your registered email address and we'll help you recover your account.
+  </p>
 
+  <form id="recovery-form" novalidate>
+    <div class="field">
+      <label for="recovery-email">Email Address</label>
+      <div class="input-shell">
+        <span class="input-icon">${icons.mail}</span>
+        <input
+          id="recovery-email"
+          type="email"
+          autocomplete="email"
+          placeholder="Enter your registered email"
+          required
+        />
+      </div>
+      <span class="field-error"></span>
+    </div>
+
+    <button class="submit-button" type="submit">
+      <span>Continue</span>${icons.arrow}
+    </button>
+    <p id="recovery-status" class="form-status" role="status"></p>
+  </form>
+
+  <button id="back-to-login" class="text-link back-to-login" type="button">
+    ← Back to Login
+  </button>
+</div>
         <p class="switch-prompt">
           <span id="switch-copy">New to SmartBite?</span>
           <button id="switch-mode" class="text-link" type="button">Create an account</button>
@@ -177,6 +217,17 @@ const emailLabel = document.querySelector('#email-label')
 const passwordInput = document.querySelector('#password')
 const confirmPasswordInput = document.querySelector('#confirm-password')
 const status = document.querySelector('#form-status')
+const recoveryPanel = document.querySelector('#forgot-password-panel')
+const recoveryForm = document.querySelector('#recovery-form')
+const recoveryEmail = document.querySelector('#recovery-email')
+const recoveryStatus = document.querySelector('#recovery-status')
+const backToLoginButton = document.querySelector('#back-to-login')
+
+const modeTabs = document.querySelector('.mode-tabs')
+const formHeading = document.querySelector('.form-heading')
+const switchPrompt = document.querySelector('.switch-prompt')
+const forgotPasswordButton = document.querySelector('#forgot-password')
+const submitButton = document.querySelector('#submit-button')
 const passwordChecks = {
   length: (password) => password.length >= 9,
   letter: (password) => /[A-Za-z]/.test(password),
@@ -197,8 +248,28 @@ function updateEmailField() {
   emailField.classList.remove('has-error')
   emailField.querySelector('.field-error').textContent = ''
 }
+function showRecoveryPanel() {
+  console.log('Forgot Password clicked')
+  recoveryEmail.value = emailInput.value.trim()
+  recoveryStatus.textContent = ''
+  recoveryStatus.className = 'form-status'
 
+  modeTabs.classList.add('is-hidden')
+  formHeading.classList.add('is-hidden')
+  authForm.classList.add('is-hidden')
+  switchPrompt.classList.add('is-hidden')
+  recoveryPanel.classList.remove('is-hidden')
+}
+
+function hideRecoveryPanel() {
+  recoveryPanel.classList.add('is-hidden')
+  modeTabs.classList.remove('is-hidden')
+  formHeading.classList.remove('is-hidden')
+  authForm.classList.remove('is-hidden')
+  switchPrompt.classList.remove('is-hidden')
+}
 function setMode(mode) {
+  hideRecoveryPanel()
   state.mode = mode
   const isRegister = mode === 'register'
 
@@ -350,9 +421,46 @@ passwordInput.addEventListener('input', () => {
   })
 })
 
-document.querySelector('#forgot-password').addEventListener('click', () => {
-  status.textContent = 'Password recovery will be available when the Java backend is connected.'
-  status.className = 'form-status is-info'
+forgotPasswordButton.addEventListener('click', showRecoveryPanel)
+
+backToLoginButton.addEventListener('click', () => {
+  hideRecoveryPanel()
+  setMode('login')
+})
+recoveryForm.addEventListener('submit', (event) => {
+  event.preventDefault()
+
+  const email = recoveryEmail.value.trim().toLowerCase()
+
+  recoveryStatus.textContent = ''
+  recoveryStatus.className = 'form-status'
+
+  if (!email || !recoveryEmail.validity.valid) {
+    recoveryStatus.textContent = 'Please enter a valid email address.'
+    recoveryStatus.className = 'form-status is-error'
+    return
+  }
+
+  let savedProfile = null
+
+  try {
+    savedProfile = JSON.parse(
+      localStorage.getItem('smartbiteUser') || 'null'
+    )
+  } catch (error) {
+    console.error('Unable to read demo profile:', error)
+  }
+
+  if (!savedProfile || savedProfile.email !== email) {
+    recoveryStatus.textContent = 'No account found with this email address.'
+    recoveryStatus.className = 'form-status is-error'
+    return
+  }
+
+  recoveryStatus.textContent =
+    'Your account was found! Password reset will be available when the Java backend is connected.'
+
+  recoveryStatus.className = 'form-status is-info'
 })
 
 
@@ -386,7 +494,10 @@ authForm.addEventListener('submit', (event) => {
 
     status.className = 'form-status is-info'
 
-    window.location.href = 'food-menu.html'
+    window.location.href =
+  demoProfile.role === 'owner'
+    ? 'staff-dashboard.html'
+    : 'food-menu.html'
 
   } else {
 
@@ -415,7 +526,10 @@ authForm.addEventListener('submit', (event) => {
     status.textContent = 'Demo login successful!'
     status.className = 'form-status is-info'
 
-    window.location.href = 'food-menu.html'
+    window.location.href =
+  savedProfile.role === 'owner'
+    ? 'staff-dashboard.html'
+    : 'food-menu.html'
   }
 })
 

@@ -64,7 +64,12 @@ export function calculateCartDiscounts(items = [], addOnTotal = 0) {
     .filter((promo) => promo.type === 'bundle')
     .forEach((promo) => {
 
-      const ids = promo.itemIds || [];
+      const ids = (promo.itemIds || []).map(Number);
+
+if (
+  ids.length < 2 ||
+  ids.some(id => !Number.isFinite(id))
+) return;
 
       if (ids.length < 2) return;
 
@@ -134,8 +139,10 @@ export function calculateCartDiscounts(items = [], addOnTotal = 0) {
       return discountB - discountA;
     })[0];
 
-    const unitDiscount =
-      Number(item.price) * Number(bestPromotion.percent || 0) / 100;
+   const unitDiscount = Math.min(
+  Math.max(0, Number(item.price)),
+  Math.max(0, Number(item.price) * Number(bestPromotion.percent || 0) / 100)
+);
 
     const saving = unitDiscount * quantity;
 

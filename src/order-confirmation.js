@@ -166,21 +166,54 @@ const total = draft.total !== undefined
   draft.status = draft.status || 'Pending';
 
   // Store the confirmed order only once
-  const savedOrders = readJSON('smartbiteOrders', []);
+// Store the confirmed order only once
+const savedOrders = readJSON('smartbiteOrders', []);
 
-  const existingOrder = savedOrders.find(
-    (order) => order.orderId === draft.orderId
+const existingOrder = savedOrders.find(
+  (order) => order.orderId === draft.orderId
+);
+
+// Generate a queue number for each pickup date
+if (existingOrder) {
+  // Reuse the existing queue number if this order was already saved
+  draft.queueNumber = existingOrder.queueNumber || draft.queueNumber;
+} else if (!draft.queueNumber) {
+
+  const sameDayOrders = savedOrders.filter(
+    order => order.pickup?.date === draft.pickup.date
   );
 
-  if (!existingOrder) {
-    draft.confirmedAt = new Date().toISOString();
-    savedOrders.unshift(draft);
+  const highestQueueNumber = sameDayOrders.reduce(
+    (highest, order) => {
+      const match = String(order.queueNumber || '').match(/^Q(\d+)$/);
 
-    localStorage.setItem(
-      'smartbiteOrders',
-      JSON.stringify(savedOrders)
-    );
-  }
+      return match
+        ? Math.max(highest, Number(match[1]))
+        : highest;
+    },
+    0
+  );
+
+  draft.queueNumber =
+    `Q${String(highestQueueNumber + 1).padStart(3, '0')}`;
+}
+
+if (!existingOrder) {
+  draft.confirmedAt = new Date().toISOString();
+
+  // Reward points: RM1 spent = 1 point
+  draft.earnedPoints = Math.floor(Math.max(0, total));
+
+  savedOrders.unshift(draft);
+
+  localStorage.setItem(
+    'smartbiteOrders',
+    JSON.stringify(savedOrders)
+  );
+} else {
+  // Prevent duplicate reward points
+  draft.earnedPoints = Number(existingOrder.earnedPoints) || 0;
+}
 
   // Keep the order draft for this confirmation page
   localStorage.setItem(
@@ -204,6 +237,113 @@ const total = draft.total !== undefined
   // Order and pickup information
   document.getElementById('order-number').textContent =
     draft.orderId;
+    document.getElementById('queue-number').textContent =
+    draft.queueNumber || '—';
+    // Calculate how many orders are ahead
+
+function getPeopleAhead() {
+  const latestOrders = readJSON('smartbiteOrders', []);
+
+  const currentOrder = latestOrders.find(
+    order => String(order.orderId || order.id) ===
+      String(draft.orderId)
+  );
+
+  if (!currentOrder) return '—';
+
+  if (['Completed', 'Cancelled'].includes(currentOrder.status)) {
+    return '—';
+  }
+
+  const currentNumber = Number(
+    String(currentOrder.queueNumber || '').replace('Q', '')
+  );
+
+  if (!currentNumber || !currentOrder.pickup?.date) {
+    return '—';
+  }
+
+  return latestOrders.filter(order => {
+    if (order.pickup?.date !== currentOrder.pickup.date) {
+      return false;
+    }
+
+    if (['Completed', 'Cancelled'].includes(order.status)) {
+      return false;
+    }
+
+    const otherNumber = Number(
+      String(order.queueNumber || '').replace('Q', '')
+    );
+
+    return otherNumber > 0 && otherNumber < currentNumber;
+  }).length;
+}
+
+function getQueueStatusMessage(status, peopleAhead) {
+  const messages = {
+    Pending: 'WAITING FOR CONFIRMATION',
+    Confirmed: 'ORDER CONFIRMED',
+    Preparing: 'YOUR ORDER IS BEING PREPARED',
+    'Ready for Pickup': 'READY FOR PICKUP',
+    Completed: 'ORDER COMPLETED',
+    Cancelled: 'ORDER CANCELLED'
+  };
+
+  if (
+    !['Completed', 'Cancelled'].includes(status) &&
+    peopleAhead === 0
+  ) {
+    return "YOU'RE NEXT!";
+  }
+
+  return messages[status] || 'ORDER STATUS UNAVAILABLE';
+}
+
+function updateQueueDisplay() {
+  const latestOrders = readJSON('smartbiteOrders', []);
+
+  const currentOrder = latestOrders.find(
+    order => String(order.orderId || order.id) ===
+      String(draft.orderId)
+  );
+
+  if (!currentOrder) return;
+
+  const peopleAhead = getPeopleAhead();
+
+  const queueElement = document.getElementById('people-ahead');
+  const statusElement = document.getElementById('queue-status-message');
+
+  if (queueElement) {
+    queueElement.textContent = peopleAhead;
+  }
+
+  if (statusElement) {
+    statusElement.textContent = getQueueStatusMessage(
+      currentOrder.status,
+      peopleAhead
+    );
+  }
+}
+
+updateQueueDisplay();
+
+window.addEventListener('storage', event => {
+  if (event.key === 'smartbiteOrders') {
+    updateQueueDisplay();
+  }
+});
+
+
+updateQueueDisplay();
+
+  // Listen for live queue updates
+window.addEventListener('storage', (event) => {
+  if (event.key === 'smartbiteOrders') {
+    updateQueueDisplay();
+  }
+});
 
   document.getElementById('pickup-date').textContent =
     formatPickupDate(draft.pickup.date);

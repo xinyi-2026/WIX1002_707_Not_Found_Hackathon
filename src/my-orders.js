@@ -22,6 +22,7 @@ const ordersList = document.querySelector('#orders-list');
 const tabs = document.querySelectorAll('.order-tab');
 
 let currentTab = 'current';
+let viewingOrderId = null;
 
 // Check login
 if (
@@ -360,8 +361,56 @@ function renderOrders() {
 /* =========================
    View Order Details
 ========================= */
+function getMyOrderPeopleAhead(currentOrder) {
+  const allOrders = readJSON('smartbiteOrders', []);
+
+  const currentNumber = Number(
+    String(currentOrder.queueNumber || '').replace('Q', '')
+  );
+
+  if (!currentNumber || !currentOrder.pickupDate) {
+    return '—';
+  }
+
+  return allOrders.filter(order => {
+    if (order.pickup?.date !== currentOrder.pickupDate) {
+      return false;
+    }
+
+    if (['Completed', 'Cancelled'].includes(order.status)) {
+      return false;
+    }
+
+    const otherNumber = Number(
+      String(order.queueNumber || '').replace('Q', '')
+    );
+
+    return otherNumber > 0 && otherNumber < currentNumber;
+  }).length;
+}
+
+function getMyOrderStatusMessage(status, peopleAhead) {
+  const messages = {
+    Pending: 'Waiting for Confirmation',
+    Confirmed: 'Your order has been confirmed.',
+    Preparing: 'Your order is being prepared.',
+    'Ready for Pickup': 'Your order is ready for pickup.',
+    Completed: 'This order has been completed.',
+    Cancelled: 'This order has been cancelled.'
+  };
+
+  if (
+    !['Completed', 'Cancelled'].includes(status) &&
+    peopleAhead === 0
+  ) {
+    return "You're next in the queue!";
+  }
+
+  return messages[status] || 'Order status unavailable.';
+}
 
 function showOrderDetails(orderId) {
+  viewingOrderId = orderId;
   const order = orders.find(
     (item) => item.id === orderId
   );
@@ -369,7 +418,12 @@ function showOrderDetails(orderId) {
   if (!order || !ordersList) return;
 
   const currentStep = getProgressIndex(order.status);
+  const peopleAhead = getMyOrderPeopleAhead(order);
 
+const queueMessage = getMyOrderStatusMessage(
+  order.status,
+  peopleAhead
+);
   ordersList.innerHTML = `
     <button class="back-button" id="back-button" type="button">
       ← Back to My Orders
@@ -394,7 +448,23 @@ function showOrderDetails(orderId) {
         ${escapeHTML(formatPickupDate(order.pickupDate))}
         · ${escapeHTML(order.pickupWindow)}
       </p>
+      <div class="order-queue-information">
+  <h3>Queue Information</h3>
 
+  <p>
+    Queue Number:
+    <strong>${escapeHTML(order.queueNumber || '—')}</strong>
+  </p>
+
+  <p>
+    People Ahead:
+    <strong>${escapeHTML(peopleAhead)}</strong>
+  </p>
+
+  <p class="queue-status-message">
+    ${escapeHTML(queueMessage)}
+  </p>
+</div>
       <h3>Order Items</h3>
 
       ${order.items.map((item) => `
@@ -431,14 +501,24 @@ function showOrderDetails(orderId) {
 
       <h3>Order Progress</h3>
 
-      <div class="order-progress">
-        ${progressSteps.map((step, index) => `
-          <div class="progress-step ${index <= currentStep ? 'completed' : ''}">
-            <span class="progress-dot"></span>
-            <span>${step}</span>
-          </div>
-        `).join('')}
-      </div>
+      ${order.status === 'Cancelled'
+  ? `
+    <div class="cancelled-order-message">
+      <strong>Order Cancelled</strong>
+      <p>This order has been cancelled and will not proceed further.</p>
+    </div>
+  `
+  : `
+    <div class="order-progress">
+      ${progressSteps.map((step, index) => `
+        <div class="progress-step ${index <= currentStep ? 'completed' : ''}">
+          <span class="progress-dot"></span>
+          <span>${step}</span>
+        </div>
+      `).join('')}
+    </div>
+  `
+}
 
     </div>
   `;
@@ -451,6 +531,7 @@ function showOrderDetails(orderId) {
 // Switch Current Orders / History
 tabs.forEach((tab) => {
   tab.addEventListener('click', () => {
+    viewingOrderId = null;
     currentTab = tab.dataset.tab;
 
     tabs.forEach((item) => item.classList.remove('active'));
@@ -471,6 +552,7 @@ ordersList?.addEventListener('click', (event) => {
   }
 
   if (event.target.closest('#back-button')) {
+    viewingOrderId = null;
     renderOrders();
   }
 });
@@ -478,9 +560,7 @@ ordersList?.addEventListener('click', (event) => {
 // Initial display
 renderOrders();
 // Automatically refresh orders when Staff updates their status
-window.addEventListener('storage', (event) => {
-  if (event.key !== 'smartbiteOrders') return;
-
+function refreshOrders() {
   const latestOrders = readJSON('smartbiteOrders', []);
 
   const refreshedOrders = latestOrders
@@ -496,5 +576,33 @@ window.addEventListener('storage', (event) => {
 
   orders.splice(0, orders.length, ...refreshedOrders);
 
-  renderOrders();
+  if (viewingOrderId) {
+    const updatedOrder = orders.find(
+      (order) => order.id === viewingOrderId
+    );
+
+    if (updatedOrder) {
+      showOrderDetails(viewingOrderId);
+    } else {
+      viewingOrderId = null;
+      renderOrders();
+    }
+  } else {
+    renderOrders();
+  }
+}
+
+window.addEventListener('storage', (event) => {
+  if (event.key === 'smartbiteOrders') {
+    refreshOrders();
+  }
+});
+
+// Refresh when returning to the My Orders tab
+window.addEventListener('focus', refreshOrders);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    refreshOrders();
+  }
 });
