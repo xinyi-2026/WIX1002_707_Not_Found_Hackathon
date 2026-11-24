@@ -1021,3 +1021,61 @@ a:focus-visible {
     transition: none !important;
   }
 }
+.forgot-password-panel {
+  width: 100%;
+  animation: recoveryFadeIn 0.25s ease;
+}
+
+.recovery-icon {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+  border-radius: 18px;
+  background: #fff1e8;
+  color: #e8793e;
+}
+
+.recovery-icon span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recovery-icon svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.forgot-password-panel h2 {
+  margin: 8px 0 12px;
+}
+
+.recovery-description {
+  color: #777;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+.back-to-login {
+  margin-top: 22px;
+}
+
+@keyframes recoveryFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

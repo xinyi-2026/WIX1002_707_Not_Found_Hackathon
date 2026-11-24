@@ -388,3 +388,152 @@ body {
   font-size: 10px;
   line-height: 1.6;
 }
+/* =========================
+   Promotion Congratulations Popup
+========================= */
+
+.promotion-congratulations-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+  background: rgba(25, 25, 25, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.promotion-congratulations-card {
+  width: 100%;
+  max-width: 440px;
+
+  padding: 35px 30px;
+  border-radius: 22px;
+
+  background: #ffffff;
+  text-align: center;
+
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+
+  animation: promotionPopupAppear 0.3s ease;
+}
+
+.congratulations-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.congratulations-kicker {
+  margin: 0 0 8px;
+
+  color: #e58a42;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.promotion-congratulations-card h2 {
+  margin: 0 0 10px;
+
+  color: #292929;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.congratulations-description {
+  margin: 0 0 22px;
+
+  color: #777777;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.congratulations-promotion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.congratulations-promotion-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 12px 14px;
+  border-radius: 10px;
+
+  background: #fff7ef;
+  color: #555555;
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.congratulations-check {
+  color: #2c9b65;
+  font-weight: 800;
+}
+
+.congratulations-savings {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 16px;
+  margin-bottom: 22px;
+
+  border-radius: 12px;
+  background: #f3faf5;
+}
+
+.congratulations-savings span {
+  color: #555555;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.congratulations-savings strong {
+  color: #24945c;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+#close-promotion-congratulations {
+  width: 100%;
+  padding: 13px;
+
+  border: none;
+  border-radius: 10px;
+
+  background: #e88b45;
+  color: white;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+#close-promotion-congratulations:hover {
+  background: #d97832;
+}
+
+@keyframes promotionPopupAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

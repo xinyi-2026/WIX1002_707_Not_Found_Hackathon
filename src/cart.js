@@ -28,6 +28,22 @@ let cart = loadCart();
 // Save cart
 function saveCart() {
   localStorage.setItem('smartbiteCart', JSON.stringify(cart));
+  updateCartNavCount();
+}
+/* =========================
+   Update Navbar Cart Count
+========================= */
+
+function updateCartNavCount() {
+  const countElement = document.querySelector('.cart-count');
+
+  if (!countElement) return;
+
+  const totalQuantity = cart.reduce((total, item) => {
+    return total + Math.max(0, Number(item.quantity) || 0);
+  }, 0);
+
+  countElement.textContent = totalQuantity;
 }
 
 // Money format
@@ -229,19 +245,33 @@ function renderCartPage() {
       const lineTotal = (Number(item.price) + addOnPrice) * item.quantity;
 
       const imageSheet =
-        item.sheet === 'classic' ? 'classic' : 'expanded';
-
+  item.sheet === 'classic' ? 'classic' : 'expanded';
+const foodImage = item.image
+  ? `
+      <img
+        src="${escapeHTML(item.image)}"
+        alt="${escapeHTML(item.name)}"
+        style="width:100%; height:100%; object-fit:cover;"
+      >
+    `
+  : `
+      <div
+        class="food-image--${imageSheet}"
+        style="background-position: ${escapeHTML(item.position || '0% 0%')};"
+      ></div>
+    `;
       return `
-        <article class="cart-page-item" data-item-id="${item.id}">
+  <article class="cart-page-item" data-item-id="${item.id}">
 
-          <div
-            class="cart-item-image food-image--${imageSheet}"
-            style="background-position: ${escapeHTML(item.position)};"
-            role="img"
-            aria-label="${escapeHTML(item.name)}"
-          ></div>
+    <div
+      class="cart-item-image"
+      role="img"
+      aria-label="${escapeHTML(item.name)}"
+    >
+      ${foodImage}
+    </div>
 
-          <div class="cart-item-details">
+    <div class="cart-item-details">
 
             <div class="cart-item-top">
               <div>
@@ -463,5 +493,12 @@ renderCartPage();
 window.addEventListener('storage', (event) => {
   if (event.key === 'smartbiteActivePromotions') {
     renderCartPage();
+  }
+
+  if (event.key === 'smartbiteCart') {
+    cart = loadCart();
+    cart.forEach(initializeCustomizations);
+    renderCartPage();
+    updateCartNavCount();
   }
 });

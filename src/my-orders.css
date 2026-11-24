@@ -361,31 +361,97 @@ body {
   letter-spacing: 0;
   font-stretch: normal;
 }
-/* Match Food Menu navigation style */
 
-.nav-links {
+.cancelled-order-message {
+  padding: 16px 18px;
+  margin-top: 16px;
+  border-radius: 12px;
+  background: #fff1f0;
+  border: 1px solid #fecaca;
+  color: #b42318;
+}
+
+.cancelled-order-message p {
+  margin: 6px 0 0;
+  color: #8f3030;
+  line-height: 1.5;
+}
+
+/* =========================
+   Queue Information
+========================= */
+
+.queue-information {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0 26px;
+}
+
+.queue-information > div {
   display: flex;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid #f0dfd2;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffaf5, #fff2e8);
 }
 
-.nav-links a {
-  padding: 9px 14px;
-  font-family: 'Poppins', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.nav-links a:hover,
-.nav-links a.active {
-  background: var(--orange-soft);
-  color: var(--orange-dark);
-}
-
-.nav-links a.active {
+.queue-information span {
+  color: #806b5d;
+  font-size: 13px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
 }
-.nav-links a.active {
-  font-family: 'Poppins', sans-serif !important;
-  font-weight: 500 !important;
+
+.queue-information strong {
+  color: #a6532c;
+  font-size: 28px;
+  font-weight: 750;
+}
+
+@media (max-width: 520px) {
+  .queue-information {
+    grid-template-columns: 1fr;
+  }
+}
+
+.order-queue-information {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #eadfd5;
+  border-radius: 16px;
+  background: #fffaf6;
+}
+
+.order-queue-information h3 {
+  margin: 0 0 16px;
+  color: #563b2c;
+  font-size: 17px;
+}
+
+.order-queue-information p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  color: #756457;
+  font-size: 14px;
+}
+
+.order-queue-information strong {
+  color: #493326;
+}
+
+.order-queue-information .queue-status-message {
+  display: block;
+  margin: 16px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f5e9dc;
+  color: #8b542f;
+  font-weight: 700;
+  text-align: center;
 }

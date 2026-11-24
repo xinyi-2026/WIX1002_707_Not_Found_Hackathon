@@ -140,21 +140,35 @@ body {
 .cart-item-image {
   width: 100%;
   aspect-ratio: 4 / 3;
-  background-repeat: no-repeat;
   background-color: #F7E8DA;
   border-radius: 13px;
   overflow: hidden;
 }
 
-.cart-item-image.food-image--classic {
-  background-image: url('../public/menu-foods.png');
+.cart-item-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cart-item-image .food-image--classic,
+.cart-item-image .food-image--expanded {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+
+.cart-item-image .food-image--classic {
+  background-image: url('/menu-foods.png');
   background-size: 300% 200%;
 }
 
-.cart-item-image.food-image--expanded {
-  background-image: url('../public/menu-foods-expanded.png');
+.cart-item-image .food-image--expanded {
+  background-image: url('/menu-foods-expanded.png');
   background-size: 400% 300%;
 }
+
 
 .cart-item-details {
   min-width: 0;

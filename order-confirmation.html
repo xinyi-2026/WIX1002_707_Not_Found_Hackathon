@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <title>SmartBite | Order Confirmed</title>
-
+<link rel="stylesheet" href="./src/ai-assistant.css">
   <link
     href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
@@ -40,7 +40,19 @@
       <div class="order-number-box">
         <span>ORDER NUMBER</span>
         <strong id="order-number">Loading...</strong>
+
+         <span>QUEUE NUMBER</span>
+      <strong id="queue-number">Loading...</strong>
       </div>
+
+  <div class="queue-progress-box">
+  <span>PEOPLE AHEAD OF YOU</span>
+  <strong id="people-ahead">0</strong>
+  <p id="queue-status-message">
+    WAITING FOR CONFIRMATION
+  </p>
+</div>
+      
     </section>
 
     <div class="confirmation-layout">
@@ -150,6 +162,6 @@
   </main>
 
   <script type="module" src="./src/order-confirmation.js"></script>
-
+<script type="module" src="./src/ai-customer-init.js"></script>
 </body>
 </html>

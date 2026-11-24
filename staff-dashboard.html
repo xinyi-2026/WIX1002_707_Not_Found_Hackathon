@@ -6,7 +6,7 @@
   <title>SmartBite | Stall Dashboard</title>
 
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+<link rel="stylesheet" href="./src/ai-assistant.css">
   <link rel="stylesheet" href="./src/staff-dashboard.css">
 </head>
 
@@ -15,30 +15,52 @@
   <div class="dashboard-layout">
 
     <!-- Sidebar -->
-    <aside class="sidebar">
-      <a href="home.html" class="brand-logo" aria-label="SmartBite home">
-  <span class="logo-mark">
-    <svg viewBox="0 0 36 36" aria-hidden="true">
-      <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
-      <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
-    </svg>
-  </span>
-  <span>Smart<span class="logo-highlight">Bite</span></span>
-</a>
+<aside class="sidebar" id="staff-sidebar">
 
-      <p class="sidebar-label">STALL MANAGEMENT</p>
+  <div class="sidebar-header">
+    <a href="staff-dashboard.html" class="brand-logo" aria-label="SmartBite home">
+      <span class="logo-mark">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+        </svg>
+      </span>
+      <span>Smart<span>Bite</span></span>
+    </a>
 
-      <nav class="sidebar-nav">
-  <a href="#sales-overview" class="sidebar-link active">Dashboard</a>
-  <a href="#orders" class="sidebar-link">Orders</a>
-  <a href="#menu-management" class="sidebar-link">Menu Management</a>
-  <a href="#ai-insights" class="sidebar-link">AI Insights</a>
-</nav>
+    <button
+      type="button"
+      class="sidebar-toggle"
+      id="sidebar-toggle"
+      aria-label="Toggle navigation"
+      aria-expanded="false"
+    >
+      ☰
+    </button>
+  </div>
 
-      <div class="sidebar-bottom">
-        <a href="index.html" class="sidebar-link logout-link">Log Out</a>
-      </div>
-    </aside>
+  <div class="sidebar-content">
+    <p class="sidebar-label">STALL MANAGEMENT</p>
+
+    <nav class="sidebar-nav">
+      <a href="#sales-overview" class="sidebar-link active">Dashboard</a>
+      <a href="#orders" class="sidebar-link">Orders</a>
+      <a href="#menu-management" class="sidebar-link">Menu Management</a>
+      <a href="#ai-insights" class="sidebar-link">AI Insights</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+  <a href="staff-profile.html" class="sidebar-link">
+    Profile
+  </a>
+
+      <a href="index.html" class="sidebar-link logout-link">
+        Log Out
+      </a>
+    </div>
+  </div>
+
+</aside>
 
     <!-- Main Content -->
     <main class="dashboard-main">
@@ -287,14 +309,16 @@
       <table class="orders-table">
         <thead>
           <tr>
-            <th>Order ID</th>
-            <th>Customer</th>
-            <th>Items</th>
-            <th>Total</th>
-            <th>Order Time</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
+  <th>Order ID</th>
+  <th>Customer</th>
+  <th>Queue Number</th>
+  <th>People Ahead</th>
+  <th>Items</th>
+  <th>Total</th>
+  <th>Order Time</th>
+  <th>Status</th>
+  <th>Action</th>
+</tr>
         </thead>
 
        <tbody>
@@ -337,11 +361,92 @@
         <p>Manage your food menu, prices and availability.</p>
       </div>
 
-      <button class="add-food-button" type="button">
-        + Add New Item
-      </button>
+     <button class="add-food-button" id="add-food-button" type="button">
+  + Add New Item
+</button>
+    </div>
+    <!-- Add New Food Form -->
+<form id="add-food-form" class="add-food-form" hidden>
+
+  <h3>Add New Food Item</h3>
+
+  <div class="add-food-form-grid">
+
+    <div class="form-group">
+      <label for="new-food-name">Food Name</label>
+      <input
+        type="text"
+        id="new-food-name"
+        placeholder="Enter food name"
+        required
+      >
     </div>
 
+    <div class="form-group">
+  <label for="new-food-category">Category</label>
+  <input
+    type="text"
+    id="new-food-category"
+    list="food-category-options"
+    placeholder="Select or enter a new category"
+    required
+  >
+
+  <datalist id="food-category-options">
+    <option value="Rice">
+    <option value="Noodles">
+    <option value="Snacks">
+    <option value="Drinks">
+  </datalist>
+</div>
+
+    <div class="form-group">
+      <label for="new-food-price">Price (RM)</label>
+      <input
+        type="number"
+        id="new-food-price"
+        min="0.01"
+        step="0.01"
+        placeholder="e.g. 8.50"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="new-food-description">Description</label>
+      <input
+        type="text"
+        id="new-food-description"
+        placeholder="Enter food description"
+        required
+      >
+    </div>
+<div class="form-group">
+  <label for="new-food-image">Food Image</label>
+  <input
+    type="file"
+    id="new-food-image"
+    accept="image/*"
+  >
+</div>
+<div class="form-group">
+  <label>Ingredients & Usage Per Food Item</label>
+  <p>Select the ingredients and enter the amount used for one serving.</p>
+  <div id="new-food-ingredients"></div>
+</div>
+  </div>
+
+  <div class="add-food-form-actions">
+    <button type="button" id="cancel-add-food">
+      Cancel
+    </button>
+
+    <button type="submit">
+      Save Food Item
+    </button>
+  </div>
+
+</form>
     <div id="food-items-list" class="food-items-grid">
       <!-- Food items will be displayed here -->
     </div>
@@ -361,6 +466,71 @@
         + Add Ingredient
       </button>
     </div>
+
+<div class="add-ingredient-section" id="add-ingredient-section" hidden>
+  <div class="add-ingredient-heading">
+    <div>
+      <h3>Add New Ingredient</h3>
+      <p>Enter the details of your new ingredient.</p>
+    </div>
+
+    <button
+      type="button"
+      class="close-ingredient-form"
+      id="close-ingredient-form"
+    >
+      Cancel
+    </button>
+  </div>
+
+  <form id="add-ingredient-form">
+
+    <input
+      type="text"
+      id="new-ingredient-name"
+      placeholder="Ingredient Name"
+      required
+    >
+
+    <input
+      type="number"
+      id="new-ingredient-quantity"
+      placeholder="Initial Quantity"
+      min="0"
+      step="0.001"
+      required
+    >
+
+    <input
+      type="text"
+      id="new-ingredient-unit"
+      placeholder="Unit (e.g. kg, pcs, bottles)"
+      required
+    >
+
+    <input
+      type="number"
+      id="new-ingredient-reorder"
+      placeholder="Reorder Level"
+      min="0"
+      step="0.001"
+      required
+    >
+
+    <input
+      type="text"
+      id="new-ingredient-used-in"
+      placeholder="Used In (optional)"
+    >
+
+    <div class="ingredient-form-actions">
+      <button type="submit">
+        Add Ingredient
+      </button>
+    </div>
+
+  </form>
+</div>
 
     <div id="inventory-list">
       <!-- Ingredient inventory will be displayed here -->
@@ -564,13 +734,104 @@
     class="discount-recommendation-grid"
   ></div>
 
-  <div class="active-promotions-section">
+  <div <!-- Create Custom Promotion -->
+<div class="custom-promotion-section">
+
+  <div class="custom-promotion-heading">
+    <h3>Create Custom Promotion</h3>
+    <p>Create your own promotion category and discount rules.</p>
+  </div>
+
+  <form id="custom-promotion-form">
+
+    <div class="form-group">
+      <label for="custom-promo-category">Promotion Category</label>
+      <input
+        type="text"
+        id="custom-promo-category"
+        list="promo-category-options"
+        placeholder="e.g. Happy Hour"
+        required
+      >
+
+      <datalist id="promo-category-options">
+        <option value="Food Discount">
+        <option value="Bundle Deal">
+        <option value="Order Discount">
+        <option value="Student Special">
+        <option value="Happy Hour">
+        <option value="Seasonal Deal">
+      </datalist>
+    </div>
+
+    <div class="form-group">
+      <label for="custom-promo-name">Promotion Name</label>
+      <input
+        type="text"
+        id="custom-promo-name"
+        placeholder="e.g. Afternoon Special"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="custom-promo-type">Discount Rule</label>
+      <select id="custom-promo-type" required>
+        <option value="">Select discount rule</option>
+        <option value="percentage">Percentage Discount</option>
+        <option value="fixed">Fixed Amount Discount</option>
+        <option value="minimum">Minimum Spending</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="custom-promo-value">Discount Value</label>
+      <input
+        type="number"
+        id="custom-promo-value"
+        min="0.01"
+        step="0.01"
+        placeholder="e.g. 10"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="custom-promo-minimum">Minimum Spending (RM)</label>
+      <input
+        type="number"
+        id="custom-promo-minimum"
+        min="0"
+        step="0.01"
+        placeholder="Optional"
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="custom-promo-start">Start Date</label>
+      <input type="date" id="custom-promo-start">
+    </div>
+
+    <div class="form-group">
+      <label for="custom-promo-end">End Date</label>
+      <input type="date" id="custom-promo-end">
+    </div>
+
+    <button type="submit" class="create-promotion-button">
+      + Create Promotion
+    </button>
+
+  </form>
+
+</div class="active-promotions-section">
     <h3>Active Promotions</h3>
     <div id="active-promotions-list"></div>
   </div>
 
 </div>
 
+<!-- Staff AI Chat Assistant -->
+<div id="staff-ai-chat"></div>
 
 </section>
 </div>
@@ -584,5 +845,6 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
 <script src="./src/staff-dashboard.js"></script>
+<script type="module" src="./src/ai-staff-init.js"></script>
 </body>
 </html>

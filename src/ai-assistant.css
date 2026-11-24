@@ -1,0 +1,301 @@
+
+/* =========================
+   SmartBite AI Assistant
+   Shared Customer & Staff UI
+========================= */
+
+:root {
+  --sb-ai-orange: #f26a2e;
+  --sb-ai-orange-dark: #d9511b;
+  --sb-ai-cream: #fff8ef;
+  --sb-ai-white: #ffffff;
+  --sb-ai-dark: #352722;
+  --sb-ai-muted: #7f7069;
+  --sb-ai-border: #eadfd5;
+  --sb-ai-shadow: 0 12px 40px rgba(53, 39, 34, 0.16);
+}
+
+/* =========================
+   Floating Customer Button
+========================= */
+
+#smartbite-ai-widget {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  z-index: 9999;
+  font-family: 'Poppins', sans-serif;
+}
+
+.sb-ai-toggle {
+  width: 60px;
+  height: 60px;
+  border: none;
+  border-radius: 50%;
+  background: var(--sb-ai-orange);
+  color: white;
+  font-size: 29px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(242, 106, 46, 0.35);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.sb-ai-toggle:hover {
+  background: var(--sb-ai-orange-dark);
+  transform: translateY(-3px);
+}
+
+/* =========================
+   Customer Chat Panel
+========================= */
+
+.sb-ai-panel {
+  position: absolute;
+  right: 0;
+  bottom: 75px;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: 490px;
+  max-height: calc(100vh - 120px);
+  overflow: hidden;
+  border: 1px solid var(--sb-ai-border);
+  border-radius: 20px;
+  background: var(--sb-ai-white);
+  box-shadow: var(--sb-ai-shadow);
+}
+
+.sb-ai-panel[hidden] {
+  display: none;
+}
+
+.sb-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 19px;
+  background: var(--sb-ai-orange);
+  color: white;
+}
+
+.sb-ai-header div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sb-ai-header strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sb-ai-header small {
+  font-size: 10px;
+  opacity: 0.9;
+}
+
+.sb-ai-close {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: white;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* =========================
+   Chat Messages
+========================= */
+
+.sb-ai-messages,
+.sb-staff-ai-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 17px;
+  overflow-y: auto;
+  background: var(--sb-ai-cream);
+}
+
+.sb-ai-message {
+  max-width: 85%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sb-ai-bot {
+  align-self: flex-start;
+  border: 1px solid var(--sb-ai-border);
+  border-bottom-left-radius: 4px;
+  background: white;
+  color: var(--sb-ai-dark);
+}
+
+.sb-ai-user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--sb-ai-orange);
+  color: white;
+}
+
+/* =========================
+   Customer Input
+========================= */
+
+.sb-ai-form,
+.sb-staff-ai-form {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px;
+  border-top: 1px solid var(--sb-ai-border);
+  background: white;
+}
+
+.sb-ai-form input,
+.sb-staff-ai-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--sb-ai-border);
+  border-radius: 22px;
+  outline: none;
+  background: #fffaf5;
+  color: var(--sb-ai-dark);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.sb-ai-form input:focus,
+.sb-staff-ai-form input:focus {
+  border-color: var(--sb-ai-orange);
+}
+
+.sb-ai-form button,
+.sb-staff-ai-form button {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 22px;
+  background: var(--sb-ai-orange);
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sb-ai-form button:hover,
+.sb-staff-ai-form button:hover {
+  background: var(--sb-ai-orange-dark);
+}
+
+/* =========================
+   Staff AI Insight Chat
+========================= */
+
+.sb-staff-ai-chat {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 460px;
+  overflow: hidden;
+  border: 1px solid var(--sb-ai-border);
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 8px 25px rgba(53, 39, 34, 0.06);
+  font-family: 'Poppins', sans-serif;
+}
+
+.sb-staff-ai-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 19px 21px;
+  border-bottom: 1px solid var(--sb-ai-border);
+  background: var(--sb-ai-cream);
+}
+
+.sb-staff-ai-heading strong {
+  color: var(--sb-ai-dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sb-staff-ai-heading small {
+  color: var(--sb-ai-muted);
+  font-size: 10px;
+}
+
+.sb-staff-ai-messages {
+  min-height: 300px;
+}
+
+.sb-staff-ai-form {
+  padding: 15px 18px;
+}
+
+.sb-staff-ai-form input {
+  border-radius: 10px;
+}
+
+.sb-staff-ai-form button {
+  min-width: 75px;
+  border-radius: 10px;
+}
+
+/* =========================
+   Mobile Responsive
+========================= */
+
+@media (max-width: 520px) {
+  #smartbite-ai-widget {
+    right: 15px;
+    bottom: 15px;
+  }
+
+  .sb-ai-toggle {
+    width: 54px;
+    height: 54px;
+    font-size: 25px;
+  }
+
+  .sb-ai-panel {
+    position: fixed;
+    right: 12px;
+    bottom: 80px;
+    left: 12px;
+    width: auto;
+    height: min(480px, calc(100vh - 110px));
+  }
+
+  .sb-staff-ai-chat {
+    min-height: 400px;
+  }
+
+  .sb-staff-ai-messages {
+    min-height: 240px;
+  }
+}
+
+.sb-ai-form button:disabled,
+.sb-staff-ai-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sb-ai-form input:disabled,
+.sb-staff-ai-form input:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}

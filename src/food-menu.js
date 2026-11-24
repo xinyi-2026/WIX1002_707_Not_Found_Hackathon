@@ -1,3 +1,5 @@
+import { loadActivePromotions } from './discount-utils.js';
+
 const icons = {
   bowl: `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/><path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/></svg>`,
   search: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>`,
@@ -157,6 +159,53 @@ const sampleFoodItems = [
     position: '33.333% 100%',
   },
 ]
+/* =========================
+   Shared Staff Menu
+========================= */
+
+const MENU_STORAGE_KEY = 'smartbiteVendorMenuItems';
+const DELETED_MENU_ITEMS_KEY = 'smartbiteDeletedMenuItems';
+
+function getMenuItems() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(MENU_STORAGE_KEY) || '[]'
+    );
+
+    const deleted = JSON.parse(
+      localStorage.getItem(DELETED_MENU_ITEMS_KEY) || '[]'
+    );
+
+    const savedItems = Array.isArray(saved) ? saved : [];
+    const deletedIds = new Set(
+      Array.isArray(deleted) ? deleted.map(Number) : []
+    );
+
+    const savedMap = new Map(
+      savedItems.map(item => [Number(item.id), item])
+    );
+
+    const defaultItems = sampleFoodItems
+      .filter(item => !deletedIds.has(Number(item.id)))
+      .map(item => ({
+        ...item,
+        ...(savedMap.get(Number(item.id)) || {})
+      }));
+
+    const newItems = savedItems.filter(item =>
+      !sampleFoodItems.some(
+        defaultItem => Number(defaultItem.id) === Number(item.id)
+      ) &&
+      !deletedIds.has(Number(item.id))
+    );
+
+    return [...defaultItems, ...newItems];
+
+  } catch (error) {
+    console.error('Unable to load staff menu:', error);
+    return sampleFoodItems;
+  }
+}
 
 /* =========================
    Shared Ingredient Availability
@@ -203,14 +252,16 @@ function getCurrentIngredientStock() {
     );
 
     if (Array.isArray(saved)) {
-      saved.forEach((item) => {
+      saved.forEach(item => {
+        const id = Number(item.id);
+        const quantity = Number(item.quantity);
+
         if (
-          Number.isInteger(item.id) &&
-          Number.isFinite(item.quantity) &&
-          item.quantity >= 0 &&
-          Object.hasOwn(stock, item.id)
+          Number.isInteger(id) &&
+          Number.isFinite(quantity) &&
+          quantity >= 0
         ) {
-          stock[item.id] = item.quantity;
+          stock[id] = quantity;
         }
       });
     }
@@ -221,21 +272,66 @@ function getCurrentIngredientStock() {
   return stock;
 }
 
+
 function isFoodAvailable(item) {
   const stock = getCurrentIngredientStock();
 
+  // Staff-added food items
+  if (Array.isArray(item.ingredients)) {
+    const requiredIngredients = item.ingredients.map(
+      ingredient => Number(ingredient.id)
+    );
+
+    return requiredIngredients.every(
+      ingredientId => (stock[ingredientId] ?? 0) > 0
+    );
+  }
+
+  // Original sample food items
   const requiredIngredients =
     foodIngredientRequirements[item.id] || [];
 
   return requiredIngredients.every(
-    (ingredientId) => stock[ingredientId] > 0
+    ingredientId => (stock[ingredientId] ?? 0) > 0
   );
 }
+/* =========================
+   Item Promotion Pricing
+========================= */
 
+function getItemPromotion(itemId) {
+  const promotions = loadActivePromotions();
+
+  const eligiblePromotions = promotions.filter(promo =>
+    promo.type === 'item' &&
+    Number(promo.itemId) === Number(itemId) &&
+    Number(promo.percent) > 0
+  );
+
+  if (eligiblePromotions.length === 0) {
+    return null;
+  }
+
+  return eligiblePromotions.sort(
+    (a, b) => Number(b.percent) - Number(a.percent)
+  )[0];
+}
+
+function getDiscountedPrice(price, percent) {
+  return Math.round(
+    (price * (1 - percent / 100) + Number.EPSILON) * 100
+  ) / 100;
+}
  const params = new URLSearchParams(window.location.search)
 const requestedCategory = params.get('category')
 
-const allowedCategories = ['Rice', 'Noodles', 'Snacks', 'Drinks']
+const allowedCategories = [
+  ...new Set(
+    getMenuItems()
+      .map(item => item.category)
+      .filter(Boolean)
+  )
+];
 
  
 // Load saved cart from localStorage
@@ -294,14 +390,33 @@ document.querySelector('#menu-app').innerHTML = `
           <strong class="cart-count" aria-live="polite">0</strong>
         </button>
         <div class="profile-menu">
-          <span class="profile-avatar">${icons.user}</span>
-          <span><small>Welcome</small><strong>Student</strong></span>
-          <a href="index.html">Logout</a>
-        </div>
+  <button
+    type="button"
+    class="profile-account-link"
+    id="profile-menu-toggle"
+    aria-expanded="false"
+  >
+    <span class="profile-avatar">${icons.user}</span>
+    <span class="profile-user-info">
+      <strong>Profile</strong>
+      <small>Student</small>
+    </span>
+  </button>
+
+  <div class="profile-dropdown" id="profile-dropdown">
+    <a href="profile.html">My Profile</a>
+    <a href="index.html" class="profile-logout-link">Logout</a>
+  </div>
+</div>
       </div>
     </div>
   </header>
-
+  
+<button class="floating-cart-button" type="button" aria-label="Open shopping cart">
+  ${icons.cart}
+  <strong class="cart-count" aria-live="polite">0</strong>
+</button>
+  
   <main>
     <section class="menu-hero">
       <div class="hero-decoration hero-decoration--one"></div>
@@ -325,17 +440,12 @@ document.querySelector('#menu-app').innerHTML = `
           <span>${icons.search}</span>
           <input id="food-search" type="search" placeholder="Search for food..." autocomplete="off" />
         </div>
-        <div class="category-filters" role="group" aria-label="Filter foods by category">
-          ${['All', 'Rice', 'Noodles', 'Snacks', 'Drinks']
-            .map(
-              (category) => `
-                <button class="category-button${category === 'All' ? ' is-active' : ''}" type="button" data-category="${category}">
-                  ${category}
-                </button>
-              `,
-            )
-            .join('')}
-        </div>
+        <div
+  class="category-filters"
+  id="category-filters"
+  role="group"
+  aria-label="Filter foods by category"
+></div>
       </div>
 
       <div class="menu-summary">
@@ -396,13 +506,31 @@ let toastTimer
 
 function getVisibleItems() {
   const query = state.search.trim().toLowerCase()
-  return sampleFoodItems.filter((item) => {
+  return getMenuItems().filter((item) => {
     const matchesCategory = state.category === 'All' || item.category === state.category
     const matchesSearch = item.name.toLowerCase().includes(query)
     return matchesCategory && matchesSearch
   })
 }
+// Profile Dropdown
+const profileToggle = document.getElementById('profile-menu-toggle');
+const profileDropdown = document.getElementById('profile-dropdown');
 
+if (profileToggle && profileDropdown) {
+  profileToggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+
+    const isOpen = profileDropdown.classList.toggle('is-open');
+    profileToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.profile-menu')) {
+      profileDropdown.classList.remove('is-open');
+      profileToggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
 
 function renderMenu() {
   const items = getVisibleItems();
@@ -414,25 +542,69 @@ function renderMenu() {
       return `
         <article class="food-card ${available ? '' : 'is-unavailable'}">
 
-          <div
-            class="food-image food-image--${item.sheet}"
-            style="background-position: ${item.position}"
-            role="img"
-            aria-label="${item.name}"
-          >
-            <span class="category-badge">${item.category}</span>
+          <div class="food-image">
 
-            <span class="food-availability-badge ${available ? 'available' : 'unavailable'}">
-              ${available ? 'Available' : 'Unavailable'}
-            </span>
-          </div>
+  ${
+    item.image
+      ? `<img
+          src="${item.image}"
+          alt="${item.name}"
+          class="food-uploaded-image"
+        >`
+      : `<div
+          class="food-image--${item.sheet || 'classic'}"
+          style="background-position: ${item.position || '0% 0%'}; width:100%; height:100%;"
+          role="img"
+          aria-label="${item.name}"
+        ></div>`
+  }
+
+  <span class="category-badge">${item.category}</span>
+
+  <span class="food-availability-badge ${available ? 'available' : 'unavailable'}">
+    ${available ? 'Available' : 'Unavailable'}
+  </span>
+
+</div>
 
           <div class="food-card-body">
 
             <div class="food-card-heading">
-              <h3>${item.name}</h3>
-              <strong>RM ${item.price.toFixed(2)}</strong>
-            </div>
+  <h3>${item.name}</h3>
+
+  ${
+    (() => {
+      const promotion = getItemPromotion(item.id);
+
+      if (!promotion) {
+        return `
+          <strong>RM ${item.price.toFixed(2)}</strong>
+        `;
+      }
+
+      const discountedPrice = getDiscountedPrice(
+        item.price,
+        Number(promotion.percent)
+      );
+
+      return `
+        <div class="food-price-with-discount">
+          <span class="original-price">
+            RM ${item.price.toFixed(2)}
+          </span>
+
+          <strong class="discounted-price">
+            RM ${discountedPrice.toFixed(2)}
+          </strong>
+
+          <span class="food-discount-badge">
+            ${promotion.percent}% OFF
+          </span>
+        </div>
+      `;
+    })()
+  }
+</div>
 
             <p>${item.description}</p>
 
@@ -518,7 +690,9 @@ function addToCart(itemId, button) {
     return
   }
 
-   const item = sampleFoodItems.find((food) => food.id === itemId)
+   const item = getMenuItems().find(
+  food => Number(food.id) === Number(itemId)
+);
 
 if (!item) return;
 
@@ -543,8 +717,9 @@ const cartItem = state.cart.find((food) => food.id === itemId)
     button.querySelector('span').textContent = 'Add to Cart'
   }, 1000)
 
-  renderCart()
-  showToast(`${item.name} added to your cart`)
+  renderCart();
+openCart();
+showToast(`${item.name} added to your cart`);
 }
 
 function removeFromCart(itemId) {
@@ -559,7 +734,9 @@ function renderCart() {
   const count = state.cart.reduce((total, item) => total + item.quantity, 0)
   const total = state.cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
-  document.querySelector('.cart-count').textContent = count
+document.querySelectorAll('.cart-count').forEach((element) => {
+  element.textContent = count;
+});
   document.querySelector('#cart-total').textContent = `RM ${total.toFixed(2)}`
 
   if (state.cart.length === 0) {
@@ -577,7 +754,13 @@ function renderCart() {
     .map(
       (item) => `
         <div class="cart-item">
-          <div class="cart-item-image food-image--${item.sheet}" style="background-position: ${item.position}" role="img" aria-label="${item.name}"></div>
+          <div class="cart-item-image" role="img" aria-label="${item.name}">
+  ${
+    item.image
+      ? `<img src="${item.image}" alt="${item.name}">`
+      : `<div class="food-image--${item.sheet}" style="background-position: ${item.position}"></div>`
+  }
+</div>
           <div>
             <h3>${item.name}</h3>
             <p>${item.quantity} × RM ${item.price.toFixed(2)}</p>
@@ -619,24 +802,47 @@ document.querySelector('#food-search').addEventListener('input', (event) => {
 })
 
 
-document.querySelectorAll('.category-button').forEach((button) => {
-  // Set the correct active category when the page first loads
-  button.classList.toggle(
-    'is-active',
-    button.dataset.category === state.category
-  )
+function renderCategoryFilters() {
+  const container = document.getElementById('category-filters');
+  if (!container) return;
 
-  button.addEventListener('click', () => {
-    state.category = button.dataset.category
+  const categories = [
+    'All',
+    ...new Set(
+      getMenuItems()
+        .map(item => item.category)
+        .filter(Boolean)
+    )
+  ];
 
-    document.querySelectorAll('.category-button').forEach((item) => {
-      item.classList.remove('is-active')
-    })
+  if (!categories.includes(state.category)) {
+    state.category = 'All';
+  }
 
-    button.classList.add('is-active')
-    renderMenu()
-  })
-})
+  container.innerHTML = categories.map(category => `
+    <button
+      class="category-button${category === state.category ? ' is-active' : ''}"
+      type="button"
+      data-category="${category}"
+    >
+      ${category}
+    </button>
+  `).join('');
+
+  container.querySelectorAll('.category-button').forEach(button => {
+    button.addEventListener('click', () => {
+      state.category = button.dataset.category;
+
+      container.querySelectorAll('.category-button').forEach(item => {
+        item.classList.toggle('is-active', item === button);
+      });
+
+      renderMenu();
+    });
+  });
+}
+
+renderCategoryFilters();
 
 
 document.querySelector('#empty-state button').addEventListener('click', () => {
@@ -649,7 +855,10 @@ document.querySelector('#empty-state button').addEventListener('click', () => {
   renderMenu()
 })
 
-document.querySelector('.cart-nav-button').addEventListener('click', openCart)
+document.querySelectorAll('.cart-nav-button, .floating-cart-button')
+  .forEach(button => {
+    button.addEventListener('click', openCart);
+  });
 document.querySelector('.cart-close-button').addEventListener('click', closeCart)
 cartOverlay.addEventListener('click', closeCart)
 document.addEventListener('keydown', (event) => {
@@ -672,12 +881,6 @@ checkoutButton?.addEventListener('click', () => {
 
 
 
-document.querySelector('.mobile-menu-button').addEventListener('click', (event) => {
-  const isOpen = document.querySelector('.main-nav').classList.toggle('is-open')
-  event.currentTarget.setAttribute('aria-expanded', String(isOpen))
-  event.currentTarget.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation')
-  event.currentTarget.innerHTML = isOpen ? icons.close : icons.menu
-})
 
 renderMenu()
 renderCart()
@@ -688,3 +891,53 @@ window.addEventListener('storage', (event) => {
     window.location.reload();
   }
 });
+const promotionParams = new URLSearchParams(window.location.search);
+
+const itemId = promotionParams.get('item');
+const itemIds = promotionParams.get('items');
+
+if (itemId || itemIds) {
+  const targetIds = itemIds
+    ? itemIds.split(',')
+    : [itemId];
+
+  setTimeout(() => {
+    targetIds.forEach((id) => {
+      const item = document.querySelector(
+  `.food-card:has([data-item-id="${id}"])`
+);
+
+      item?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+      if (item) {
+  item.classList.add('promotion-highlight');
+
+  setTimeout(() => {
+  const targetItems = targetIds.map((id) =>
+    document.querySelector(
+      `.food-card:has([data-item-id="${id}"])`
+    )
+  ).filter(Boolean);
+
+  targetItems.forEach((item) => {
+    item.classList.add('promotion-highlight');
+
+    
+  });
+
+  targetItems[0]?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'center'
+  });
+
+}, 500);
+}
+    });
+  }, 500);
+}
+window.addEventListener(
+  'smartbite:promotions-updated',
+  renderMenu
+);
