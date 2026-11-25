@@ -1,0 +1,2 @@
+Student|U001|Alex Tan|alex@gmail.com|12345|ST001
+Staff|U002|John Lim|john@gmail.com|67890|ST002

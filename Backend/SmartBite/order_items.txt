@@ -1,0 +1,2 @@
+ORD001|F001|2|Extra rice, Add egg|2.5
+ORD001|F002|1|Regular|0.0

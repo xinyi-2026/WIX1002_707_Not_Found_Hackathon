@@ -1,0 +1,105 @@
+
+package model.inventory;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Scanner;
+import model.exceptions.InvalidFoodException;
+
+public class IngredientFileManager {
+
+    private String fileName;
+
+    public IngredientFileManager(String fileName) {
+        this.fileName = fileName;
+    }
+
+    // Save all ingredients
+    public void saveIngredients(IngredientManager manager)
+            throws IOException {
+
+        FileWriter writer = new FileWriter(fileName);
+
+        for (int i = 0; i < manager.getCount(); i++) {
+
+            Ingredient ingredient = manager.getIngredient(i);
+
+            if (ingredient != null) {
+
+                writer.write(
+                        ingredient.getIngredientId() + "|" +
+                        ingredient.getName() + "|" +
+                        ingredient.getQuantity() + "|" +
+                        ingredient.getUnit() + "|" +
+                        ingredient.getReorderLevel()
+                );
+
+                writer.write(System.lineSeparator());
+            }
+        }
+
+        writer.close();
+
+        System.out.println("Ingredients saved successfully!");
+    }
+
+    // Load all ingredients
+    public void loadIngredients(IngredientManager manager)
+            throws IOException {
+
+        File file = new File(fileName);
+
+        if (!file.exists()) {
+            System.out.println(
+                    "Ingredient file not found. Starting empty."
+            );
+            return;
+        }
+
+        Scanner scanner = new Scanner(file);
+
+        while (scanner.hasNextLine()) {
+
+            String line = scanner.nextLine();
+
+            if (line.trim().isEmpty()) {
+                continue;
+            }
+
+            String[] data = line.split("\\|", -1);
+
+            if (data.length != 5) {
+                System.out.println(
+                        "Invalid ingredient record skipped."
+                );
+                continue;
+            }
+
+            try {
+
+                Ingredient ingredient = new Ingredient(
+                        data[0],
+                        data[1],
+                        Double.parseDouble(data[2]),
+                        data[3],
+                        Double.parseDouble(data[4])
+                );
+
+                manager.addIngredient(ingredient);
+
+            } catch (InvalidFoodException |
+                     NumberFormatException e) {
+
+                System.out.println(
+                        "Ingredient record skipped: " +
+                        e.getMessage()
+                );
+            }
+        }
+
+        scanner.close();
+
+        System.out.println("Ingredients loaded successfully!");
+    }
+}

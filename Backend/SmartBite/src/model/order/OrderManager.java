@@ -1,0 +1,179 @@
+package model.order;
+
+import model.exceptions.InvalidFoodException;
+
+public class OrderManager {
+
+    private Order[] orders;
+    private int count;
+    private int nextOrderNumber;
+
+    public OrderManager(int capacity) {
+
+        if (capacity <= 0) {
+            throw new IllegalArgumentException(
+                    "Capacity must be greater than zero!");
+        }
+
+        orders = new Order[capacity];
+        count = 0;
+        nextOrderNumber = 1;
+    }
+
+    public Order createOrder(String userId, Cart cart,
+                             String pickupSlotId)
+            throws InvalidFoodException {
+
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new InvalidFoodException("Invalid user ID!");
+        }
+
+        if (cart == null || cart.getCount() == 0) {
+            throw new InvalidFoodException("Cart is empty!");
+        }
+
+        if (pickupSlotId == null || pickupSlotId.trim().isEmpty()) {
+            throw new InvalidFoodException("Invalid pickup slot!");
+        }
+
+        if (count >= orders.length) {
+            throw new InvalidFoodException("Order list is full!");
+        }
+
+        OrderItem[] items = new OrderItem[cart.getCount()];
+
+        for (int i = 0; i < cart.getCount(); i++) {
+            items[i] = cart.getItem(i);
+        }
+
+        String orderId = String.format("ORD%03d", nextOrderNumber);
+
+        Order order = new Order(
+                orderId,
+                userId,
+                items,
+                cart.getCount(),
+                pickupSlotId,
+                cart.getTotal()
+        );
+
+        orders[count] = order;
+        count++;
+        nextOrderNumber++;
+
+        return order;
+    }
+
+    public Order getOrder(String orderId) {
+
+        for (int i = 0; i < count; i++) {
+
+            if (orders[i].getOrderId().equals(orderId)) {
+                return orders[i];
+            }
+        }
+
+        return null;
+    }
+
+    public boolean updateOrderStatus(String orderId, String newStatus)
+            throws InvalidFoodException {
+
+        Order order = getOrder(orderId);
+
+        if (order == null) {
+            throw new InvalidFoodException("Order not found!");
+        }
+
+        if (newStatus == null
+                || !(newStatus.equals("Pending")
+                || newStatus.equals("Confirmed")
+                || newStatus.equals("Preparing")
+                || newStatus.equals("Ready for Pickup")
+                || newStatus.equals("Completed")
+                || newStatus.equals("Cancelled"))) {
+
+            throw new InvalidFoodException("Invalid order status!");
+        }
+
+        if (order.getStatus().equals("Completed")
+                || order.getStatus().equals("Cancelled")) {
+            throw new InvalidFoodException(
+                    "Order is already finished!");
+        }
+
+        order.setStatus(newStatus);
+
+        return true;
+    }
+
+    public boolean cancelOrder(String orderId)
+            throws InvalidFoodException {
+
+        return updateOrderStatus(orderId, "Cancelled");
+    }
+
+    public int getCount() {
+        return count;
+    }
+    
+    // Add an order loaded from a file
+    public boolean addLoadedOrder(Order order)
+            throws InvalidFoodException {
+
+        if (order == null) {
+            throw new InvalidFoodException("Order cannot be null!");
+        }
+
+        if (count >= orders.length) {
+            throw new InvalidFoodException("Order list is full!");
+        }
+
+        if (getOrder(order.getOrderId()) != null) {
+            throw new InvalidFoodException("Duplicate order ID!");
+        }
+
+        orders[count] = order;
+        count++;
+
+        // Update the next order number
+        String orderId = order.getOrderId();
+
+        if (orderId != null && orderId.startsWith("ORD")) {
+
+            try {
+                int number = Integer.parseInt(
+                        orderId.substring(3)
+                );
+
+                if (number >= nextOrderNumber) {
+                    nextOrderNumber = number + 1;
+                }
+
+            } catch (NumberFormatException e) {
+                // Ignore invalid order number format
+            }
+        }
+
+        return true;
+    }
+
+    public void displayAllOrders() {
+
+        System.out.println("===== ALL ORDERS =====");
+
+        for (int i = 0; i < count; i++) {
+            orders[i].displayOrder();
+            System.out.println("=========================");
+        }
+    }
+    
+    public Order getOrder(int index) {
+
+        if (index < 0 || index >= count) {
+            return null;
+        }
+
+        return orders[index];
+    }
+}

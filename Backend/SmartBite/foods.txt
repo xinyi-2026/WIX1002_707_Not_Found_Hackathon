@@ -1,0 +1,2 @@
+F001|Chicken Rice|Steamed chicken with rice|Rice|8.9|true
+F002|Nasi Lemak|Rice with sambal|Rice|7.5|false
