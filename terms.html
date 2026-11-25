@@ -132,17 +132,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  font-size: 32px;
+
+  width: 46px;
+  height: 46px;
+  margin-bottom: 28px;
+
+  border: 1px solid #f2dfd2;
+  border-radius: 50%;
+  background: #fff0e5;
+
+  color: #d9511b;
+  font-size: 25px;
   font-weight: 500;
-  color: #352722;
   text-decoration: none;
-  transition: color 0.2s ease;
+
+  transition: all 0.2s ease;
 }
 
 .back-link:hover {
-  color: #f26a2e;
+  background: #f26a2e;
+  border-color: #f26a2e;
+  color: #ffffff;
+  transform: translateX(-3px);
+  box-shadow: 0 5px 14px rgba(242, 106, 46, 0.2);
 }
 
 .logo-mark {
@@ -274,5 +286,33 @@
 <footer class="policy-footer">
   © 2026 SmartBite. Built for better campus days.
 </footer>
+
+<script>
+  const referrer = document.referrer;
+  const fallback = 'index.html?mode=register';
+
+  let returnUrl = fallback;
+
+  if (referrer) {
+    const previousPage = new URL(referrer).pathname.split('/').pop();
+
+    const allowedPages = [
+      'staff-profile.html',
+      'student-profile.html',
+      'profile.html',
+      'index.html'
+    ];
+
+    if (allowedPages.includes(previousPage)) {
+      returnUrl = referrer;
+    }
+  }
+
+  document.querySelectorAll(
+    '.brand-logo--dark, .back-link'
+  ).forEach(link => {
+    link.href = returnUrl;
+  });
+</script>
 </body>
 </html>

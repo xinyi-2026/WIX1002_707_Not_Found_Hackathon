@@ -473,6 +473,11 @@ body {
 }
 
 .profile-footer .brand-logo {
+  display: inline-flex;
+align-items: center;
+flex-shrink: 0;
+visibility: visible;
+opacity: 1;
   color: #352722;
   font-size: 19px;
   font-weight: 800;
@@ -487,7 +492,54 @@ body {
   color: #91827a;
   font-size: 11px;
 }
+/* =========================
+   Footer Policy Links
+========================= */
 
+.footer-policy-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.footer-policy-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+
+  border: 1px solid #f2dfd2;
+  border-radius: 10px;
+  background: #fff8f1;
+
+  color: #b95025;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+
+  transition: all 0.2s ease;
+}
+
+.footer-policy-links a:hover {
+  border-color: #f2b28e;
+  background: #fff0e5;
+  color: #d9511b;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(217, 81, 27, 0.08);
+}
+
+.footer-policy-links a::before {
+  font-size: 14px;
+}
+
+.footer-policy-links a:first-child::before {
+  content: '▤';
+}
+
+.footer-policy-links a:last-child::before {
+  content: '◇';
+}
 
 /* =========================
    Responsive Design
@@ -612,6 +664,15 @@ body {
     padding: 23px 16px;
     text-align: center;
   }
+  .footer-policy-links {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footer-policy-links a {
+  padding: 8px 11px;
+  font-size: 11px;
+}
 }
 
 
@@ -634,18 +695,18 @@ body {
 }
 /* Staff Profile Layout */
 @media (min-width: 601px) {
-  .profile-main {
+  .staff-profile-page .profile-main {
     margin-left: 250px;
     padding: 38px 44px;
   }
 
-  .profile-footer {
+  .staff-profile-page .profile-footer {
     margin-left: 250px;
   }
 }
 
 @media (max-width: 600px) {
-  .profile-footer {
+  .staff-profile-page .profile-footer {
     margin-left: 0;
   }
 }
@@ -681,4 +742,24 @@ body {
   border-color: #d95724;
   transform: translateY(-2px);
   box-shadow: 0 5px 14px rgba(233, 105, 50, 0.2);
+}
+/* Keep Profile Footer Logo Independent from Navbar */
+.profile-footer .brand-logo {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  flex-shrink: 0 !important;
+
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  line-height: normal !important;
+  color: #352722 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.profile-footer .brand-logo > span {
+  display: inline !important;
 }

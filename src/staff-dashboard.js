@@ -632,12 +632,17 @@ dashboardViews.forEach((view) => {
   view.style.display = 'none';
 });
 
+
 // Show the selected view
 const selectedView = document.getElementById(page.viewId);
 
 if (selectedView) {
   selectedView.classList.add('active');
   selectedView.style.display = 'block';
+  selectedView.style.visibility = 'visible';
+  selectedView.style.opacity = '1';
+} else {
+  console.error('Dashboard view not found:', page.viewId);
 }
 
 // Return to the top after switching pages
@@ -658,7 +663,18 @@ window.scrollTo({
     if (pageDescription) pageDescription.textContent = page.description;
   });
 });
+// Open the correct view when arriving from another page
+const initialHash = window.location.hash;
 
+if (initialHash) {
+  const initialLink = document.querySelector(
+    `.sidebar-link[href$="${initialHash}"]`
+  );
+
+  if (initialLink) {
+    initialLink.click();
+  }
+}
 /* =========================
    Menu Management Tabs
 ========================= */
