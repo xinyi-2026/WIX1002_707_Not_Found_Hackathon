@@ -15,7 +15,7 @@ function readJSON(key, fallback) {
   }
 }
 
-const currentUser = readJSON('smartbiteUser', null);
+const currentUser = readJSON('smartbiteStudentUser', null);
 const savedOrders = readJSON('smartbiteOrders', []);
 
 const ordersList = document.querySelector('#orders-list');
@@ -26,7 +26,7 @@ let viewingOrderId = null;
 
 // Check login
 if (
-  localStorage.getItem('smartbiteLoggedIn') !== 'true' ||
+  localStorage.getItem('smartbiteStudentLoggedIn') !== 'true' ||
   !currentUser ||
   currentUser.role !== 'student'
 ) {

@@ -676,7 +676,7 @@ function showLoginModal() {
 function addToCart(itemId, button) {
 
   // Check whether the user is logged in
-  if (localStorage.getItem('smartbiteLoggedIn') !== 'true') {
+  if (localStorage.getItem('smartbiteStudentLoggedIn') !== 'true') {
     showLoginModal()
     return
   }

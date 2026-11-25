@@ -13,9 +13,9 @@ function readJSON(key, fallback) {
 }
 
 const isLoggedIn =
-  localStorage.getItem('smartbiteLoggedIn') === 'true';
+  localStorage.getItem('smartbiteStudentLoggedIn') === 'true';
 
-const user = readJSON('smartbiteUser', null);
+const user = readJSON('smartbiteStudentUser', null);
 const draft = readJSON('smartbiteOrderDraft', null);
 
 if (!isLoggedIn || !user || user.role !== 'student') {
