@@ -1,0 +1,165 @@
+package model.reward;
+
+import model.exceptions.InvalidFoodException;
+
+public class RewardManager {
+
+    private RewardAccount[] accounts;
+    private int count;
+
+    public RewardManager(int capacity) {
+
+        if (capacity <= 0) {
+            throw new IllegalArgumentException(
+                    "Capacity must be greater than zero!");
+        }
+
+        accounts = new RewardAccount[capacity];
+        count = 0;
+    }
+
+    public boolean createAccount(String userId)
+            throws InvalidFoodException {
+
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new InvalidFoodException("Invalid user ID!");
+        }
+
+        if (getAccount(userId) != null) {
+            throw new InvalidFoodException(
+                    "Reward account already exists!");
+        }
+
+        if (count >= accounts.length) {
+            throw new InvalidFoodException(
+                    "Reward account list is full!");
+        }
+
+        accounts[count] = new RewardAccount(userId);
+        count++;
+
+        return true;
+    }
+
+    public RewardAccount getAccount(String userId) {
+
+        for (int i = 0; i < count; i++) {
+
+            if (accounts[i].getUserId().equals(userId)) {
+                return accounts[i];
+            }
+        }
+
+        return null;
+    }
+
+    public int calculatePoints(double amount) {
+
+        if (amount <= 0 || Double.isNaN(amount)
+                || Double.isInfinite(amount)) {
+            return 0;
+        }
+
+        return (int) Math.floor(amount);
+    }
+
+    public boolean earnPoints(String userId, double amount)
+            throws InvalidFoodException {
+
+        RewardAccount account = getAccount(userId);
+
+        if (account == null) {
+            throw new InvalidFoodException(
+                    "Reward account not found!");
+        }
+
+        int earnedPoints = calculatePoints(amount);
+
+        account.addPoints(earnedPoints);
+
+        return true;
+    }
+
+    public boolean redeemPoints(String userId, int points)
+            throws InvalidFoodException {
+
+        RewardAccount account = getAccount(userId);
+
+        if (account == null) {
+            throw new InvalidFoodException(
+                    "Reward account not found!");
+        }
+
+        if (!account.redeemPoints(points)) {
+            throw new InvalidFoodException(
+                    "Insufficient points or invalid amount!");
+        }
+
+        return true;
+    }
+
+    public int getCount() {
+        return count;
+    }
+    
+    // Get reward account by index
+    public RewardAccount getAccount(int index) {
+
+        if (index < 0 || index >= count) {
+            return null;
+        }
+
+        return accounts[index];
+    }
+
+    // Add a reward account loaded from a file
+    public boolean addLoadedAccount(String userId, int points)
+            throws InvalidFoodException {
+
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new InvalidFoodException("Invalid user ID!");
+        }
+
+        if (points < 0) {
+            throw new InvalidFoodException("Invalid reward points!");
+        }
+
+        if (getAccount(userId) != null) {
+            throw new InvalidFoodException(
+                    "Reward account already exists!"
+            );
+        }
+
+        if (count >= accounts.length) {
+            throw new InvalidFoodException(
+                    "Reward account list is full!"
+            );
+        }
+
+        RewardAccount account = new RewardAccount(userId);
+        account.addPoints(points);
+
+        accounts[count] = account;
+        count++;
+
+        return true;
+    }
+
+    public RewardAccount getAccountByIndex(int index) {
+
+        if (index < 0 || index >= count) {
+            return null;
+        }
+
+        return accounts[index];
+    }
+    public void displayAllAccounts() {
+
+        System.out.println("===== REWARD ACCOUNTS =====");
+
+        for (int i = 0; i < count; i++) {
+            accounts[i].displayAccount();
+            System.out.println("-------------------------");
+        }
+    }
+}

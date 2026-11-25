@@ -1,0 +1,129 @@
+
+package model.pickup;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Scanner;
+
+import model.exceptions.InvalidFoodException;
+
+public class PickupFileManager {
+
+    private String fileName;
+
+    public PickupFileManager(String fileName) {
+        this.fileName = fileName;
+    }
+
+    // Save all pickup slots
+    public void savePickupSlots(PickupManager manager)
+            throws IOException {
+
+        FileWriter writer = new FileWriter(fileName);
+
+        for (int i = 0; i < manager.getCount(); i++) {
+
+            PickupSlot slot = manager.getSlot(i);
+
+            if (slot != null) {
+
+                writer.write(
+                        slot.getSlotId() + "|" +
+                        slot.getDate() + "|" +
+                        slot.getTime() + "|" +
+                        slot.getCapacity() + "|" +
+                        slot.getBookedOrders()
+                );
+
+                writer.write(System.lineSeparator());
+            }
+        }
+
+        writer.close();
+
+        System.out.println("Pickup slots saved successfully!");
+    }
+
+    // Load all pickup slots
+    public void loadPickupSlots(PickupManager manager)
+            throws IOException {
+
+        File file = new File(fileName);
+
+        if (!file.exists()) {
+            System.out.println(
+                    "Pickup file not found. Starting empty."
+            );
+            return;
+        }
+
+        Scanner scanner = new Scanner(file);
+
+        while (scanner.hasNextLine()) {
+
+            String line = scanner.nextLine();
+
+            if (line.trim().isEmpty()) {
+                continue;
+            }
+
+            String[] data = line.split("\\|", -1);
+
+            if (data.length != 5) {
+                System.out.println(
+                        "Invalid pickup record skipped."
+                );
+                continue;
+            }
+
+            try {
+
+                String slotId = data[0];
+                String date = data[1];
+                String time = data[2];
+
+                int capacity = Integer.parseInt(data[3]);
+                int bookedOrders = Integer.parseInt(data[4]);
+
+                if (capacity <= 0 ||
+                    bookedOrders < 0 ||
+                    bookedOrders > capacity) {
+
+                    throw new IllegalArgumentException(
+                            "Invalid pickup capacity or booking count!"
+                    );
+                }
+
+                PickupSlot slot = new PickupSlot(
+                        slotId,
+                        date,
+                        time,
+                        capacity
+                );
+
+                // Restore previous bookings
+                for (int i = 0; i < bookedOrders; i++) {
+
+                    if (!slot.bookSlot()) {
+                        break;
+                    }
+                }
+
+                manager.addSlot(slot);
+
+            } catch (InvalidFoodException |
+                IllegalArgumentException e) {
+
+                System.out.println(
+                        "Pickup record skipped: " +
+                        e.getMessage()
+                );
+            }
+        }
+
+        scanner.close();
+
+        System.out.println("Pickup slots loaded successfully!");
+    }
+}

@@ -1,0 +1,3 @@
+I001|Rice|20.0|kg|5.0
+I002|Chicken|2.0|kg|5.0
+I003|Eggs|5.0|trays|2.0
