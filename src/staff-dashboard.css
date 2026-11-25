@@ -617,14 +617,14 @@ body {
 }
 .food-performance-image.food-image--classic,
 .vendor-food-image .food-image--classic {
-  background-image: url('../public/menu-foods.png');
+  background-image: url('/menu-foods.png');
   background-size: 300% 200%;
   background-repeat: no-repeat;
 }
 
 .food-performance-image.food-image--expanded,
 .vendor-food-image .food-image--expanded {
-  background-image: url('../public/menu-foods-expanded.png');
+  background-image: url('/menu-foods-expanded.png');
   background-size: 400% 300%;
   background-repeat: no-repeat;
 }

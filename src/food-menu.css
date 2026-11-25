@@ -518,13 +518,13 @@ svg {
 }
 
 .food-image--classic {
-  background-image: url('../public/menu-foods.png');
+  background-image: url('/menu-foods.png');
   background-repeat: no-repeat;
   background-size: 300% 200%;
 }
 
 .food-image--expanded {
-  background-image: url('../public/menu-foods-expanded.png');
+  background-image: url('/menu-foods-expanded.png');
   background-repeat: no-repeat;
   background-size: 400% 300%;
 }
