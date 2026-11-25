@@ -4,7 +4,10 @@ const icons = {
   bowl: `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/><path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/></svg>`,
   search: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>`,
   cart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.5L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>`,
-  user: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4 3-6 7-6s6.3 2 7 6"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <circle cx="12" cy="8" r="4"></circle>
+  <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path>
+</svg>`,
   menu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
   close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
@@ -367,51 +370,39 @@ function saveCart() {
 
 document.querySelector('#menu-app').innerHTML = `
   <header class="site-header">
-    <div class="nav-shell">
-      <a class="brand-logo" href="food-menu.html" aria-label="SmartBite food menu">
-        <span class="logo-mark">${icons.bowl}</span>
-        <span>Smart<span>Bite</span></span>
-      </a>
+  <div class="nav-shell">
+    <a class="brand-logo" href="food-menu.html" aria-label="SmartBite food menu">
+      <span class="logo-mark">${icons.bowl}</span>
+      <span>Smart<span>Bite</span></span>
+    </a>
 
-      <button class="mobile-menu-button" type="button" aria-label="Open navigation" aria-expanded="false">
-        ${icons.menu}
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="home.html">Home</a>
+      <a class="is-active" href="food-menu.html" aria-current="page">Food Menu</a>
+      <a href="my-orders.html">My Orders</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button class="cart-nav-button" type="button" aria-label="Open shopping cart">
+        ${icons.cart}
+        <span>Cart</span>
+        <strong class="cart-count" aria-live="polite">0</strong>
       </button>
 
-      <nav class="main-nav" aria-label="Main navigation">
-        <a href="home.html">Home</a>
-        <a class="is-active" href="food-menu.html" aria-current="page">Food Menu</a>
-        <a href="my-orders.html">My Orders</a>
-      </nav>
-
-      <div class="nav-actions">
-        <button class="cart-nav-button" type="button" aria-label="Open shopping cart">
-          ${icons.cart}
-          <span>Cart</span>
-          <strong class="cart-count" aria-live="polite">0</strong>
-        </button>
-        <div class="profile-menu">
-  <button
-    type="button"
-    class="profile-account-link"
-    id="profile-menu-toggle"
-    aria-expanded="false"
-  >
-    <span class="profile-avatar">${icons.user}</span>
-    <span class="profile-user-info">
-      <strong>Profile</strong>
-      <small>Student</small>
-    </span>
-  </button>
-
-  <div class="profile-dropdown" id="profile-dropdown">
-    <a href="profile.html">My Profile</a>
-    <a href="index.html" class="profile-logout-link">Logout</a>
-  </div>
-</div>
+      <div class="profile-menu">
+        <a href="profile.html" class="profile-account-link" aria-label="My Profile">
+          <span class="profile-avatar">
+            ${icons.user}
+          </span>
+          <span class="profile-user-info">
+            <strong>Profile</strong>
+            <small>Student</small>
+          </span>
+        </a>
       </div>
     </div>
-  </header>
-  
+  </div>
+</header>
 <button class="floating-cart-button" type="button" aria-label="Open shopping cart">
   ${icons.cart}
   <strong class="cart-count" aria-live="polite">0</strong>

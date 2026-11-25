@@ -885,7 +885,115 @@ footer p {
   text-decoration: none;
 }
 
+
+/* =========================
+   Mobile Navigation
+========================= */
+
 @media (max-width: 800px) {
+  .nav-shell {
+    min-height: 76px;
+    height: auto;
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 10px 10px;
+  }
+
+  .mobile-menu-button {
+    display: none !important;
+  }
+
+  /* Logo */
+  .brand-logo {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex-shrink: 0;
+    font-size: 11px !important;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .brand-logo .logo-mark {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .brand-logo .logo-mark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Navigation */
+  .main-nav {
+    display: flex !important;
+    position: static !important;
+    flex: 1 1 auto !important;
+    width: auto;
+    min-width: 0;
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+    gap: 1px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  
+.main-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  border-radius: 20px;
+}
+  .main-nav a.is-active {
+    background: #fff1e7;
+    color: #e96932;
+  }
+
+  /* Profile Avatar */
+  .nav-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    margin-left: 0;
+    width: auto;
+  }
+
+  .profile-user-info {
+    display: none !important;
+  }
+
+  .profile-avatar {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .profile-logout-link {
+    display: none;
+  }
+
+  .profile-menu {
+    position: relative;
+  }
+
+  /* Floating Cart */
   .nav-actions .cart-nav-button {
     display: none !important;
   }
@@ -893,38 +1001,146 @@ footer p {
   .floating-cart-button {
     display: flex !important;
     position: fixed !important;
-    right: 25px !important;
-    bottom: 100px !important;
-
-    width: 58px !important;
-    height: 58px !important;
-
+      right: 25px !important;
+  bottom: 105px !important;
+  width: 60px !important;
+  height: 60px !important;
     align-items: center;
     justify-content: center;
-
+    border: none;
     border-radius: 50%;
     background: var(--orange);
     color: white;
-
-    z-index: 9998;
+    z-index: 10000;
     box-shadow: 0 6px 22px rgba(242, 106, 46, 0.35);
+    text-decoration: none;
   }
 
   .floating-cart-button svg {
-  display: block;
-  width: 25px !important;
-  height: 25px !important;
-  flex-shrink: 0;
-  fill: none;
-  stroke: white;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+    display: block;
+    width: 25px !important;
+    height: 25px !important;
+    flex-shrink: 0;
+    fill: none;
+    stroke: white;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
   .floating-cart-button .cart-count {
     position: absolute;
     top: -5px;
     right: -5px;
+  }
+}
+/* Match Profile Avatar with My Orders */
+@media (max-width: 800px) {
+  .profile-avatar {
+    background: #f3e5d8 !important;
+    color: #352722 !important;
+    border: none !important;
+  }
+
+  .profile-avatar svg {
+    width: 20px !important;
+    height: 20px !important;
+    fill: #352722 !important;
+    stroke: #352722 !important;
+  }
+
+}
+/* =========================
+   Unified Student Mobile Navbar
+========================= */
+
+@media (max-width: 800px) {
+  .nav-shell {
+    min-height: 76px !important;
+    height: auto !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
+    padding: 10px 10px !important;
+    box-sizing: border-box !important;
+  }
+
+  .brand-logo {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    flex-shrink: 0 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
+  }
+
+  .brand-logo .logo-mark {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .brand-logo .logo-mark svg {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .main-nav {
+    position: static !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    flex-direction: row !important;
+    justify-content: space-evenly !important;
+    align-items: center !important;
+    gap: 1px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .main-nav a {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 8px 4px !important;
+    font-family: 'Poppins', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    white-space: nowrap !important;
+    border-radius: 20px !important;
+  }
+
+  .nav-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    margin-left: 0 !important;
+    width: auto !important;
+  }
+
+  .profile-account-link {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 5px !important;
+  }
+
+  .profile-user-info {
+    display: none !important;
+  }
+
+  .profile-avatar {
+    width: 32px !important;
+    height: 32px !important;
   }
 }

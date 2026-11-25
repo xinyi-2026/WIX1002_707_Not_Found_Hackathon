@@ -649,3 +649,36 @@ body {
     margin-left: 0;
   }
 }
+/* =========================
+   Profile Logout Button
+========================= */
+
+.profile-logout-section {
+  display: flex;
+  justify-content: center;
+  margin: 35px 0 20px;
+}
+
+.profile-logout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  padding: 13px 30px;
+  border: 1px solid #e96932;
+  border-radius: 12px;
+  background: #e96932;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.profile-logout-button:hover {
+  background: #d95724;
+  border-color: #d95724;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(233, 105, 50, 0.2);
+}

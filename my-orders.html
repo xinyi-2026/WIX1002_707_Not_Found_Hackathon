@@ -22,21 +22,22 @@
 <header class="site-header">
   <div class="nav-shell">
 
-    <a class="brand-logo" href="home.html" aria-label="SmartBite home">
-      <span class="logo-mark">
-        <svg viewBox="0 0 36 36" aria-hidden="true">
-          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
-          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
-        </svg>
-      </span>
-      <span>Smart<span>Bite</span></span>
-    </a>
+<a class="brand-logo" href="my-orders.html" aria-label="SmartBite home">
+  <span class="logo-mark">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+      <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+    </svg>
+  </span>
 
-    <nav class="main-nav" aria-label="Main navigation">
-      <a href="home.html">Home</a>
-      <a href="food-menu.html">Food Menu</a>
-      <a class="is-active" href="my-orders.html" aria-current="page">My Orders</a>
-    </nav>
+  <span>Smart<span>Bite</span></span>
+</a>
+
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+  <a href="home.html">Home</a>
+  <a href="food-menu.html">Food Menu</a>
+  <a class="is-active" href="my-orders.html" aria-current="page">My Orders</a>
+</nav>
 
     <div class="nav-actions">
 
@@ -50,33 +51,34 @@
   <strong class="cart-count" aria-live="polite">0</strong>
 </a>
 
-      <div class="profile-menu">
-        <a href="profile.html" class="profile-account-link">
-          <span class="profile-avatar">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="8" r="4"
-                stroke="currentColor" stroke-width="1.7"/>
-              <path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"
-                stroke="currentColor" stroke-width="1.7"
-                stroke-linecap="round"/>
-            </svg>
-          </span>
-          <span class="profile-user-info">
-            <strong>Profile</strong>
-            <small>Student</small>
-          </span>
-        </a>
-
-        <a href="index.html" class="profile-logout-link">Logout</a>
-      </div>
+      
+<div class="profile-menu">
+  <a href="profile.html" class="profile-account-link" aria-label="My Profile">
+    <span class="profile-avatar">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path>
+      </svg>
+    </span>
+  </a>
+</div>
 
     </div>
   </div>
 </header>
 
+<!-- Floating Cart -->
+<a class="floating-cart-button" href="cart.html" aria-label="Shopping cart">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.5L21 7H6"/>
+    <circle cx="10" cy="20" r="1"/>
+    <circle cx="18" cy="20" r="1"/>
+  </svg>
+  <strong class="cart-count" aria-live="polite">0</strong>
+</a>
 
-  <!-- Main Content -->
-  <main class="orders-container">
+<!-- Main Content -->
+<main class="orders-container">
 
     <section class="orders-heading">
       <p class="section-tag">YOUR SMARTBITE ACTIVITY</p>
@@ -118,11 +120,33 @@
   </footer>
 
   <script type="module" src="./src/my-orders.js"></script>
+  <script>
+  // Profile Dropdown
+  const profileToggle = document.getElementById('profile-menu-toggle');
+  const profileDropdown = document.getElementById('profile-dropdown');
+
+  if (profileToggle && profileDropdown) {
+    profileToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+
+      const isOpen = profileDropdown.classList.toggle('is-open');
+
+      profileToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.profile-menu')) {
+        profileDropdown.classList.remove('is-open');
+        profileToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+</script>
 <script>
   function updateStudentCartCount() {
-    const cartCount = document.querySelector('.cart-count');
+    const cartCounts = document.querySelectorAll('.cart-count');
 
-    if (!cartCount) return;
+    if (!cartCounts.length) return;
 
     try {
       const cart = JSON.parse(
@@ -134,9 +158,13 @@
         0
       );
 
-      cartCount.textContent = totalQuantity;
+      cartCounts.forEach((element) => {
+  element.textContent = totalQuantity;
+});
     } catch (error) {
-      cartCount.textContent = '0';
+      cartCounts.forEach((element) => {
+  element.textContent = '0';
+});
     }
   }
 

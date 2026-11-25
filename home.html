@@ -51,31 +51,25 @@
 </a>
 
       <div class="profile-menu">
-        <a href="profile.html" class="profile-account-link">
-          <span class="profile-avatar">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="8" r="4"
-                stroke="currentColor" stroke-width="1.7"/>
-              <path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"
-                stroke="currentColor" stroke-width="1.7"
-                stroke-linecap="round"/>
-            </svg>
-          </span>
+  <a href="profile.html" class="profile-account-link">
+    <span class="profile-avatar">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path>
+      </svg>
+    </span>
 
-          <span class="profile-user-info">
-            <strong>Profile</strong>
-            <small>Student</small>
-          </span>
-        </a>
+    <span class="profile-user-info">
+      <strong>Profile</strong>
+      <small>Student</small>
+    </span>
+  </a>
 
-        <a href="index.html" class="profile-logout-link">Logout</a>
-      </div>
-
-    </div>
-  </div>
+  <a href="index.html" class="profile-logout-link">Logout</a>
+</div>
 </header>
 
-<a class="floating-cart-button" href="cart.html" aria-label="Shopping cart"></a>
+<a class="floating-cart-button" href="cart.html" aria-label="Shopping cart">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.5L21 7H6"/>
     <circle cx="10" cy="20" r="1"/>
@@ -224,6 +218,7 @@
 </footer>
 
 <script type="module" src="./src/home.js"></script>
+
 <script>
   function updateStudentCartCount() {
     const cartCount = document.querySelector('.cart-count');
