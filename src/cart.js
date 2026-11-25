@@ -3,9 +3,20 @@ import { calculateCartDiscounts } from './discount-utils.js';
    SmartBite Cart Page
 ========================= */
 
-// Check login status
-if (localStorage.getItem('smartbiteLoggedIn') !== 'true') {
-  alert('Please log in before accessing your cart.');
+// Check Student login status
+const isStudentLoggedIn =
+  localStorage.getItem('smartbiteStudentLoggedIn') === 'true';
+
+const currentStudent = JSON.parse(
+  localStorage.getItem('smartbiteStudentUser') || 'null'
+);
+
+if (
+  !isStudentLoggedIn ||
+  !currentStudent ||
+  currentStudent.role !== 'student'
+) {
+  alert('Please log in with your student account before accessing your cart.');
   window.location.replace('index.html');
 }
 

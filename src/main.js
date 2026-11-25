@@ -238,6 +238,17 @@ const passwordChecks = {
 function isStudentSelected() {
   return document.querySelector('input[name="role"]:checked').value === 'student'
 }
+function getAccountStorageKeys(role) {
+  return role === 'student'
+    ? {
+        user: 'smartbiteStudentUser',
+        login: 'smartbiteStudentLoggedIn'
+      }
+    : {
+        user: 'smartbiteStaffUser',
+        login: 'smartbiteStaffLoggedIn'
+      }
+}
 
 function updateEmailField() {
   const isStudent = isStudentSelected()
@@ -441,16 +452,33 @@ recoveryForm.addEventListener('submit', (event) => {
     return
   }
 
-  let savedProfile = null
+  const selectedRole = isStudentSelected() ? 'student' : 'owner'
+const storageKeys = getAccountStorageKeys(selectedRole)
 
-  try {
-    savedProfile = JSON.parse(
+let savedProfile = null
+
+try {
+  savedProfile = JSON.parse(
+    localStorage.getItem(storageKeys.user) || 'null'
+  )
+
+  if (!savedProfile) {
+    const oldProfile = JSON.parse(
       localStorage.getItem('smartbiteUser') || 'null'
     )
-  } catch (error) {
-    console.error('Unable to read demo profile:', error)
-  }
 
+    if (oldProfile && oldProfile.role === selectedRole) {
+      savedProfile = oldProfile
+
+      localStorage.setItem(
+        storageKeys.user,
+        JSON.stringify(oldProfile)
+      )
+    }
+  }
+} catch (error) {
+  console.error('Unable to read demo profile:', error)
+}
   if (!savedProfile || savedProfile.email !== email) {
     recoveryStatus.textContent = 'No account found with this email address.'
     recoveryStatus.className = 'form-status is-error'
@@ -472,65 +500,88 @@ authForm.addEventListener('submit', (event) => {
 
   const email = emailInput.value.trim().toLowerCase()
 
-  if (state.mode === 'register') {
+  
+if (state.mode === 'register') {
 
-    // Save a demo profile without storing the password
-    const demoProfile = {
-      fullName: document.querySelector('#full-name').value.trim(),
-      campusId: document.querySelector('#campus-id').value.trim(),
-      email,
-      role: isStudentSelected() ? 'student' : 'owner'
-    }
+  const demoProfile = {
+    fullName: document.querySelector('#full-name').value.trim(),
+    campusId: document.querySelector('#campus-id').value.trim(),
+    email,
+    role: isStudentSelected() ? 'student' : 'owner'
+  }
 
-    localStorage.setItem(
-      'smartbiteUser',
-      JSON.stringify(demoProfile)
+  const storageKeys = getAccountStorageKeys(demoProfile.role)
+
+  localStorage.setItem(
+    storageKeys.user,
+    JSON.stringify(demoProfile)
+  )
+
+  localStorage.setItem(storageKeys.login, 'true')
+
+  status.textContent = 'Demo account created successfully!'
+  status.className = 'form-status is-info'
+
+  window.location.href =
+    demoProfile.role === 'owner'
+      ? 'staff-dashboard.html'
+      : 'food-menu.html'
+
+} else {
+
+  const selectedRole = isStudentSelected() ? 'student' : 'owner'
+  const storageKeys = getAccountStorageKeys(selectedRole)
+
+  let savedProfile = null
+
+  try {
+    savedProfile = JSON.parse(
+      localStorage.getItem(storageKeys.user) || 'null'
     )
 
-    localStorage.setItem('smartbiteLoggedIn', 'true')
-
-    status.textContent =
-      'Demo account created successfully!'
-
-    status.className = 'form-status is-info'
-
-    window.location.href =
-  demoProfile.role === 'owner'
-    ? 'staff-dashboard.html'
-    : 'food-menu.html'
-
-  } else {
-
-    // Demo login: match the saved profile email.
-    // Password authentication will be handled by the backend.
-    let savedProfile = null
-
-    try {
-      savedProfile = JSON.parse(
+    // 舊帳號相容：如果新 Key 沒有資料，就檢查舊 Key
+    if (!savedProfile) {
+      const oldProfile = JSON.parse(
         localStorage.getItem('smartbiteUser') || 'null'
       )
-    } catch (error) {
-      console.error('Unable to read demo profile:', error)
+
+      if (oldProfile && oldProfile.role === selectedRole) {
+        savedProfile = oldProfile
+
+        localStorage.setItem(
+          storageKeys.user,
+          JSON.stringify(oldProfile)
+        )
+      }
     }
 
-    if (!savedProfile || savedProfile.email !== email) {
-      status.textContent =
-        'No matching demo account. Please create an account first.'
-
-      status.className = 'form-status is-error'
-      return
-    }
-
-    localStorage.setItem('smartbiteLoggedIn', 'true')
-
-    status.textContent = 'Demo login successful!'
-    status.className = 'form-status is-info'
-
-    window.location.href =
-  savedProfile.role === 'owner'
-    ? 'staff-dashboard.html'
-    : 'food-menu.html'
+  } catch (error) {
+    console.error('Unable to read demo profile:', error)
   }
+
+  if (
+    !savedProfile ||
+    savedProfile.email !== email ||
+    savedProfile.role !== selectedRole
+  ) {
+    status.textContent =
+      'No matching account for this role. Please create an account first.'
+
+    status.className = 'form-status is-error'
+    return
+  }
+
+  localStorage.setItem(storageKeys.login, 'true')
+
+  status.textContent = 'Demo login successful!'
+  status.className = 'form-status is-info'
+
+  window.location.href =
+    savedProfile.role === 'owner'
+      ? 'staff-dashboard.html'
+      : 'food-menu.html'
+}
+
 })
 
 const initialMode = new URLSearchParams(window.location.search).get('mode')

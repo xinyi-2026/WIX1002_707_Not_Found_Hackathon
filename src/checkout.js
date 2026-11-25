@@ -3,32 +3,29 @@ import { calculateCartDiscounts } from './discount-utils.js';
    SmartBite Checkout
 ========================= */
 
-// Check login status
+// Check Student login status
 const isLoggedIn =
-  localStorage.getItem('smartbiteLoggedIn') === 'true';
+  localStorage.getItem('smartbiteStudentLoggedIn') === 'true';
 
 let currentUser = null;
 
 try {
   currentUser = JSON.parse(
-    localStorage.getItem('smartbiteUser') || 'null'
+    localStorage.getItem('smartbiteStudentUser') || 'null'
   );
 } catch (error) {
-  console.error('Unable to read user profile:', error);
+  console.error('Unable to read student profile:', error);
 }
 
 // Require a logged-in student
-if (!isLoggedIn || !currentUser) {
+if (
+  !isLoggedIn ||
+  !currentUser ||
+  currentUser.role !== 'student'
+) {
   alert('Please log in with your student account first.');
   window.location.replace('index.html');
 }
-
-// Check student role separately
-if (currentUser && currentUser.role !== 'student') {
-  alert('Please use a student account to checkout.');
-  window.location.replace('index.html');
-}
-
 // Load saved cart
 function loadCheckoutCart() {
   try {

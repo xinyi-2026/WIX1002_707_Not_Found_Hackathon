@@ -15,7 +15,7 @@ const AI_STORAGE = {
   ingredients: 'smartbiteIngredients',
   promotions: 'smartbiteActivePromotions',
   orders: 'smartbiteOrders',
-  user: 'smartbiteUser'
+  user: 'smartbiteStudentUser'
 };
 
 /* =========================
@@ -437,7 +437,7 @@ async function askSmartBiteAI(message, role = 'customer') {
 export function mountCustomerAssistant() {
   if (document.getElementById('smartbite-ai-widget')) return;
 
-  if (localStorage.getItem('smartbiteLoggedIn') !== 'true') return;
+ if (localStorage.getItem('smartbiteStudentLoggedIn') !== 'true') return;
 
   const widget = document.createElement('div');
   widget.id = 'smartbite-ai-widget';

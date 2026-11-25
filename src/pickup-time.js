@@ -8,7 +8,7 @@ const CAPACITY_KEY = 'smartbitePickupCapacity';
 const ORDER_KEY = 'smartbiteOrderDraft';
 
 const isLoggedIn =
-  localStorage.getItem('smartbiteLoggedIn') === 'true';
+  localStorage.getItem('smartbiteStudentLoggedIn') === 'true';
 
 function readJSON(key, fallback) {
   try {

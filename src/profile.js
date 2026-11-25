@@ -7,9 +7,7 @@
 // Load current user
 function loadCurrentUser() {
   try {
-    return JSON.parse(
-      localStorage.getItem('smartbiteUser') || 'null'
-    );
+    return JSON.parse(localStorage.getItem('smartbiteStudentUser') || 'null');
   } catch (error) {
     console.error('Unable to load user profile:', error);
     return null;
@@ -21,7 +19,7 @@ const currentUser = loadCurrentUser();
 
 // Check login status
 const isLoggedIn =
-  localStorage.getItem('smartbiteLoggedIn') === 'true';
+  localStorage.getItem('smartbiteStudentLoggedIn') === 'true';
 
 const hasValidSession =
   isLoggedIn &&

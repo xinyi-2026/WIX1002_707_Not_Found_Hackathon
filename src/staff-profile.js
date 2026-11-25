@@ -7,7 +7,7 @@
 function loadCurrentUser() {
   try {
     return JSON.parse(
-      localStorage.getItem('smartbiteUser') || 'null'
+      localStorage.getItem('smartbiteStaffUser') || 'null'
     );
   } catch (error) {
     console.error('Unable to load staff profile:', error);
@@ -19,7 +19,8 @@ const currentUser = loadCurrentUser();
 
 // Check staff login status
 const isLoggedIn =
-  localStorage.getItem('smartbiteLoggedIn') === 'true';
+  localStorage.getItem('smartbiteStaffLoggedIn') === 'true';
+  
 
 const hasValidSession =
   isLoggedIn &&
