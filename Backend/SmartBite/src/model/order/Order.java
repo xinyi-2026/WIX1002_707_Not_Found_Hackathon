@@ -37,9 +37,16 @@ public class Order {
     }
 
     public OrderItem[] getItems() {
-        return items;
-    }
 
+        OrderItem[] copy = new OrderItem[itemCount];
+
+        for (int i = 0; i < itemCount; i++) {
+            copy[i] = items[i];
+        }
+
+        return copy;
+    }
+    
     public int getItemCount() {
         return itemCount;
     }
@@ -57,7 +64,27 @@ public class Order {
     }
 
     public void setStatus(String status) {
-        this.status = status;
+
+        if (status == null || status.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Order status cannot be empty!"
+            );
+        }
+
+        String newStatus = status.trim();
+
+        if (!newStatus.equalsIgnoreCase("Pending")
+                && !newStatus.equalsIgnoreCase("Preparing")
+                && !newStatus.equalsIgnoreCase("Ready")
+                && !newStatus.equalsIgnoreCase("Completed")
+                && !newStatus.equalsIgnoreCase("Cancelled")) {
+
+            throw new IllegalArgumentException(
+                    "Invalid order status!"
+            );
+        }
+
+        this.status = newStatus;
     }
 
     public void displayOrder() {
