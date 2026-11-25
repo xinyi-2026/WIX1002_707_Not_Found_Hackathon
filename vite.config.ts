@@ -19,9 +19,20 @@ export default defineConfig(({ mode }) => {
       minify: !emitSourcemaps,
       rollupOptions: {
         input: {
-          main: path.resolve(__dirname, 'index.html'),
-          foodMenu: path.resolve(__dirname, 'food-menu.html'),
-        },
+  main: path.resolve(__dirname, 'index.html'),
+  home: path.resolve(__dirname, 'home.html'),
+  foodMenu: path.resolve(__dirname, 'food-menu.html'),
+  cart: path.resolve(__dirname, 'cart.html'),
+  checkout: path.resolve(__dirname, 'checkout.html'),
+  myOrders: path.resolve(__dirname, 'my-orders.html'),
+  orderConfirmation: path.resolve(__dirname, 'order-confirmation.html'),
+  pickupTime: path.resolve(__dirname, 'pickup-time.html'),
+  privacy: path.resolve(__dirname, 'privacy.html'),
+  profile: path.resolve(__dirname, 'profile.html'),
+  staffDashboard: path.resolve(__dirname, 'staff-dashboard.html'),
+  staffProfile: path.resolve(__dirname, 'staff-profile.html'),
+  terms: path.resolve(__dirname, 'terms.html'),
+},
       },
     },
     plugins: [
