@@ -299,3 +299,26 @@
   opacity: 0.7;
   cursor: wait;
 }
+/* Align AI Assistant with Floating Cart */
+@media (max-width: 800px) {
+  #smartbite-ai-widget {
+    position: fixed !important;
+    right: 25px !important;
+    bottom: 25px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 60px !important;
+    height: 60px !important;
+    box-sizing: border-box !important;
+  }
+
+  #smartbite-ai-widget .sb-ai-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px !important;
+    height: 60px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
