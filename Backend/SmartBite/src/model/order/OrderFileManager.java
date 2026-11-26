@@ -16,21 +16,30 @@ public class OrderFileManager {
     private String itemFileName;
 
     public OrderFileManager(String orderFileName,
-                            String itemFileName) {
+                        String itemFileName) {
 
-        this.orderFileName = orderFileName;
-        this.itemFileName = itemFileName;
+        if (orderFileName == null || orderFileName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Order filename cannot be empty!"
+            );
+        }
+
+        if (itemFileName == null || itemFileName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Order item filename cannot be empty!"
+            );
+        }
+
+        this.orderFileName = orderFileName.trim();
+        this.itemFileName = itemFileName.trim();
     }
 
     // Save orders and their items
     public void saveOrders(OrderManager manager)
             throws IOException {
 
-        FileWriter orderWriter =
-                new FileWriter(orderFileName);
-
-        FileWriter itemWriter =
-                new FileWriter(itemFileName);
+        try (FileWriter orderWriter = new FileWriter(orderFileName);
+            FileWriter itemWriter = new FileWriter(itemFileName)) {
 
         for (int i = 0; i < manager.getCount(); i++) {
 
@@ -48,24 +57,25 @@ public class OrderFileManager {
             orderWriter.write(System.lineSeparator());
 
             // Save order items
-            for (int j = 0; j < order.getItemCount(); j++) {
+            OrderItem[] orderItems = order.getItems();
 
-                OrderItem item = order.getItems()[j];
+                for (int j = 0; j < order.getItemCount(); j++) {
 
                 itemWriter.write(
                         order.getOrderId() + "|" +
-                        item.getFood().getFoodId() + "|" +
-                        item.getQuantity() + "|" +
-                        item.getCustomization() + "|" +
-                        item.getAddOnPrice()
+                        orderItems[j].getFood().getFoodId() + "|" +
+                        orderItems[j].getOriginalFoodName() + "|" +
+                        orderItems[j].getOriginalFoodPrice() + "|" +
+                        orderItems[j].getQuantity() + "|" +
+                        orderItems[j].getCustomization() + "|" +
+                        orderItems[j].getAddOnPrice()
                 );
 
                 itemWriter.write(System.lineSeparator());
             }
         }
 
-        orderWriter.close();
-        itemWriter.close();
+        }
 
         System.out.println("Orders saved successfully!");
     }
@@ -120,7 +130,7 @@ public class OrderFileManager {
                     String itemLine = countScanner.nextLine();
                     String[] itemData = itemLine.split("\\|", -1);
 
-                    if (itemData.length == 5 &&
+                    if ((itemData.length == 5 || itemData.length == 7) &&
                         itemData[0].equals(orderId)) {
 
                         itemCount++;
@@ -147,8 +157,8 @@ public class OrderFileManager {
                     String itemLine = itemScanner.nextLine();
                     String[] itemData = itemLine.split("\\|", -1);
 
-                    if (itemData.length == 5 &&
-                        itemData[0].equals(orderId)) {
+                    if ((itemData.length == 5 || itemData.length == 7) &&
+                    itemData[0].equals(orderId)) {
 
                         Food food = foodManager.searchFoodById(
                                 itemData[1]
@@ -160,22 +170,59 @@ public class OrderFileManager {
                             );
                         }
 
-                        int quantity =
-                                Integer.parseInt(itemData[2]);
+                        String originalFoodName;
+                        double originalFoodPrice;
+                        int quantity;
+                        String customization;
+                        double addOnPrice;
 
-                        String customization = itemData[3];
+                        if (itemData.length == 7) {
 
-                        double addOnPrice =
-                                Double.parseDouble(itemData[4]);
+                            originalFoodName = itemData[2];
 
-                        items[index] = new OrderItem(
-                                food,
-                                quantity,
-                                customization,
-                                addOnPrice
-                        );
+                            originalFoodPrice =
+                                    Double.parseDouble(itemData[3]);
 
-                        index++;
+                            quantity =
+                                    Integer.parseInt(itemData[4]);
+
+                            customization = itemData[5];
+
+                            addOnPrice =
+                                    Double.parseDouble(itemData[6]);
+
+                        } else {
+
+                            // Support old five-field records
+                            originalFoodName = food.getName();
+                            originalFoodPrice = food.getPrice();
+
+                            quantity =
+                                    Integer.parseInt(itemData[2]);
+
+                            customization = itemData[3];
+
+                            addOnPrice =
+                                    Double.parseDouble(itemData[4]);
+                        }
+
+                    Food originalFood = new Food(
+                            food.getFoodId(),
+                            originalFoodName,
+                            food.getDescription(),
+                            food.getCategory(),
+                            originalFoodPrice,
+                            food.isAvailable()
+                    );
+
+                    items[index] = new OrderItem(
+                            originalFood,
+                            quantity,
+                            customization,
+                            addOnPrice
+                    );
+
+                    index++;
                     }
                 }
 

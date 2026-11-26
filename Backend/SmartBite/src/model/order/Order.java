@@ -13,17 +13,62 @@ public class Order {
     public Order(String orderId, String userId,
                  OrderItem[] items, int itemCount,
                  String pickupSlotId, double totalAmount) {
+        
+        if (orderId == null || orderId.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Order ID cannot be empty!"
+            );
+        }
 
-        this.orderId = orderId;
-        this.userId = userId;
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "User ID cannot be empty!"
+            );
+        }
+
+        if (pickupSlotId == null || pickupSlotId.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Pickup slot ID cannot be empty!"
+            );
+        }
+
+        if (items == null || itemCount <= 0 || itemCount > items.length) {
+            throw new IllegalArgumentException(
+                    "Invalid order items!"
+            );
+        }
+
+        if (totalAmount < 0 || Double.isNaN(totalAmount)
+                || Double.isInfinite(totalAmount)) {
+            throw new IllegalArgumentException(
+                    "Invalid order total!"
+            );
+        }
+
+        for (int i = 0; i < itemCount; i++) {
+            if (items[i] == null) {
+                throw new IllegalArgumentException(
+                        "Order item cannot be null!"
+                );
+            }
+        }
+
+        this.orderId = orderId.trim();
+        this.userId = userId.trim();
         this.items = new OrderItem[itemCount];
 
         for (int i = 0; i < itemCount; i++) {
-            this.items[i] = items[i];
-        }
 
+            this.items[i] = new OrderItem(
+                    items[i].getFood(),
+                    items[i].getQuantity(),
+                    items[i].getCustomization(),
+                    items[i].getAddOnPrice()
+            );
+        }
+        
         this.itemCount = itemCount;
-        this.pickupSlotId = pickupSlotId;
+        this.pickupSlotId = pickupSlotId.trim();
         this.totalAmount = totalAmount;
         this.status = "Pending";
     }
@@ -41,12 +86,17 @@ public class Order {
         OrderItem[] copy = new OrderItem[itemCount];
 
         for (int i = 0; i < itemCount; i++) {
-            copy[i] = items[i];
+
+            copy[i] = new OrderItem(
+                    items[i].getFood(),
+                    items[i].getQuantity(),
+                    items[i].getCustomization(),
+                    items[i].getAddOnPrice()
+            );
         }
 
         return copy;
     }
-    
     public int getItemCount() {
         return itemCount;
     }
@@ -74,8 +124,9 @@ public class Order {
         String newStatus = status.trim();
 
         if (!newStatus.equalsIgnoreCase("Pending")
+                && !newStatus.equalsIgnoreCase("Confirmed")
                 && !newStatus.equalsIgnoreCase("Preparing")
-                && !newStatus.equalsIgnoreCase("Ready")
+                && !newStatus.equalsIgnoreCase("Ready for Pickup")
                 && !newStatus.equalsIgnoreCase("Completed")
                 && !newStatus.equalsIgnoreCase("Cancelled")) {
 
