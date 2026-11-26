@@ -7,11 +7,37 @@ public class PickupSlot {
     private String time;
     private int capacity;
     private int bookedOrders;
+    
+    public PickupSlot(String slotId, String date,
+                      String time, int capacity) {
 
-    public PickupSlot(String slotId, String date, String time, int capacity) {
-        this.slotId = slotId;
-        this.date = date;
-        this.time = time;
+        if (slotId == null || slotId.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Slot ID cannot be empty!"
+            );
+        }
+
+        if (date == null || date.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Date cannot be empty!"
+            );
+        }
+
+        if (time == null || time.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Time cannot be empty!"
+            );
+        }
+
+        if (capacity <= 0) {
+            throw new IllegalArgumentException(
+                    "Capacity must be greater than zero!"
+            );
+        }
+
+        this.slotId = slotId.trim();
+        this.date = date.trim();
+        this.time = time.trim();
         this.capacity = capacity;
         this.bookedOrders = 0;
     }
@@ -37,7 +63,7 @@ public class PickupSlot {
     }
 
     public int getAvailableCapacity() {
-        return capacity - bookedOrders;
+        return Math.max(0, capacity - bookedOrders);
     }
 
     public boolean isFull() {
@@ -45,7 +71,8 @@ public class PickupSlot {
     }
 
     public boolean bookSlot() {
-        if (isFull()) {
+
+        if (bookedOrders >= capacity) {
             return false;
         }
 
@@ -54,6 +81,7 @@ public class PickupSlot {
     }
 
     public boolean cancelBooking() {
+
         if (bookedOrders <= 0) {
             return false;
         }

@@ -36,10 +36,30 @@ public class PickupManager {
         if (count >= slots.length) {
             throw new InvalidFoodException("Pickup slot list is full!");
         }
+        
+        if (slot.getDate() == null
+        || slot.getDate().trim().isEmpty()) {
+
+            throw new InvalidFoodException(
+                    "Invalid pickup date!"
+            );
+        }
+
+        if (slot.getTime() == null
+                || slot.getTime().trim().isEmpty()) {
+
+            throw new InvalidFoodException(
+                    "Invalid pickup time!"
+            );
+        }
 
         for (int i = 0; i < count; i++) {
-            if (slots[i].getSlotId().equals(slot.getSlotId())) {
-                throw new InvalidFoodException("Duplicate slot ID!");
+            if (slots[i].getSlotId().equalsIgnoreCase(
+                slot.getSlotId().trim())) {
+
+            throw new InvalidFoodException(
+                    "Duplicate slot ID!"
+            );
             }
         }
 
@@ -51,8 +71,18 @@ public class PickupManager {
 
     public PickupSlot getSlot(String slotId) {
 
+        if (slotId == null || slotId.trim().isEmpty()) {
+            return null;
+        }
+        
+
+        slotId = slotId.trim();
+
         for (int i = 0; i < count; i++) {
-            if (slots[i].getSlotId().equals(slotId)) {
+
+            if (slots[i].getSlotId()
+                    .equalsIgnoreCase(slotId)) {
+
                 return slots[i];
             }
         }
@@ -62,6 +92,12 @@ public class PickupManager {
 
     public boolean bookPickup(String slotId)
             throws InvalidFoodException {
+        
+        if (slotId == null || slotId.trim().isEmpty()) {
+            throw new InvalidFoodException(
+                    "Pickup slot ID cannot be empty!"
+            );
+        }
 
         PickupSlot slot = getSlot(slotId);
 
@@ -78,6 +114,12 @@ public class PickupManager {
 
     public boolean cancelPickup(String slotId)
             throws InvalidFoodException {
+        
+        if (slotId == null || slotId.trim().isEmpty()) {
+            throw new InvalidFoodException(
+                    "Pickup slot ID cannot be empty!"
+            );
+        }
 
         PickupSlot slot = getSlot(slotId);
 

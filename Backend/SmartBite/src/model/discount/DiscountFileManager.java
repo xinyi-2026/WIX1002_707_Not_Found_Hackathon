@@ -12,14 +12,27 @@ public class DiscountFileManager {
     private String fileName;
 
     public DiscountFileManager(String fileName) {
-        this.fileName = fileName;
+
+        if (fileName == null || fileName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "File name cannot be empty!"
+            );
+        }
+
+        this.fileName = fileName.trim();
     }
 
     // Save discounts
     public void saveDiscounts(DiscountManager manager) {
+        
+        if (manager == null) {
+            throw new IllegalArgumentException(
+                    "Discount manager cannot be null!"
+            );
+        }
 
         try {
-            FileWriter writer = new FileWriter(fileName);
+            try (FileWriter writer = new FileWriter(fileName)) {
 
             for (int i = 0; i < manager.getCount(); i++) {
 
@@ -36,8 +49,7 @@ public class DiscountFileManager {
                     + discount.isActive() + "\n"
                 );
             }
-
-            writer.close();
+            }
 
             System.out.println("Discounts saved successfully!");
 
@@ -49,6 +61,12 @@ public class DiscountFileManager {
 
     // Load discounts
     public void loadDiscounts(DiscountManager manager) {
+        
+        if (manager == null) {
+            throw new IllegalArgumentException(
+                    "Discount manager cannot be null!"
+            );
+        }
 
         File file = new File(fileName);
 
@@ -58,7 +76,7 @@ public class DiscountFileManager {
         }
 
         try {
-            Scanner scanner = new Scanner(file);
+            try (Scanner scanner = new Scanner(file)) {
 
             while (scanner.hasNextLine()) {
 
@@ -82,8 +100,12 @@ public class DiscountFileManager {
                     double minimumSpend =
                             Double.parseDouble(data[5]);
 
-                    boolean active =
-                            Boolean.parseBoolean(data[6]);
+                    if (!data[6].equalsIgnoreCase("true")
+                        && !data[6].equalsIgnoreCase("false")) {
+                    continue;
+                }
+
+                boolean active = Boolean.parseBoolean(data[6]);
 
                     Discount discount = new Discount(
                             discountId,
@@ -98,12 +120,12 @@ public class DiscountFileManager {
                     manager.addDiscount(discount);
 
                 } catch (InvalidFoodException |
-                         NumberFormatException e) {
+                        IllegalArgumentException e) {
                     // Skip invalid or duplicate records
                 }
             }
+            }
 
-            scanner.close();
 
             System.out.println("Discounts loaded successfully!");
 
