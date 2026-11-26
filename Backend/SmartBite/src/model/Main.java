@@ -9,6 +9,7 @@ import model.pickup.*;
 import model.reward.*;
 import model.discount.*;
 import java.io.IOException;
+import model.api.ApiServer;
 
 public class Main {
 
@@ -89,5 +90,8 @@ public class Main {
         System.out.println("\n================================");
         System.out.println("   SMARTBITE BACKEND READY");
         System.out.println("================================");
+        
+        ApiServer apiServer = new ApiServer(8080, foodManager);
+        apiServer.start();
     }
 }

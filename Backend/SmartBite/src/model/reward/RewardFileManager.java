@@ -12,36 +12,54 @@ public class RewardFileManager {
     private String fileName;
 
     public RewardFileManager(String fileName) {
-        this.fileName = fileName;
+
+        if (fileName == null || fileName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "File name cannot be empty!"
+            );
+        }
+
+        this.fileName = fileName.trim();
     }
 
     // Save reward accounts
     public void saveRewards(RewardManager rewardManager) {
 
-        try {
-            FileWriter writer = new FileWriter(fileName);
+        if (rewardManager == null) {
+            throw new IllegalArgumentException(
+                    "Reward manager cannot be null!"
+            );
+        }
+
+        try (FileWriter writer = new FileWriter(fileName)) {
 
             for (int i = 0; i < rewardManager.getCount(); i++) {
 
-                RewardAccount account = rewardManager.getAccountByIndex(i);
+                RewardAccount account = rewardManager.getAccount(i);
 
                 writer.write(
-                    account.getUserId() + "|"
-                    + account.getPoints() + "\n"
+                        account.getUserId() + "|"
+                        + account.getPoints() + "\n"
                 );
             }
-
-            writer.close();
 
             System.out.println("Rewards saved successfully!");
 
         } catch (IOException e) {
-            System.out.println("Error saving rewards: " + e.getMessage());
+            System.out.println(
+                    "Error saving rewards: " + e.getMessage()
+            );
         }
     }
 
     // Load reward accounts
     public void loadRewards(RewardManager rewardManager) {
+        
+        if (rewardManager == null) {
+            throw new IllegalArgumentException(
+                    "Reward manager cannot be null!"
+            );
+        }
 
         File file = new File(fileName);
 
@@ -50,8 +68,7 @@ public class RewardFileManager {
             return;
         }
 
-        try {
-            Scanner scanner = new Scanner(file);
+        try (Scanner scanner = new Scanner(file)) {
 
             while (scanner.hasNextLine()) {
 
@@ -64,18 +81,13 @@ public class RewardFileManager {
 
                 try {
                     String userId = data[0];
-                    int points = Integer.parseInt(data[1]);
+                    int points = Integer.parseInt(data[1].trim());
 
                     if (userId.trim().isEmpty() || points < 0) {
                         continue;
                     }
 
-                    rewardManager.createAccount(userId);
-
-                    RewardAccount account =
-                            rewardManager.getAccount(userId);
-
-                    account.addPoints(points);
+                    rewardManager.addLoadedAccount(userId, points);
 
                 } catch (InvalidFoodException |
                          NumberFormatException e) {
@@ -83,7 +95,6 @@ public class RewardFileManager {
                 }
             }
 
-            scanner.close();
 
             System.out.println("Rewards loaded successfully!");
 
