@@ -970,3 +970,5 @@ window.addEventListener(
   'smartbite:promotions-updated',
   renderMenu
 );
+
+loadBackendFoods();

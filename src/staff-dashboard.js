@@ -1105,7 +1105,10 @@ const newId = Math.max(...allUsedIds, 0) + 1;
 
 const newFood = {
   id: editingFoodId !== null ? editingFoodId : newId,
-  name,
+  name: name,
+foodId: editingFoodId !== null
+  ? existingFood?.foodId
+  : `F${String(newId).padStart(3, '0')}`,
   description,
   price,
   category,
@@ -1113,8 +1116,67 @@ const newFood = {
   ingredients,
   sheet: existingFood?.sheet || 'expanded',
   position: existingFood?.position || '0% 0%',
-  available: existingFood?.available ?? true
+  available: document.getElementById('new-food-availability').value === 'true'
 };
+
+if (editingFoodId === null) {
+  console.log('New food data:', newFood);
+  try {
+    const response = await fetch('http://localhost:8080/api/foods', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        foodId: newFood.foodId,
+        name: newFood.name,
+        description: newFood.description,
+        category: newFood.category,
+        price: newFood.price,
+        available: newFood.available
+      })
+    });
+
+    if (!response.ok) {
+      const errorMessage = await response.text();
+      throw new Error(errorMessage);
+    }
+
+  } catch (error) {
+    console.error(error);
+    alert('Unable to add food to backend. Please check the Java server.');
+    return;
+  }
+}
+
+if (editingFoodId !== null) {
+  try {
+    const response = await fetch('http://localhost:8080/api/foods', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        foodId: newFood.foodId,
+        name: newFood.name,
+        description: newFood.description,
+        category: newFood.category,
+        price: newFood.price,
+        available: newFood.available
+      })
+    });
+
+    if (!response.ok) {
+      const errorMessage = await response.text();
+      throw new Error(errorMessage);
+    }
+
+  } catch (error) {
+    console.error(error);
+    alert('Unable to update food in backend.');
+    return;
+  }
+}
 
 if (editingFoodId !== null) {
   const index = vendorMenuItems.findIndex(
@@ -1252,6 +1314,7 @@ if (editButton) {
   document.getElementById('new-food-category').value = food.category;
   document.getElementById('new-food-price').value = food.price;
   document.getElementById('new-food-description').value = food.description;
+  document.getElementById('new-food-availability').value = String(food.available ?? true);
 
   const form = document.getElementById('add-food-form');
   form.hidden = false;
