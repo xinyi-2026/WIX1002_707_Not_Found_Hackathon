@@ -30,11 +30,17 @@ public class DiscountManager {
         }
 
         if (discount.getDiscountValue() <= 0
-                || discount.getDiscountValue() > 100) {
+        || discount.getDiscountValue() > 100
+        || Double.isNaN(discount.getDiscountValue())
+        || Double.isInfinite(discount.getDiscountValue())) {
+
             throw new InvalidFoodException("Invalid discount percentage!");
         }
 
-        if (discount.getMinimumSpend() < 0) {
+        if (discount.getMinimumSpend() < 0
+                || Double.isNaN(discount.getMinimumSpend())
+                || Double.isInfinite(discount.getMinimumSpend())) {
+
             throw new InvalidFoodException("Invalid minimum spend!");
         }
 
@@ -43,10 +49,11 @@ public class DiscountManager {
         }
 
         for (int i = 0; i < count; i++) {
-            if (discounts[i].getDiscountId().equals(
-                    discount.getDiscountId())) {
-                throw new InvalidFoodException(
-                        "Discount ID already exists!");
+            if (discounts[i].getDiscountId().equalsIgnoreCase(
+        discount.getDiscountId().trim())) {
+
+            throw new InvalidFoodException(
+                    "Discount ID already exists!");
             }
         }
 
@@ -67,8 +74,17 @@ public class DiscountManager {
 
     public Discount getDiscount(String discountId) {
 
+        if (discountId == null || discountId.trim().isEmpty()) {
+            return null;
+        }
+
+        discountId = discountId.trim();
+
         for (int i = 0; i < count; i++) {
-            if (discounts[i].getDiscountId().equals(discountId)) {
+
+            if (discounts[i].getDiscountId()
+                    .equalsIgnoreCase(discountId)) {
+
                 return discounts[i];
             }
         }
@@ -90,6 +106,15 @@ public class DiscountManager {
     }
 
     public double calculateItemDiscount(String foodId, double subtotal) {
+         
+        if (foodId == null || foodId.trim().isEmpty()
+                || subtotal <= 0
+                || Double.isNaN(subtotal)
+                || Double.isInfinite(subtotal)) {
+            return 0;
+        }
+
+        foodId = foodId.trim();
 
         double totalDiscount = 0;
 
@@ -105,10 +130,18 @@ public class DiscountManager {
             }
         }
 
-        return Math.min(totalDiscount, subtotal);
+        return Math.round(
+                Math.min(totalDiscount, subtotal) * 100.0
+        ) / 100.0;
     }
 
     public double calculateBundleDiscount(double bundleAmount) {
+        
+        if (bundleAmount <= 0
+                || Double.isNaN(bundleAmount)
+                || Double.isInfinite(bundleAmount)) {
+            return 0;
+        }
 
         double totalDiscount = 0;
 
@@ -123,10 +156,18 @@ public class DiscountManager {
             }
         }
 
-        return Math.min(totalDiscount, bundleAmount);
+        return Math.round(
+                Math.min(totalDiscount, bundleAmount) * 100.0
+        ) / 100.0;
     }
 
     public double calculateOrderDiscount(double orderTotal) {
+        
+        if (orderTotal <= 0
+                || Double.isNaN(orderTotal)
+                || Double.isInfinite(orderTotal)) {
+            return 0;
+        }
 
         double totalDiscount = 0;
 
@@ -141,7 +182,9 @@ public class DiscountManager {
             }
         }
 
-        return Math.min(totalDiscount, orderTotal);
+        return Math.round(
+                Math.min(totalDiscount, orderTotal) * 100.0
+        ) / 100.0;
     }
 
     public int getCount() {

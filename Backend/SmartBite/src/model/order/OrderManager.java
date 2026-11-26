@@ -116,8 +116,8 @@ public class OrderManager {
             throw new InvalidFoodException("Invalid order status!");
         }
 
-        if (order.getStatus().equals("Completed")
-                || order.getStatus().equals("Cancelled")) {
+        if (order.getStatus().equalsIgnoreCase("Completed")
+        || order.getStatus().equalsIgnoreCase("Cancelled")) {
             throw new InvalidFoodException(
                     "Order is already finished!");
         }
@@ -159,7 +159,9 @@ public class OrderManager {
         // Update the next order number
         String orderId = order.getOrderId();
 
-        if (orderId != null && orderId.startsWith("ORD")) {
+        if (orderId != null && orderId.trim().startsWith("ORD")) {
+
+            orderId = orderId.trim();
 
             try {
                 int number = Integer.parseInt(

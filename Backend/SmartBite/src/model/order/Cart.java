@@ -105,9 +105,8 @@ public class Cart {
             total += items[i].getSubtotal();
         }
 
-        return total;
+        return Math.round(total * 100.0) / 100.0;
     }
-
     public int getCount() {
         return count;
     }
@@ -118,7 +117,12 @@ public class Cart {
             return null;
         }
 
-        return items[index];
+        return new OrderItem(
+                items[index].getFood(),
+                items[index].getQuantity(),
+                items[index].getCustomization(),
+                items[index].getAddOnPrice()
+        );
     }
 
     public void displayCart() {
