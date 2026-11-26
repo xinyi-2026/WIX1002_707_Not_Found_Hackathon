@@ -9,16 +9,23 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import model.food.FoodManager;
 import model.food.Food;
+import model.food.FoodFileManager;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import model.exceptions.InvalidFoodException;
+import model.exceptions.DuplicateFoodException;
 
 public class ApiServer {
 
     private HttpServer server;
     private FoodManager foodManager;
+    private FoodFileManager foodFileManager;
 
     public ApiServer(int port, FoodManager foodManager)
         throws IOException {
 
         this.foodManager = foodManager;
+        this.foodFileManager = new FoodFileManager("foods.txt");
 
         server = HttpServer.create(
                 new InetSocketAddress(port), 0);
@@ -30,7 +37,7 @@ public class ApiServer {
 
             exchange.getResponseHeaders().add(
                     "Access-Control-Allow-Methods",
-                    "GET, OPTIONS");
+                    "GET, POST, PUT, DELETE, OPTIONS");
 
             exchange.getResponseHeaders().add(
                     "Access-Control-Allow-Headers",
@@ -39,6 +46,21 @@ public class ApiServer {
             if (exchange.getRequestMethod().equals("OPTIONS")) {
                 exchange.sendResponseHeaders(204, -1);
                 exchange.close();
+                return;
+            }
+            
+            if (exchange.getRequestMethod().equals("POST")) {
+                handleAddFood(exchange);
+                return;
+            }
+            
+            if (exchange.getRequestMethod().equals("PUT")) {
+                handleUpdateFood(exchange);
+                return;
+            }
+            
+            if (exchange.getRequestMethod().equals("DELETE")) {
+                handleDeleteFood(exchange);
                 return;
             }
 
@@ -83,6 +105,183 @@ public class ApiServer {
 
         System.out.println(
                 "SmartBite API server started at http://localhost:8080");
+    }
+    
+    private void handleAddFood(HttpExchange exchange)
+        throws IOException {
+
+        StringBuilder body = new StringBuilder();
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody()))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+        }
+
+        try {
+            String json = body.toString();
+
+            String foodId = extractJsonString(json, "foodId");
+            String name = extractJsonString(json, "name");
+            String description = extractJsonString(json, "description");
+            String category = extractJsonString(json, "category");
+
+            double price = Double.parseDouble(
+                    extractJsonString(json, "price"));
+
+            boolean available = Boolean.parseBoolean(
+                    extractJsonString(json, "available"));
+
+            Food food = new Food(
+                    foodId, name, description,
+                    category, price, available);
+
+            foodManager.addFood(food);
+            foodFileManager.saveFoods(foodManager);
+
+            sendResponse(exchange, 201,
+                    "{\"message\":\"Food added successfully\"}");
+
+        } catch (InvalidFoodException |
+                DuplicateFoodException |
+                IllegalArgumentException e) {
+
+            sendResponse(exchange, 400,
+                    "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+    
+    private void handleUpdateFood(HttpExchange exchange)
+        throws IOException {
+
+        StringBuilder body = new StringBuilder();
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody()))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+        }
+
+        try {
+            String json = body.toString();
+
+            String foodId = extractJsonString(json, "foodId");
+            String name = extractJsonString(json, "name");
+            String description = extractJsonString(json, "description");
+            String category = extractJsonString(json, "category");
+
+            double price = Double.parseDouble(
+                    extractJsonString(json, "price"));
+
+            boolean available = Boolean.parseBoolean(
+                    extractJsonString(json, "available"));
+
+            Food existingFood = foodManager.searchFoodById(foodId);
+
+            if (existingFood == null) {
+                sendResponse(exchange, 404,
+                        "{\"error\":\"Food not found\"}");
+                return;
+            }
+
+            Food updatedFood = new Food(
+                    foodId, name, description,
+                    category, price, available);
+
+            foodManager.updateFood(foodId, name, description, category, price);
+
+            foodFileManager.saveFoods(foodManager);
+
+            sendResponse(exchange, 200,
+                    "{\"message\":\"Food updated successfully\"}");
+
+        } catch (InvalidFoodException |
+                 IllegalArgumentException e) {
+
+            sendResponse(exchange, 400,
+                    "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+    
+    private void handleDeleteFood(HttpExchange exchange)
+        throws IOException {
+
+        String query = exchange.getRequestURI().getQuery();
+
+        if (query == null || !query.startsWith("foodId=")) {
+            sendResponse(exchange, 400,
+                    "{\"error\":\"Food ID is required\"}");
+            return;
+        }
+
+        String foodId = query.substring("foodId=".length());
+
+        try {
+            foodManager.deleteFood(foodId);
+
+            foodFileManager.saveFoods(foodManager);
+
+            sendResponse(exchange, 200,
+                    "{\"message\":\"Food deleted successfully\"}");
+
+        } catch (InvalidFoodException e) {
+
+            sendResponse(exchange, 404,
+                    "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+    
+    private String extractJsonString(String json, String key) {
+
+        String searchKey = "\"" + key + "\"";
+
+        int keyIndex = json.indexOf(searchKey);
+
+        if (keyIndex == -1) {
+            throw new IllegalArgumentException(
+                    "Missing field: " + key);
+        }
+
+        int colonIndex = json.indexOf(":", keyIndex);
+
+        int start = colonIndex + 1;
+
+        while (start < json.length() &&
+                Character.isWhitespace(json.charAt(start))) {
+            start++;
+        }
+
+        if (json.charAt(start) == '"') {
+
+            start++;
+
+            int end = json.indexOf('"', start);
+
+            if (end == -1) {
+                throw new IllegalArgumentException(
+                        "Invalid field: " + key);
+            }
+
+            return json.substring(start, end);
+        }
+
+        int end = start;
+
+        while (end < json.length() &&
+                json.charAt(end) != ',' &&
+                json.charAt(end) != '}') {
+            end++;
+        }
+
+        return json.substring(start, end).trim();
     }
 
     private void sendResponse(
