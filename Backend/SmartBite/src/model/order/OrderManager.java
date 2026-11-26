@@ -43,7 +43,15 @@ public class OrderManager {
         OrderItem[] items = new OrderItem[cart.getCount()];
 
         for (int i = 0; i < cart.getCount(); i++) {
-            items[i] = cart.getItem(i);
+
+            OrderItem cartItem = cart.getItem(i);
+
+            items[i] = new OrderItem(
+                    cartItem.getFood(),
+                    cartItem.getQuantity(),
+                    cartItem.getCustomization(),
+                    cartItem.getAddOnPrice()
+            );
         }
 
         String orderId = String.format("ORD%03d", nextOrderNumber);
@@ -66,9 +74,16 @@ public class OrderManager {
 
     public Order getOrder(String orderId) {
 
+        if (orderId == null || orderId.trim().isEmpty()) {
+            return null;
+        }
+
+        String id = orderId.trim();
+
         for (int i = 0; i < count; i++) {
 
-            if (orders[i].getOrderId().equals(orderId)) {
+            if (orders[i].getOrderId()
+                    .equalsIgnoreCase(id)) {
                 return orders[i];
             }
         }
@@ -85,13 +100,18 @@ public class OrderManager {
             throw new InvalidFoodException("Order not found!");
         }
 
-        if (newStatus == null
-                || !(newStatus.equals("Pending")
-                || newStatus.equals("Confirmed")
-                || newStatus.equals("Preparing")
-                || newStatus.equals("Ready for Pickup")
-                || newStatus.equals("Completed")
-                || newStatus.equals("Cancelled"))) {
+        if (newStatus == null || newStatus.trim().isEmpty()) {
+            throw new InvalidFoodException("Invalid order status!");
+        }
+
+        String status = newStatus.trim();
+
+        if (!status.equalsIgnoreCase("Pending")
+                && !status.equalsIgnoreCase("Confirmed")
+                && !status.equalsIgnoreCase("Preparing")
+                && !status.equalsIgnoreCase("Ready for Pickup")
+                && !status.equalsIgnoreCase("Completed")
+                && !status.equalsIgnoreCase("Cancelled")) {
 
             throw new InvalidFoodException("Invalid order status!");
         }
@@ -102,7 +122,7 @@ public class OrderManager {
                     "Order is already finished!");
         }
 
-        order.setStatus(newStatus);
+        order.setStatus(status);
 
         return true;
     }

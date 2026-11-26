@@ -86,21 +86,6 @@ public class Main {
 
         System.out.println("\n===== DATA LOADING COMPLETED =====");
 
-        // Display loaded data counts
-        System.out.println("Total Users: " + userManager.getCount());
-        System.out.println("Total Foods: " + foodManager.getCount());
-        System.out.println("Total Ingredients: "
-                + ingredientManager.getCount());
-        System.out.println("Total Food Relationships: "
-                + foodIngredientManager.getCount());
-        System.out.println("Total Orders: " + orderManager.getCount());
-        System.out.println("Total Pickup Slots: "
-                + pickupManager.getCount());
-        System.out.println("Total Reward Accounts: "
-                + rewardManager.getCount());
-        System.out.println("Total Discounts: "
-                + discountManager.getCount());
-
         System.out.println("\n================================");
         System.out.println("   SMARTBITE BACKEND READY");
         System.out.println("================================");
