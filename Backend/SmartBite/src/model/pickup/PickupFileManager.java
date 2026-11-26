@@ -13,14 +13,27 @@ public class PickupFileManager {
     private String fileName;
 
     public PickupFileManager(String fileName) {
-        this.fileName = fileName;
+
+        if (fileName == null || fileName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "File name cannot be empty!"
+            );
+        }
+
+        this.fileName = fileName.trim();
     }
 
     // Save all pickup slots
     public void savePickupSlots(PickupManager manager)
             throws IOException {
+        
+        if (manager == null) {
+            throw new IllegalArgumentException(
+                    "Pickup manager cannot be null!"
+            );
+        }
 
-        FileWriter writer = new FileWriter(fileName);
+        try (FileWriter writer = new FileWriter(fileName)) {
 
         for (int i = 0; i < manager.getCount(); i++) {
 
@@ -40,7 +53,7 @@ public class PickupFileManager {
             }
         }
 
-        writer.close();
+        }
 
         System.out.println("Pickup slots saved successfully!");
     }
@@ -48,6 +61,12 @@ public class PickupFileManager {
     // Load all pickup slots
     public void loadPickupSlots(PickupManager manager)
             throws IOException {
+        
+        if (manager == null) {
+            throw new IllegalArgumentException(
+                    "Pickup manager cannot be null!"
+            );
+        }
 
         File file = new File(fileName);
 
@@ -58,7 +77,7 @@ public class PickupFileManager {
             return;
         }
 
-        Scanner scanner = new Scanner(file);
+        try (Scanner scanner = new Scanner(file)) {
 
         while (scanner.hasNextLine()) {
 
@@ -82,6 +101,15 @@ public class PickupFileManager {
                 String slotId = data[0];
                 String date = data[1];
                 String time = data[2];
+                
+                if (slotId.trim().isEmpty()
+                        || date.trim().isEmpty()
+                        || time.trim().isEmpty()) {
+
+                    throw new IllegalArgumentException(
+                            "Pickup ID, date or time cannot be empty!"
+                    );
+                }
 
                 int capacity = Integer.parseInt(data[3]);
                 int bookedOrders = Integer.parseInt(data[4]);
@@ -121,8 +149,7 @@ public class PickupFileManager {
                 );
             }
         }
-
-        scanner.close();
+        }
 
         System.out.println("Pickup slots loaded successfully!");
     }

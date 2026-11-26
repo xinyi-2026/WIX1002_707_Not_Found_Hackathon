@@ -34,7 +34,7 @@ public class SalesReport {
             Order order = orderManager.getOrder(i);
 
             if (order != null &&
-                    order.getStatus().equals("Completed")) {
+                    order.getStatus().equalsIgnoreCase("Completed")) {
                 completed++;
             }
         }
@@ -52,7 +52,7 @@ public class SalesReport {
             Order order = orderManager.getOrder(i);
 
             if (order != null &&
-                    order.getStatus().equals("Cancelled")) {
+                    order.getStatus().equalsIgnoreCase("Cancelled")) {
                 cancelled++;
             }
         }
@@ -70,13 +70,13 @@ public class SalesReport {
             Order order = orderManager.getOrder(i);
 
             if (order != null &&
-                    order.getStatus().equals("Completed")) {
+                    order.getStatus().equalsIgnoreCase("Completed")) {
 
                 revenue += order.getTotalAmount();
             }
         }
 
-        return revenue;
+        return Math.round(revenue * 100.0) / 100.0;
     }
 
     // Display sales report

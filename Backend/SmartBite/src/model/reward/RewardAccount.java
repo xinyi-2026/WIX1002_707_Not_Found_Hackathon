@@ -6,7 +6,14 @@ public class RewardAccount {
     private int points;
 
     public RewardAccount(String userId) {
-        this.userId = userId;
+
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "User ID cannot be empty!"
+            );
+        }
+
+        this.userId = userId.trim();
         this.points = 0;
     }
 
@@ -19,13 +26,27 @@ public class RewardAccount {
     }
 
     public void addPoints(int points) {
-        if (points > 0) {
-            this.points += points;
+
+        if (points <= 0) {
+            return;
         }
+
+        if (this.points > Integer.MAX_VALUE - points) {
+            throw new IllegalArgumentException(
+                    "Reward points exceed the maximum limit!"
+            );
+        }
+
+        this.points += points;
     }
 
     public boolean redeemPoints(int points) {
-        if (points <= 0 || points > this.points) {
+
+        if (points <= 0) {
+            return false;
+        }
+
+        if (points > this.points) {
             return false;
         }
 

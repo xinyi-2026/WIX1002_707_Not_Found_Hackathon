@@ -12,8 +12,17 @@ public class StaffService {
     private OrderManager orderManager;
 
     public StaffService(FoodManager foodManager,
-                        IngredientManager ingredientManager,
-                        OrderManager orderManager) {
+                    IngredientManager ingredientManager,
+                    OrderManager orderManager) {
+
+        if (foodManager == null
+                || ingredientManager == null
+                || orderManager == null) {
+
+            throw new IllegalArgumentException(
+                    "Managers cannot be null!"
+            );
+        }
 
         this.foodManager = foodManager;
         this.ingredientManager = ingredientManager;

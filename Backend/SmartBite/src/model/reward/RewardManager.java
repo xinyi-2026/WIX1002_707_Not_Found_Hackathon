@@ -35,7 +35,7 @@ public class RewardManager {
                     "Reward account list is full!");
         }
 
-        accounts[count] = new RewardAccount(userId);
+        accounts[count] = new RewardAccount(userId.trim());
         count++;
 
         return true;
@@ -43,9 +43,17 @@ public class RewardManager {
 
     public RewardAccount getAccount(String userId) {
 
+        if (userId == null || userId.trim().isEmpty()) {
+            return null;
+        }
+
+        userId = userId.trim();
+
         for (int i = 0; i < count; i++) {
 
-            if (accounts[i].getUserId().equals(userId)) {
+            if (accounts[i].getUserId()
+                    .equalsIgnoreCase(userId)) {
+
                 return accounts[i];
             }
         }
@@ -55,9 +63,14 @@ public class RewardManager {
 
     public int calculatePoints(double amount) {
 
-        if (amount <= 0 || Double.isNaN(amount)
+        if (amount <= 0
+                || Double.isNaN(amount)
                 || Double.isInfinite(amount)) {
             return 0;
+        }
+
+        if (amount >= Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
         }
 
         return (int) Math.floor(amount);
@@ -65,6 +78,19 @@ public class RewardManager {
 
     public boolean earnPoints(String userId, double amount)
             throws InvalidFoodException {
+        
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new InvalidFoodException(
+                    "User ID cannot be empty!"
+            );
+        }
+        
+        if (amount <= 0 || Double.isNaN(amount)
+                || Double.isInfinite(amount)) {
+            throw new InvalidFoodException(
+                    "Invalid reward amount!"
+            );
+        }
 
         RewardAccount account = getAccount(userId);
 
@@ -75,6 +101,12 @@ public class RewardManager {
 
         int earnedPoints = calculatePoints(amount);
 
+        if (account.getPoints() > Integer.MAX_VALUE - earnedPoints) {
+            throw new InvalidFoodException(
+                    "Reward points exceed the maximum limit!"
+            );
+        }
+
         account.addPoints(earnedPoints);
 
         return true;
@@ -82,6 +114,12 @@ public class RewardManager {
 
     public boolean redeemPoints(String userId, int points)
             throws InvalidFoodException {
+        
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new InvalidFoodException(
+                    "User ID cannot be empty!"
+            );
+        }
 
         RewardAccount account = getAccount(userId);
 
@@ -145,14 +183,6 @@ public class RewardManager {
         return true;
     }
 
-    public RewardAccount getAccountByIndex(int index) {
-
-        if (index < 0 || index >= count) {
-            return null;
-        }
-
-        return accounts[index];
-    }
     public void displayAllAccounts() {
 
         System.out.println("===== REWARD ACCOUNTS =====");

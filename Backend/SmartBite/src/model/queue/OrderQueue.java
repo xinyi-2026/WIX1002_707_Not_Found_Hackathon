@@ -30,6 +30,19 @@ public class OrderQueue {
         if (order == null) {
             throw new InvalidFoodException("Order cannot be null!");
         }
+        
+        for (int i = 0; i < count; i++) {
+
+            int index = (front + i) % queue.length;
+
+            if (queue[index].getOrderId()
+                    .equalsIgnoreCase(order.getOrderId())) {
+
+                throw new InvalidFoodException(
+                        "Order already exists in the queue!"
+                );
+            }
+        }
 
         if (count >= queue.length) {
             throw new InvalidFoodException("Order queue is full!");
