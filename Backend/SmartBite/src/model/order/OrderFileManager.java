@@ -37,6 +37,12 @@ public class OrderFileManager {
     // Save orders and their items
     public void saveOrders(OrderManager manager)
             throws IOException {
+        
+        if (manager == null) {
+            throw new IllegalArgumentException(
+                    "Order manager cannot be null!"
+            );
+        }
 
         try (FileWriter orderWriter = new FileWriter(orderFileName);
             FileWriter itemWriter = new FileWriter(itemFileName)) {
@@ -95,7 +101,7 @@ public class OrderFileManager {
             return;
         }
 
-        Scanner orderScanner = new Scanner(orderFile);
+        try (Scanner orderScanner = new Scanner(orderFile)) {
 
         while (orderScanner.hasNextLine()) {
 
@@ -123,7 +129,7 @@ public class OrderFileManager {
                 // Count items belonging to this order
                 int itemCount = 0;
 
-                Scanner countScanner = new Scanner(itemFile);
+                try (Scanner countScanner = new Scanner(itemFile)) {
 
                 while (countScanner.hasNextLine()) {
 
@@ -131,13 +137,12 @@ public class OrderFileManager {
                     String[] itemData = itemLine.split("\\|", -1);
 
                     if ((itemData.length == 5 || itemData.length == 7) &&
-                        itemData[0].equals(orderId)) {
+                            itemData[0].equals(orderId)) {
 
                         itemCount++;
                     }
                 }
-
-                countScanner.close();
+            }
 
                 if (itemCount == 0) {
                     System.out.println(
@@ -150,15 +155,15 @@ public class OrderFileManager {
 
                 int index = 0;
 
-                Scanner itemScanner = new Scanner(itemFile);
+                try (Scanner itemScanner = new Scanner(itemFile)) {
 
                 while (itemScanner.hasNextLine()) {
 
                     String itemLine = itemScanner.nextLine();
                     String[] itemData = itemLine.split("\\|", -1);
 
-                    if ((itemData.length == 5 || itemData.length == 7) &&
-                    itemData[0].equals(orderId)) {
+                    if ((itemData.length == 5 || itemData.length == 7)
+                            && itemData[0].equals(orderId)) {
 
                         Food food = foodManager.searchFoodById(
                                 itemData[1]
@@ -206,27 +211,26 @@ public class OrderFileManager {
                                     Double.parseDouble(itemData[4]);
                         }
 
-                    Food originalFood = new Food(
-                            food.getFoodId(),
-                            originalFoodName,
-                            food.getDescription(),
-                            food.getCategory(),
-                            originalFoodPrice,
-                            food.isAvailable()
-                    );
+                        Food originalFood = new Food(
+                                food.getFoodId(),
+                                originalFoodName,
+                                food.getDescription(),
+                                food.getCategory(),
+                                originalFoodPrice,
+                                food.isAvailable()
+                        );
 
-                    items[index] = new OrderItem(
-                            originalFood,
-                            quantity,
-                            customization,
-                            addOnPrice
-                    );
+                        items[index] = new OrderItem(
+                                originalFood,
+                                quantity,
+                                customization,
+                                addOnPrice
+                        );
 
-                    index++;
+                        index++;
                     }
                 }
-
-                itemScanner.close();
+            }
 
                 Order order = new Order(
                         orderId,
@@ -242,7 +246,7 @@ public class OrderFileManager {
                 manager.addLoadedOrder(order);
 
             } catch (InvalidFoodException |
-                     NumberFormatException e) {
+                IllegalArgumentException e) {
 
                 System.out.println(
                         "Order record skipped: " + e.getMessage()
@@ -251,7 +255,7 @@ public class OrderFileManager {
         }
 
         orderScanner.close();
-
+        }
         System.out.println("Orders loaded successfully!");
     }
 }

@@ -19,6 +19,21 @@ public class OrderItem {
                     "Food cannot be null!"
             );
         }
+        
+        if (food.getName() == null || food.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Food name cannot be empty!"
+            );
+        }
+
+        if (food.getPrice() < 0
+                || Double.isNaN(food.getPrice())
+                || Double.isInfinite(food.getPrice())) {
+
+            throw new IllegalArgumentException(
+                    "Invalid food price!"
+            );
+        }
 
         if (quantity <= 0) {
             throw new IllegalArgumentException(

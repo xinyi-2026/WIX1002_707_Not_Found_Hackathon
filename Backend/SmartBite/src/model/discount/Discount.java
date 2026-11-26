@@ -13,12 +13,58 @@ public class Discount {
     public Discount(String discountId, String name, String type,
                     double discountValue, String foodId,
                     double minimumSpend, boolean active) {
+        
+        if (discountId == null || discountId.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Discount ID cannot be empty!"
+            );
+        }
 
-        this.discountId = discountId;
-        this.name = name;
-        this.type = type;
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Discount name cannot be empty!"
+            );
+        }
+
+        if (type == null || type.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Discount type cannot be empty!"
+            );
+        }
+
+        if (discountValue <= 0 || discountValue > 100
+                || Double.isNaN(discountValue)
+                || Double.isInfinite(discountValue)) {
+            throw new IllegalArgumentException(
+                    "Discount value must be between 0 and 100!"
+            );
+        }
+
+        if (minimumSpend < 0
+                || Double.isNaN(minimumSpend)
+                || Double.isInfinite(minimumSpend)) {
+            throw new IllegalArgumentException(
+                    "Invalid minimum spend!"
+            );
+        }
+        
+        String validType = type.trim().toUpperCase();
+
+        if (!validType.equals("ITEM")
+                && !validType.equals("BUNDLE")
+                && !validType.equals("ORDER")) {
+
+            throw new IllegalArgumentException(
+                    "Invalid discount type!"
+            );
+        }
+
+        this.discountId = discountId.trim();
+        this.name = name.trim();
+        this.type = type.trim().toUpperCase();
         this.discountValue = discountValue;
-        this.foodId = foodId;
+        this.foodId = (foodId == null || foodId.trim().isEmpty())
+                ? null : foodId.trim();
         this.minimumSpend = minimumSpend;
         this.active = active;
     }
@@ -57,12 +103,16 @@ public class Discount {
 
     public double calculateDiscount(double amount) {
 
-        if (!active || amount < minimumSpend || amount <= 0) {
+        if (!active || amount <= 0
+                || amount < minimumSpend
+                || Double.isNaN(amount)
+                || Double.isInfinite(amount)) {
             return 0;
         }
 
-        // Discount value is a percentage
-        return amount * discountValue / 100.0;
+        double discount = amount * discountValue / 100.0;
+
+        return Math.round(discount * 100.0) / 100.0;
     }
 
     public void displayDiscount() {
