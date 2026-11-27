@@ -701,7 +701,17 @@ menuTabs.forEach((tab) => {
 ========================= */
 
 const defaultVendorMenuItems = [
-  { id: 1, name: 'Nasi Lemak', description: 'Coconut rice with sambal, egg, anchovies and crunchy peanuts.', price: 7.5, category: 'Rice', sheet: 'expanded', position: '0% 0%', available: true },
+ {
+  id: 1,
+  foodId: 'F002',
+  name: 'Nasi Lemak',
+  description: 'Coconut rice with sambal, egg, anchovies and crunchy peanuts.',
+  price: 7.5,
+  category: 'Rice',
+  sheet: 'expanded',
+  position: '0% 0%',
+  available: true
+},
   { id: 2, name: 'Chicken Rice', description: 'Tender roasted chicken, fragrant rice and crisp cucumber.', price: 8.9, category: 'Rice', sheet: 'classic', position: '0% 0%', available: true },
   { id: 3, name: 'Nasi Goreng', description: 'Smoky fried rice with egg, vegetables and a touch of sambal.', price: 8.5, category: 'Rice', sheet: 'classic', position: '50% 0%', available: true },
   { id: 4, name: 'Nasi Ayam Penyet', description: 'Crispy smashed chicken with steamed rice and fiery sambal.', price: 10.9, category: 'Rice', sheet: 'expanded', position: '33.333% 0%', available: true },
@@ -1103,11 +1113,13 @@ const newId = Math.max(...allUsedIds, 0) + 1;
     )
   : null;
 
+  console.log('Dropdown value:', document.getElementById('new-food-availability').value);
+  
 const newFood = {
   id: editingFoodId !== null ? editingFoodId : newId,
   name: name,
 foodId: editingFoodId !== null
-  ? existingFood?.foodId
+  ? vendorMenuItems.find(item => item.id === editingFoodId)?.foodId
   : `F${String(newId).padStart(3, '0')}`,
   description,
   price,
@@ -1115,12 +1127,20 @@ foodId: editingFoodId !== null
   image: imageData || existingFood?.image || '',
   ingredients,
   sheet: existingFood?.sheet || 'expanded',
-  position: existingFood?.position || '0% 0%',
-  available: document.getElementById('new-food-availability').value === 'true'
-};
+  manualAvailable: document.getElementById('new-food-availability').value === 'true',
+    stockAvailable: existingFood?.stockAvailable ?? true,
+    available: (
+      document.getElementById('new-food-availability').value === 'true'
+    ) && (existingFood?.stockAvailable ?? true)
+      available: document.getElementById('new-food-availability').value === 'true'
+    };
+
+console.log('Food being saved:', newFood);
+console.log('Editing food ID:', editingFoodId);
 
 if (editingFoodId === null) {
   console.log('New food data:', newFood);
+  console.log('Food ID:', newFood.foodId);
   try {
     const response = await fetch('http://localhost:8080/api/foods', {
       method: 'POST',
@@ -1556,7 +1576,9 @@ function updateFoodAvailability() {
       return ingredient && ingredient.quantity > 0;
     });
 
-    item.available = isAvailable;
+    item.stockAvailable = isAvailable;
+
+    item.available = (item.manualAvailable ?? true) && item.stockAvailable;
 
     const foodCard = document.querySelector(
       `.vendor-food-card[data-food-id="${item.id}"]`
@@ -1568,12 +1590,12 @@ function updateFoodAvailability() {
 
     if (!statusBadge) return;
 
-    statusBadge.textContent = isAvailable
+    statusBadge.textContent = item.available
       ? 'Available'
       : 'Unavailable';
 
     statusBadge.className = `menu-availability ${
-      isAvailable ? 'available' : 'unavailable'
+      item.available ? 'available' : 'unavailable'
     }`;
   });
 
