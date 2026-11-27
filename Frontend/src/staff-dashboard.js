@@ -638,6 +638,10 @@ const selectedView = document.getElementById(page.viewId);
 if (selectedView) {
   selectedView.classList.add('active');
   selectedView.style.display = 'block';
+  selectedView.style.visibility = 'visible';
+  selectedView.style.opacity = '1';
+  } else {
+    console.error('Dashboard view not found:', page.viewId);
 }
 
 // Return to the top after switching pages
@@ -658,6 +662,19 @@ window.scrollTo({
     if (pageDescription) pageDescription.textContent = page.description;
   });
 });
+
+// Open the correct view when arriving from another page
+const initialHash = window.location.hash;
+
+if (initialHash) {
+  const initialLink = document.querySelector(
+    `.sidebar-link[href$="${initialHash}"]`
+  );
+
+  if (initialLink) {
+    initialLink.click();
+  }
+}
 
 /* =========================
    Menu Management Tabs
@@ -1799,8 +1816,9 @@ loadIngredientsFromBackend();
 // Refresh ingredient checkboxes so newly added ingredients are included.
 renderNewFoodIngredientFields();
 
-
+let editingIngredientId = null;
 // Render Ingredient Inventory
+
 function renderIngredientInventory() {
   if (!inventoryList) return;
 
@@ -1821,36 +1839,80 @@ function renderIngredientInventory() {
         <tbody>
           ${vendorIngredients.map(ingredient => {
             const status = getInventoryStatus(ingredient);
+            const isEditing = editingIngredientId === ingredient.id;
 
             return `
               <tr>
                 <td><strong>${ingredient.name}</strong></td>
-                <td>${ingredient.quantity} ${ingredient.unit}</td>
+
+                <td>
+                  ${
+                    isEditing
+                      ? `
+                        <div class="stock-edit-field">
+                          <input
+                            class="stock-edit-input"
+                            type="number"
+                            min="0"
+                            step="1"
+                            value="${ingredient.quantity}"
+                            data-stock-input="${ingredient.id}"
+                          >
+                          <span class="stock-edit-unit">${ingredient.unit}</span>
+                        </div>
+                      `
+                      : `${ingredient.quantity} ${ingredient.unit}`
+                  }
+                </td>
+
                 <td>${ingredient.reorderLevel} ${ingredient.unit}</td>
                 <td>${ingredient.usedIn}</td>
+
                 <td>
                   <span class="inventory-status ${status.className}">
                     ${status.label}
                   </span>
                 </td>
+
                 <td>
                   <div class="inventory-action-buttons">
-  <button
-    class="edit-stock-button"
-    type="button"
-    data-ingredient-id="${ingredient.id}"
-  >
-    Edit Stock
-  </button>
+                    ${
+                      isEditing
+                        ? `
+                          <button
+                            class="save-stock-button"
+                            type="button"
+                            data-ingredient-id="${ingredient.id}"
+                          >
+                            Save
+                          </button>
 
-  <button
-    class="delete-ingredient-button"
-    type="button"
-    data-ingredient-id="${ingredient.id}"
-  >
-    Delete
-  </button>
-</div>
+                          <button
+                            class="cancel-stock-button"
+                            type="button"
+                          >
+                            Cancel
+                          </button>
+                        `
+                        : `
+                          <button
+                            class="edit-stock-button"
+                            type="button"
+                            data-ingredient-id="${ingredient.id}"
+                          >
+                            Edit Stock
+                          </button>
+                        `
+                    }
+
+                    <button
+                      class="delete-ingredient-button"
+                      type="button"
+                      data-ingredient-id="${ingredient.id}"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             `;
@@ -1861,6 +1923,7 @@ function renderIngredientInventory() {
   `;
 }
 
+
 // Initial rendering
 renderIngredientInventory();
 updateIngredientUsedIn();
@@ -1868,133 +1931,141 @@ updateIngredientUsedIn();
 
 /* Edit and Delete Ingredient */
 if (inventoryList) {
-  inventoryList.addEventListener('click', async event => {
+  
 
-    // Find ingredient
-    const button = event.target.closest(
-      '.edit-stock-button, .delete-ingredient-button'
+inventoryList.addEventListener('click', async event => {
+
+  const button = event.target.closest(
+    '.edit-stock-button, .save-stock-button, .cancel-stock-button, .delete-ingredient-button'
+  );
+
+  if (!button) return;
+
+  // Cancel editing
+    if (button.classList.contains('cancel-stock-button')) {
+      editingIngredientId = null;
+      renderIngredientInventory();
+      return;
+    }
+
+  const ingredientId = String(button.dataset.ingredientId);
+
+  const ingredientIndex = vendorIngredients.findIndex(
+    item => String(item.id) === ingredientId
+  );
+
+  if (ingredientIndex === -1) return;
+
+  const ingredient = vendorIngredients[ingredientIndex];
+
+  // Edit Ingredient Stock
+  if (button.classList.contains('edit-stock-button')) {
+    editingIngredientId = ingredient.id;
+    renderIngredientInventory();
+    return;
+  }
+
+  // Save Ingredient Stock
+  if (button.classList.contains('save-stock-button')) {
+    const input = inventoryList.querySelector(
+      `[data-stock-input="${ingredientId}"]`
     );
 
-    if (!button) return;
+    if (!input) return;
 
-    const ingredientId = String(button.dataset.ingredientId);
+    const value = input.value.trim();
+    const newQuantity = Number(value);
 
-    const ingredientIndex = vendorIngredients.findIndex(
-      item => String(item.id) === ingredientId
-    );
+    if (
+      value === '' ||
+      !Number.isInteger(newQuantity) ||
+      newQuantity < 0
+    ) {
+      input.setCustomValidity('Enter a valid whole number.');
+      input.reportValidity();
+      return;
+    }
 
-    if (ingredientIndex === -1) return;
-
-    const ingredient = vendorIngredients[ingredientIndex];
-
-    /* =========================
-       Delete Ingredient
-    ========================= */
-
-    if (button.classList.contains('delete-ingredient-button')) {
-
-      // Check whether any food is using this ingredient
-      const usedFoods = vendorMenuItems.filter(food =>
-        getFoodIngredientIds(food.id).includes(ingredientId)
+    try {
+      const response = await fetch(
+        'http://localhost:8080/api/ingredients',
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            ingredientId: String(ingredient.id),
+            quantity: newQuantity
+          })
+        }
       );
 
-      // Prevent deleting ingredients currently in use
-      if (usedFoods.length > 0) {
-        const foodNames = usedFoods
-          .map(food => food.name)
-          .join(', ');
-
-        alert(
-          `Cannot delete ${ingredient.name}.\n\n` +
-          `This ingredient is currently used in:\n${foodNames}\n\n` +
-          `Remove it from these food items first.`
-        );
-
-        return;
+      if (!response.ok) {
+        throw new Error(await response.text());
       }
 
-      const confirmed = window.confirm(
-        `Are you sure you want to delete ${ingredient.name}?\n\n` +
-        `This action cannot be undone.`
-      );
+      await loadIngredientsFromBackend();
 
-      if (!confirmed) return;
-
-      // Remove ingredient
-      vendorIngredients.splice(ingredientIndex, 1);
-
-      // Save updated inventory
-      localStorage.setItem(
-        INVENTORY_STORAGE_KEY,
-        JSON.stringify(vendorIngredients)
-      );
-
-      // Refresh related sections
+      editingIngredientId = null;
       renderIngredientInventory();
-      renderNewFoodIngredientFields();
       updateFoodAvailability();
 
-      alert(`${ingredient.name} has been deleted successfully.`);
+      alert(`${ingredient.name} stock updated successfully.`);
+
+    } catch (error) {
+      console.error('Unable to update stock:', error);
+      alert('Unable to update stock in Java backend.');
+    }
+
+    return;
+  }
+
+  // Delete Ingredient
+  if (button.classList.contains('delete-ingredient-button')) {
+
+    const usedFoods = vendorMenuItems.filter(food =>
+      getFoodIngredientIds(food.id).includes(ingredientId)
+    );
+
+    if (usedFoods.length > 0) {
+      const foodNames = usedFoods
+        .map(food => food.name)
+        .join(', ');
+
+      alert(
+        `Cannot delete ${ingredient.name}.\n\n` +
+        `This ingredient is currently used in:\n${foodNames}\n\n` +
+        `Remove it from these food items first.`
+      );
 
       return;
     }
 
-    /* =========================
-       Edit Ingredient Stock
-    ========================= */
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${ingredient.name}?\n\n` +
+      `This action cannot be undone.`
+    );
 
-    
-    if (button.classList.contains('edit-stock-button')) {
+    if (!confirmed) return;
 
-      const input = window.prompt(
-        `Enter new stock quantity for ${ingredient.name} (${ingredient.unit}):`,
-        ingredient.quantity
-      );
+    vendorIngredients.splice(ingredientIndex, 1);
 
-      if (input === null) return;
+    localStorage.setItem(
+      INVENTORY_STORAGE_KEY,
+      JSON.stringify(vendorIngredients)
+    );
 
-      const newQuantity = Number(input);
+    renderIngredientInventory();
+    renderNewFoodIngredientFields();
+    updateFoodAvailability();
 
-      if (
-        input.trim() === '' ||
-        !Number.isFinite(newQuantity) ||
-        newQuantity < 0
-      ) {
-        alert('Please enter a valid non-negative quantity.');
-        return;
-      }
-
-      try {
-        const response = await fetch(
-          'http://localhost:8080/api/ingredients',
-          {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              ingredientId: String(ingredient.id),
-              quantity: newQuantity
-            })
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(await response.text());
-        }
-
-        await loadIngredientsFromBackend();
-
-        alert(`${ingredient.name} stock updated successfully.`);
-
-            } catch (error) {
-        console.error('Unable to update stock:', error);
-        alert('Unable to update stock in Java backend.');
-      }
-    }
-
-    });
+    alert(`${ingredient.name} has been deleted successfully.`);
+    return;
   }
+
+});
+}
 
 
 
@@ -2681,6 +2752,7 @@ renderDailyFoodSalesTable();
 
     return { label: 'Available', className: 'available' };
   }
+  let editingCapacityLabel = null;
 
   function renderCapacityTable() {
     const selectedDate = dateInput.value || getTodayDate();
@@ -2708,7 +2780,20 @@ renderDailyFoodSalesTable();
       rows.push(`
         <tr data-slot-window="${label}">
           <td>${label}</td>
-          <td>${slot.maxOrders}</td>
+          <td>
+            ${
+              editingCapacityLabel === label
+                ? `<input
+                    class="capacity-edit-input"
+                    type="number"
+                    min="${slot.bookedOrders}"
+                    step="1"
+                    value="${slot.maxOrders}"
+                    data-capacity-input
+                  >`
+                : slot.maxOrders
+            }
+          </td>
           <td>${slot.bookedOrders}</td>
           <td>${remaining}</td>
           <td>
@@ -2717,12 +2802,22 @@ renderDailyFoodSalesTable();
             </span>
           </td>
           <td>
-            <button
-              class="edit-capacity-button"
-              type="button"
-            >
-              Edit Limit
-            </button>
+             ${
+              editingCapacityLabel === label
+                ? `
+                  <button class="save-capacity-button" type="button">
+                    Save
+                  </button>
+                  <button class="cancel-capacity-button" type="button">
+                    Cancel
+                  </button>
+                `
+                : `
+                  <button class="edit-capacity-button" type="button">
+                    Edit Limit
+                  </button>
+                `
+            }
           </td>
         </tr>
       `);
@@ -2737,42 +2832,53 @@ renderDailyFoodSalesTable();
 
   dateInput.addEventListener('change', renderCapacityTable);
 
-  // Edit capacity
-  tableBody.addEventListener('click', (event) => {
-    const button = event.target.closest('.edit-capacity-button');
-
-    if (!button) return;
+   // Edit capacity inline
+    tableBody.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
 
     const row = button.closest('tr');
-    const label = row.dataset.slotWindow;
-    const selectedDate = dateInput.value;
+    if (!row) return;
 
+    const label = row.dataset.slotWindow;
+
+    if (button.classList.contains('edit-capacity-button')) {
+      editingCapacityLabel = label;
+      renderCapacityTable();
+      return;
+    }
+
+    if (button.classList.contains('cancel-capacity-button')) {
+      editingCapacityLabel = null;
+      renderCapacityTable();
+      return;
+    }
+
+    if (button.classList.contains('save-capacity-button')) {
+    const input = row.querySelector('[data-capacity-input]');
+    const value = input.value.trim();
+    const newLimit = Number(value);
+
+    const selectedDate = dateInput.value;
     const data = loadCapacityData();
     const daySlots = data[selectedDate] || {};
     const current = getSlotValues(daySlots, label);
 
-    const input = window.prompt(
-      `Maximum orders for ${label}:`,
-      current.maxOrders
-    );
-
-    if (input === null) return;
-
-    const newLimit = Number(input.trim());
-
     if (
-      input.trim() === '' ||
+      value === '' ||
       !Number.isInteger(newLimit) ||
       newLimit < 1
     ) {
-      alert('Please enter a valid whole number greater than 0.');
+      input.setCustomValidity('Enter a valid whole number greater than 0.');
+      input.reportValidity();
       return;
     }
 
     if (newLimit < current.bookedOrders) {
-      alert(
-        `Cannot set the limit below ${current.bookedOrders} existing orders.`
+      input.setCustomValidity(
+        `Cannot set below ${current.bookedOrders} existing orders.`
       );
+      input.reportValidity();
       return;
     }
 
@@ -2785,12 +2891,12 @@ renderDailyFoodSalesTable();
       bookedOrders: current.bookedOrders
     };
 
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(data)
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+    editingCapacityLabel = null;
 
     renderCapacityTable();
+    }
   });
 
   // Sync with Student reservations in other tabs
