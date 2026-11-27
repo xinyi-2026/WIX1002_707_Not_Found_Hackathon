@@ -1375,7 +1375,9 @@ if (editButton) {
     `Are you sure you want to delete ${food.name}?`
   );
 
-  if (!confirmed) return;
+  console.log('CONFIRMATION RESULT:', confirmed);
+
+if (!confirmed) return;
 
   // Remove food from current menu
   vendorMenuItems = vendorMenuItems.filter(
@@ -1776,6 +1778,7 @@ if (vendorIngredients.length !== originalIngredientCount) {
 }
 
 
+
 async function loadIngredientsFromBackend() {
   try {
     const response = await fetch(
@@ -1788,19 +1791,36 @@ async function loadIngredientsFromBackend() {
 
     const ingredients = await response.json();
 
-    ingredients.forEach(item => {
+    // Replace frontend inventory with backend inventory
+    const updatedIngredients = ingredients.map(item => {
       const existing = vendorIngredients.find(
         ingredient => ingredient.id === item.ingredientId
       );
 
-      if (existing) {
-        existing.quantity = item.quantity;
-        existing.unit = item.unit;
-        existing.reorderLevel = item.reorderLevel;
-      }
+      return {
+        ...(existing || {}),
+        id: item.ingredientId,
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        reorderLevel: item.reorderLevel
+      };
     });
 
+    vendorIngredients.splice(
+      0,
+      vendorIngredients.length,
+      ...updatedIngredients
+    );
+
+    // Synchronise localStorage with Java backend
+    localStorage.setItem(
+      INVENTORY_STORAGE_KEY,
+      JSON.stringify(vendorIngredients)
+    );
+
     renderIngredientInventory();
+    renderNewFoodIngredientFields();
     updateFoodAvailability();
 
     console.log('Ingredients loaded from Java backend');
@@ -1809,6 +1829,7 @@ async function loadIngredientsFromBackend() {
     console.error('Unable to load ingredients:', error);
   }
 }
+
 
 loadIngredientsFromBackend();
 
@@ -1934,7 +1955,6 @@ if (inventoryList) {
   
 
 inventoryList.addEventListener('click', async event => {
-
   const button = event.target.closest(
     '.edit-stock-button, .save-stock-button, .cancel-stock-button, .delete-ingredient-button'
   );
@@ -2028,26 +2048,30 @@ inventoryList.addEventListener('click', async event => {
       getFoodIngredientIds(food.id).includes(ingredientId)
     );
 
-    if (usedFoods.length > 0) {
-      const foodNames = usedFoods
-        .map(food => food.name)
-        .join(', ');
-
-      alert(
-        `Cannot delete ${ingredient.name}.\n\n` +
-        `This ingredient is currently used in:\n${foodNames}\n\n` +
-        `Remove it from these food items first.`
-      );
-
-      return;
-    }
-
     const confirmed = window.confirm(
       `Are you sure you want to delete ${ingredient.name}?\n\n` +
       `This action cannot be undone.`
     );
 
     if (!confirmed) return;
+
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/ingredients?ingredientId=${encodeURIComponent(ingredientId)}`,
+        {
+          method: 'DELETE'
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Unable to delete ingredient.');
+      }
+
+    } catch (error) {
+      alert(error.message);
+      return;
+    }
 
     vendorIngredients.splice(ingredientIndex, 1);
 

@@ -1,5 +1,3 @@
-I001|Rice|15.0|kg|5.0
-I002|Chicken|2.0|kg|5.0
 I003|Eggs|5.0|trays|2.0
 I004|Yellow Noodles|12.0|kg|3.0
 I005|Potatoes|1.0|kg|2.0

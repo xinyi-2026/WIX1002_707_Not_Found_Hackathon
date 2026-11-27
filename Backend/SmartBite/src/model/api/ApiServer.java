@@ -124,7 +124,7 @@ public class ApiServer {
 
             exchange.getResponseHeaders().add(
                     "Access-Control-Allow-Methods",
-                    "GET, PUT, OPTIONS");
+                    "GET, POST, PUT, DELETE, OPTIONS");
 
             exchange.getResponseHeaders().add(
                     "Access-Control-Allow-Headers",
@@ -138,6 +138,11 @@ public class ApiServer {
 
             if (exchange.getRequestMethod().equals("PUT")) {
                 handleUpdateIngredient(exchange);
+                return;
+            }
+            
+            if (exchange.getRequestMethod().equals("DELETE")) {
+                handleDeleteIngredient(exchange);
                 return;
             }
 
@@ -353,6 +358,35 @@ public class ApiServer {
         }
     }
     
+    private void handleDeleteIngredient(HttpExchange exchange)
+            throws IOException {
+
+        String query = exchange.getRequestURI().getQuery();
+
+        if (query == null || !query.startsWith("ingredientId=")) {
+            sendResponse(exchange, 400,
+                    "{\"error\":\"Ingredient ID is required\"}");
+            return;
+        }
+
+        String ingredientId = query.substring("ingredientId=".length());
+
+        try {
+            ingredientManager.deleteIngredient(ingredientId);
+
+            ingredientFileManager.saveIngredients(ingredientManager);
+
+            sendResponse(exchange, 200,
+                    "{\"message\":\"Ingredient deleted successfully\"}");
+
+        } catch (InvalidFoodException e) {
+
+            sendResponse(exchange, 409,
+                    "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+
+
     private void handleDeleteFood(HttpExchange exchange)
         throws IOException {
 
