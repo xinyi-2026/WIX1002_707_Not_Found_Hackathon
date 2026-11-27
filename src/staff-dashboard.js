@@ -784,7 +784,7 @@ let vendorMenuItems = loadVendorMenuItems();
 window.smartbiteGetStaffMenu = () => vendorMenuItems;
 const vendorIngredients = [
   {
-    id: 1,
+    id: 'I001',
     name: 'Rice',
     quantity: 20,
     unit: 'kg',
@@ -792,7 +792,7 @@ const vendorIngredients = [
     usedIn: 'Nasi Lemak, Chicken Rice, Nasi Goreng'
   },
   {
-    id: 2,
+    id: 'I002',
     name: 'Chicken',
     quantity: 0,
     unit: 'kg',
@@ -800,7 +800,7 @@ const vendorIngredients = [
     usedIn: 'Chicken Rice, Nasi Ayam Penyet, Chicken Noodle Soup'
   },
   {
-    id: 3,
+    id: 'I003',
     name: 'Eggs',
     quantity: 5,
     unit: 'trays',
@@ -1548,13 +1548,27 @@ function getFoodIngredientIds(foodId) {
     item => Number(item.id) === Number(foodId)
   );
 
-  // Newly added food items
-  if (food && Array.isArray(food.ingredients)) {
-    return food.ingredients.map(item => Number(item.id));
+  function normalizeIngredientId(id) {
+    const value = String(id);
+
+    if (/^\d+$/.test(value)) {
+      return `I${value.padStart(3, '0')}`;
+    }
+
+    return value;
   }
 
-  // Existing 16 food items
-  return foodIngredientRequirements[foodId] || [];
+  // Newly added food items
+  if (food && Array.isArray(food.ingredients)) {
+    return food.ingredients.map(item =>
+      normalizeIngredientId(item.id)
+    );
+  }
+
+  // Existing food items
+  return (foodIngredientRequirements[foodId] || []).map(
+    normalizeIngredientId
+  );
 }
 
 
@@ -1681,6 +1695,7 @@ function getInventoryStatus(ingredient) {
 ========================= */
 
 // Restore saved ingredients, including newly added ones.
+
 function restoreIngredientStock() {
   try {
     const savedIngredients = JSON.parse(
@@ -1690,27 +1705,27 @@ function restoreIngredientStock() {
     if (!Array.isArray(savedIngredients)) return;
 
     savedIngredients.forEach(saved => {
-      const ingredientId = Number(saved.id);
+      const oldIdMap = {
+        '1': 'I001',
+        '2': 'I002',
+        '3': 'I003'
+      };
+
+      const ingredientId =
+        oldIdMap[String(saved.id)] || String(saved.id);
 
       const ingredient = vendorIngredients.find(
-        item => Number(item.id) === ingredientId
+        item => String(item.id) === ingredientId
       );
 
       if (ingredient) {
         const quantity = Number(saved.quantity);
 
         if (Number.isFinite(quantity) && quantity >= 0) {
-          ingredient.quantity = quantity;
+          if (Number.isFinite(quantity) && quantity >= 0) {
+            // Backend will provide the latest quantity.
+          }
         }
-      } else {
-        vendorIngredients.push({
-          id: ingredientId,
-          name: saved.name,
-          quantity: Number(saved.quantity) || 0,
-          unit: saved.unit || 'kg',
-          reorderLevel: Number(saved.reorderLevel) || 0,
-          usedIn: saved.usedIn || 'Not assigned'
-        });
       }
     });
 
@@ -1718,6 +1733,7 @@ function restoreIngredientStock() {
     console.error('Unable to restore ingredient stock:', error);
   }
 }
+
 
 restoreIngredientStock();
 
@@ -1741,6 +1757,45 @@ if (vendorIngredients.length !== originalIngredientCount) {
     JSON.stringify(vendorIngredients)
   );
 }
+
+
+async function loadIngredientsFromBackend() {
+  try {
+    const response = await fetch(
+      'http://localhost:8080/api/ingredients'
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to load ingredients');
+    }
+
+    const ingredients = await response.json();
+
+    ingredients.forEach(item => {
+      const existing = vendorIngredients.find(
+        ingredient => ingredient.id === item.ingredientId
+      );
+
+      if (existing) {
+        existing.quantity = item.quantity;
+        existing.unit = item.unit;
+        existing.reorderLevel = item.reorderLevel;
+      }
+    });
+
+    renderIngredientInventory();
+    updateFoodAvailability();
+
+    console.log('Ingredients loaded from Java backend');
+
+  } catch (error) {
+    console.error('Unable to load ingredients:', error);
+  }
+}
+
+loadIngredientsFromBackend();
+
+
 // Refresh ingredient checkboxes so newly added ingredients are included.
 renderNewFoodIngredientFields();
 
@@ -1813,7 +1868,7 @@ updateIngredientUsedIn();
 
 /* Edit and Delete Ingredient */
 if (inventoryList) {
-  inventoryList.addEventListener('click', event => {
+  inventoryList.addEventListener('click', async event => {
 
     // Find ingredient
     const button = event.target.closest(
@@ -1822,10 +1877,10 @@ if (inventoryList) {
 
     if (!button) return;
 
-    const ingredientId = Number(button.dataset.ingredientId);
+    const ingredientId = String(button.dataset.ingredientId);
 
     const ingredientIndex = vendorIngredients.findIndex(
-      item => Number(item.id) === ingredientId
+      item => String(item.id) === ingredientId
     );
 
     if (ingredientIndex === -1) return;
@@ -1888,6 +1943,7 @@ if (inventoryList) {
        Edit Ingredient Stock
     ========================= */
 
+    
     if (button.classList.contains('edit-stock-button')) {
 
       const input = window.prompt(
@@ -1908,19 +1964,38 @@ if (inventoryList) {
         return;
       }
 
-      ingredient.quantity = newQuantity;
+      try {
+        const response = await fetch(
+          'http://localhost:8080/api/ingredients',
+          {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              ingredientId: String(ingredient.id),
+              quantity: newQuantity
+            })
+          }
+        );
 
-      // Save complete ingredient information
-      localStorage.setItem(
-        INVENTORY_STORAGE_KEY,
-        JSON.stringify(vendorIngredients)
-      );
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
 
-      renderIngredientInventory();
-      updateFoodAvailability();
+        await loadIngredientsFromBackend();
+
+        alert(`${ingredient.name} stock updated successfully.`);
+
+            } catch (error) {
+        console.error('Unable to update stock:', error);
+        alert('Unable to update stock in Java backend.');
+      }
     }
-  });
-}
+
+    });
+  }
+
 
 
 /* =========================
@@ -2980,50 +3055,39 @@ function loadCurrentInventory() {
   }));
 }
 
-function saveCurrentInventory(inventory) {
-  localStorage.setItem(
-    INVENTORY_KEY,
-    JSON.stringify(
-      inventory.map(item => ({
-        id: item.id,
-        quantity: item.quantity
-      }))
-    )
-  );
 
-  // Update the existing Staff inventory data
-  inventory.forEach(updated => {
-    const original = vendorIngredients.find(
-      item => item.id === updated.id
-    );
+async function saveCurrentInventory(inventory) {
+  try {
+    for (const updated of inventory) {
+      const response = await fetch(
+        'http://localhost:8080/api/ingredients',
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            ingredientId: String(updated.id),
+            quantity: Number(updated.quantity)
+          })
+        }
+      );
 
-    if (original) {
-      original.quantity = updated.quantity;
-    }
-
-    const button = inventoryList?.querySelector(
-      `.edit-stock-button[data-ingredient-id="${updated.id}"]`
-    );
-
-    const row = button?.closest('tr');
-
-    if (row) {
-      row.cells[1].textContent =
-        `${updated.quantity} ${updated.unit}`;
-
-      const badge = row.querySelector('.inventory-status');
-
-      if (badge) {
-        const status = getInventoryStatus(updated);
-        badge.textContent = status.label;
-        badge.className =
-          `inventory-status ${status.className}`;
+      if (!response.ok) {
+        throw new Error(await response.text());
       }
     }
-  });
 
-  updateFoodAvailability();
+    await loadIngredientsFromBackend();
+
+    console.log('Ingredient stock saved to Java backend');
+
+  } catch (error) {
+    console.error('Unable to save ingredient stock:', error);
+    alert('Unable to save stock to backend. Please check the Java server.');
+  }
 }
+
 
 function calculateOrderIngredientUsage(order) {
   const usage = {};

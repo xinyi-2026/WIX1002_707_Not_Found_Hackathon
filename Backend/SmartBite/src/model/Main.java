@@ -91,7 +91,12 @@ public class Main {
         System.out.println("   SMARTBITE BACKEND READY");
         System.out.println("================================");
         
-        ApiServer apiServer = new ApiServer(8080, foodManager);
+        ApiServer apiServer = new ApiServer(
+                8080,
+                foodManager,
+                ingredientManager,
+                foodIngredientManager
+        );
         apiServer.start();
     }
 }
