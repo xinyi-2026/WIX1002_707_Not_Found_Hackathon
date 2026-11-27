@@ -8,6 +8,8 @@ public class Food {
     private String category;
     private double price;
     private boolean available;
+    private boolean manualAvailable;
+    private boolean stockAvailable;
 
     public Food(String foodId, String name,
                 String description, String category,
@@ -19,6 +21,8 @@ public class Food {
         this.category = category;
         this.price = price;
         this.available = available;
+        this.manualAvailable = available;
+        this.stockAvailable = true;
     }
 
     public String getFoodId() {
@@ -44,6 +48,14 @@ public class Food {
     public boolean isAvailable() {
         return available;
     }
+    
+    public boolean isManualAvailable() {
+        return manualAvailable;
+    }
+
+    public boolean isStockAvailable() {
+        return stockAvailable;
+}
 
     public void setName(String name) {
         this.name = name;
@@ -64,6 +76,20 @@ public class Food {
     public void setAvailable(boolean available) {
         this.available = available;
     }
+    
+    public void setManualAvailable(boolean manualAvailable) {
+        this.manualAvailable = manualAvailable;
+        updateAvailability();
+    }
+
+    public void setStockAvailable(boolean stockAvailable) {
+        this.stockAvailable = stockAvailable;
+        updateAvailability();
+    }
+
+private void updateAvailability() {
+    this.available = manualAvailable && stockAvailable;
+}
 
     public void displayFood() {
         System.out.println("Food ID: " + foodId);
