@@ -693,23 +693,7 @@ opacity: 1;
     align-self: flex-start;
   }
 }
-/* Staff Profile Layout */
-@media (min-width: 601px) {
-  .staff-profile-page .profile-main {
-    margin-left: 250px;
-    padding: 38px 44px;
-  }
 
-  .staff-profile-page .profile-footer {
-    margin-left: 250px;
-  }
-}
-
-@media (max-width: 600px) {
-  .staff-profile-page .profile-footer {
-    margin-left: 0;
-  }
-}
 /* =========================
    Profile Logout Button
 ========================= */
@@ -762,4 +746,61 @@ opacity: 1;
 
 .profile-footer .brand-logo > span {
   display: inline !important;
+}
+/* =========================
+   Staff Profile - Responsive Layout
+========================= */
+
+/* Desktop */
+@media (min-width: 851px) {
+  .staff-profile-page .profile-main {
+    width: calc(100% - 250px);
+    max-width: 1120px;
+    margin: 0 0 0 250px;
+    padding: 38px 44px 60px;
+  }
+
+  .staff-profile-page .profile-footer {
+    width: calc(100% - 250px);
+    margin-left: 250px;
+    padding: 25px 44px;
+  }
+}
+
+/* iPad Portrait and Landscape */
+@media (min-width: 601px) and (max-width: 850px) {
+  .staff-profile-page .profile-main {
+    width: calc(100% - 215px);
+    max-width: none;
+    margin: 0 0 0 215px;
+    padding: 38px 24px 20px;
+    min-height: 0;
+    flex: 0 0 auto;
+  }
+
+  .staff-profile-page .profile-footer {
+    width: calc(100% - 215px);
+    margin-left: 215px;
+    margin-top: 0;
+    padding: 20px 24px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .staff-profile-page .profile-main {
+    width: 100%;
+    margin: 0;
+    padding: 100px 20px 30px;
+  }
+
+  .staff-profile-page .profile-footer {
+    width: 100%;
+    margin: 0;
+    padding: 23px 20px;
+  }
+}
+/* Keep Staff Profile Footer at Bottom */
+.staff-profile-page {
+  min-height: 100vh;
 }
