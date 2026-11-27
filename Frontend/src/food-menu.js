@@ -198,11 +198,11 @@ async function loadBackendFoods() {
     renderMenu();
 
     console.log('Foods loaded from Java backend!');
-    
+
     } catch (error) {
     console.error('Unable to connect to Java backend:', error);
 
-    backendFoodItems = [];
+    backendFoodItems = null;
     renderCategoryFilters();
     renderMenu();
   }
