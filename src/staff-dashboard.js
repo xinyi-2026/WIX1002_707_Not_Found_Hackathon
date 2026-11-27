@@ -1117,57 +1117,26 @@ const newId = Math.max(...allUsedIds, 0) + 1;
   
 const newFood = {
   id: editingFoodId !== null ? editingFoodId : newId,
-  name: name,
-foodId: editingFoodId !== null
-  ? vendorMenuItems.find(item => item.id === editingFoodId)?.foodId
-  : `F${String(newId).padStart(3, '0')}`,
+  name,
+  foodId: editingFoodId !== null
+    ? existingFood?.foodId
+    : `F${String(newId).padStart(3, '0')}`,
   description,
   price,
   category,
   image: imageData || existingFood?.image || '',
   ingredients,
   sheet: existingFood?.sheet || 'expanded',
-  manualAvailable: document.getElementById('new-food-availability').value === 'true',
-    stockAvailable: existingFood?.stockAvailable ?? true,
-    available: (
-      document.getElementById('new-food-availability').value === 'true'
-    ) && (existingFood?.stockAvailable ?? true)
-      available: document.getElementById('new-food-availability').value === 'true'
-    };
 
-console.log('Food being saved:', newFood);
-console.log('Editing food ID:', editingFoodId);
+  manualAvailable:
+    document.getElementById('new-food-availability').value === 'true',
 
-if (editingFoodId === null) {
-  console.log('New food data:', newFood);
-  console.log('Food ID:', newFood.foodId);
-  try {
-    const response = await fetch('http://localhost:8080/api/foods', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        foodId: newFood.foodId,
-        name: newFood.name,
-        description: newFood.description,
-        category: newFood.category,
-        price: newFood.price,
-        available: newFood.available
-      })
-    });
+  stockAvailable: existingFood?.stockAvailable ?? true,
 
-    if (!response.ok) {
-      const errorMessage = await response.text();
-      throw new Error(errorMessage);
-    }
-
-  } catch (error) {
-    console.error(error);
-    alert('Unable to add food to backend. Please check the Java server.');
-    return;
-  }
-}
+  available:
+    (document.getElementById('new-food-availability').value === 'true') &&
+    (existingFood?.stockAvailable ?? true)
+};
 
 if (editingFoodId !== null) {
   try {
@@ -1177,13 +1146,15 @@ if (editingFoodId !== null) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        foodId: newFood.foodId,
-        name: newFood.name,
-        description: newFood.description,
-        category: newFood.category,
-        price: newFood.price,
-        available: newFood.available
-      })
+      foodId: newFood.foodId,
+      name: newFood.name,
+      description: newFood.description,
+      category: newFood.category,
+      price: newFood.price,
+      available: newFood.available,
+      manualAvailable: newFood.manualAvailable,
+      stockAvailable: newFood.stockAvailable
+    })
     });
 
     if (!response.ok) {
@@ -1210,9 +1181,34 @@ if (editingFoodId !== null) {
   vendorMenuItems.push(newFood);
 }
 
-  try {
+ try {
   saveVendorMenuItems();
 
+  const url = editingFoodId !== null
+  ? `http://localhost:8080/api/foods?foodId=${encodeURIComponent(newFood.foodId)}`
+  : 'http://localhost:8080/api/foods';
+  
+  const response = await fetch(url, {
+    method: editingFoodId !== null ? 'PUT' : 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      foodId: newFood.foodId,
+      name: newFood.name,
+      description: newFood.description,
+      category: newFood.category,
+      price: newFood.price,
+      available: newFood.available,
+      manualAvailable: newFood.manualAvailable,
+      stockAvailable: newFood.stockAvailable
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+  
 } catch (error) {
   if (editingFoodId !== null) {
     const index = vendorMenuItems.findIndex(
