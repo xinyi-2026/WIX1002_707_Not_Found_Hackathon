@@ -88,7 +88,9 @@ public class ApiServer {
                 json.append("\"description\":\"").append(food.getDescription()).append("\",");
                 json.append("\"category\":\"").append(food.getCategory()).append("\",");
                 json.append("\"price\":").append(food.getPrice()).append(",");
-                json.append("\"available\":").append(food.isAvailable());
+                json.append("\"available\":").append(food.isAvailable()).append(",");
+                json.append("\"manualAvailable\":").append(food.isManualAvailable()).append(",");
+                json.append("\"stockAvailable\":").append(food.isStockAvailable());
                 json.append("}");
             }
 
@@ -133,12 +135,18 @@ public class ApiServer {
             double price = Double.parseDouble(
                     extractJsonString(json, "price"));
 
-            boolean available = Boolean.parseBoolean(
-                    extractJsonString(json, "available"));
+            boolean manualAvailable = Boolean.parseBoolean(
+                extractJsonString(json, "manualAvailable"));
+
+            boolean stockAvailable = Boolean.parseBoolean(
+                    extractJsonString(json, "stockAvailable"));
 
             Food food = new Food(
                     foodId, name, description,
-                    category, price, available);
+                    category, price, manualAvailable);
+
+            food.setManualAvailable(manualAvailable);
+            food.setStockAvailable(stockAvailable);
 
             foodManager.addFood(food);
             foodFileManager.saveFoods(foodManager);
@@ -181,8 +189,11 @@ public class ApiServer {
             double price = Double.parseDouble(
                     extractJsonString(json, "price"));
 
-            boolean available = Boolean.parseBoolean(
-                    extractJsonString(json, "available"));
+            boolean manualAvailable = Boolean.parseBoolean(
+                    extractJsonString(json, "manualAvailable"));
+
+            boolean stockAvailable = Boolean.parseBoolean(
+                    extractJsonString(json, "stockAvailable"));
 
             Food existingFood = foodManager.searchFoodById(foodId);
 
@@ -192,11 +203,11 @@ public class ApiServer {
                 return;
             }
 
-            Food updatedFood = new Food(
-                    foodId, name, description,
-                    category, price, available);
+            foodManager.updateFood(
+                    foodId, name, description, category, price);
 
-            foodManager.updateFood(foodId, name, description, category, price);
+            existingFood.setManualAvailable(manualAvailable);
+            existingFood.setStockAvailable(stockAvailable);
 
             foodFileManager.saveFoods(foodManager);
 

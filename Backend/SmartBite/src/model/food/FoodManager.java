@@ -163,7 +163,7 @@ public class FoodManager {
             throw new InvalidFoodException("Food not found!");
         }
 
-        food.setAvailable(available);
+        food.setManualAvailable(available);
 
         return true;
     }

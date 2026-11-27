@@ -34,7 +34,9 @@ public class FoodFileManager {
                         food.getDescription() + "|" +
                         food.getCategory() + "|" +
                         food.getPrice() + "|" +
-                        food.isAvailable()
+                        food.isAvailable() + "|" +
+                        food.isManualAvailable() + "|" +
+                        food.isStockAvailable()
                 );
 
                 writer.write(System.lineSeparator());
@@ -69,12 +71,24 @@ public class FoodFileManager {
 
             String[] data = line.split("\\|", -1);
 
-            if (data.length != 6) {
+            if (data.length != 6 && data.length != 8) {
                 System.out.println("Invalid food record skipped.");
                 continue;
             }
 
             try {
+
+                boolean manualAvailable;
+                boolean stockAvailable;
+
+                if (data.length == 8) {
+                    manualAvailable = Boolean.parseBoolean(data[6]);
+                    stockAvailable = Boolean.parseBoolean(data[7]);
+                } else {
+                    // Support old 6-field records
+                    manualAvailable = Boolean.parseBoolean(data[5]);
+                    stockAvailable = true;
+                }
 
                 Food food = new Food(
                         data[0],
@@ -82,8 +96,11 @@ public class FoodFileManager {
                         data[2],
                         data[3],
                         Double.parseDouble(data[4]),
-                        Boolean.parseBoolean(data[5])
+                        manualAvailable
                 );
+
+                food.setManualAvailable(manualAvailable);
+                food.setStockAvailable(stockAvailable);
 
                 foodManager.addFood(food);
 
