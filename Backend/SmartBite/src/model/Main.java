@@ -91,8 +91,14 @@ public class Main {
         System.out.println("   SMARTBITE BACKEND READY");
         System.out.println("================================");
         
+        String portEnv = System.getenv("PORT");
+
+        int port = (portEnv == null || portEnv.isEmpty())
+                ? 8080
+                : Integer.parseInt(portEnv);
+
         ApiServer apiServer = new ApiServer(
-                8080,
+                port,
                 foodManager,
                 ingredientManager,
                 foodIngredientManager
