@@ -617,14 +617,14 @@ body {
 }
 .food-performance-image.food-image--classic,
 .vendor-food-image .food-image--classic {
-  background-image: url('../public/menu-foods.png');
+  background-image: url('/menu-foods.png');
   background-size: 300% 200%;
   background-repeat: no-repeat;
 }
 
 .food-performance-image.food-image--expanded,
 .vendor-food-image .food-image--expanded {
-  background-image: url('../public/menu-foods-expanded.png');
+  background-image: url('/menu-foods-expanded.png');
   background-size: 400% 300%;
   background-repeat: no-repeat;
 }
@@ -2380,4 +2380,227 @@ body {
   max-width: 100%;
   box-sizing: border-box;
   justify-self: end;
+}
+/* Inline Edit - Ingredient Stock */
+.stock-edit-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.stock-edit-input,
+.capacity-edit-input {
+  width: 82px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e8c7ad;
+  border-radius: 9px;
+  background: #fffaf5;
+  color: #352722;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.stock-edit-input:focus,
+.capacity-edit-input:focus {
+  border-color: #f26a2e;
+  box-shadow: 0 0 0 3px rgba(242, 106, 46, 0.12);
+}
+
+.stock-edit-unit {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff0e5;
+  color: #d9511b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Save / Cancel Buttons */
+.save-stock-button,
+.save-capacity-button,
+.cancel-stock-button,
+.cancel-capacity-button {
+  min-height: 34px;
+  padding: 6px 13px;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.save-stock-button,
+.save-capacity-button {
+  background: #f26a2e;
+  color: white;
+}
+
+.save-stock-button:hover,
+.save-capacity-button:hover {
+  background: #d9511b;
+}
+
+.cancel-stock-button,
+.cancel-capacity-button {
+  background: #fff0e5;
+  color: #805c48;
+}
+
+.cancel-stock-button:hover,
+.cancel-capacity-button:hover {
+  background: #f8dfcd;
+}
+
+/* Edit Buttons */
+.edit-stock-button,
+.edit-capacity-button {
+  min-height: 34px;
+  padding: 6px 13px;
+  border: 1px solid #f2c5a8;
+  border-radius: 8px;
+  background: #fff8f2;
+  color: #d9511b;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.edit-stock-button:hover,
+.edit-capacity-button:hover {
+  background: #fff0e5;
+  border-color: #f26a2e;
+}
+/* Add New Food - Ingredient Layout Fix */
+
+/* Make Ingredients take the full form width */
+.add-food-form-grid > .form-group:has(#new-food-ingredients) {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Ingredient list */
+#new-food-ingredients {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  width: 100%;
+}
+
+/* Each ingredient row */
+.new-food-ingredient-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 120px !important;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.new-food-ingredient-label {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.new-food-ingredient-label span {
+  writing-mode: horizontal-tb !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.new-food-ingredient-amount {
+  width: 120px !important;
+  min-width: 0 !important;
+  justify-self: end;
+}
+
+/* iPad Portrait / Narrow Screens */
+@media (max-width: 900px) {
+  #new-food-ingredients {
+    grid-template-columns: 1fr;
+  }
+}
+/* Force Ingredient Names Horizontal */
+.new-food-ingredient-label {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  flex-direction: row !important;
+  display: flex !important;
+  align-items: center;
+}
+
+.new-food-ingredient-label span {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  display: inline-block !important;
+  width: auto !important;
+  min-width: 0;
+}
+/* iPad Ingredient Label Width Fix */
+.new-food-ingredient-row {
+  grid-template-columns: minmax(180px, 1fr) 120px !important;
+}
+
+.new-food-ingredient-label {
+  width: 100% !important;
+  min-width: 180px !important;
+  flex-wrap: nowrap !important;
+}
+
+.new-food-ingredient-label input {
+  flex: 0 0 16px !important;
+  width: 16px !important;
+}
+
+.new-food-ingredient-label span {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
+/* Ingredient Amount - Show Full Unit */
+.new-food-ingredient-row {
+  grid-template-columns: minmax(180px, 1fr) 155px !important;
+}
+
+.new-food-ingredient-amount {
+  width: 155px !important;
+  min-width: 155px !important;
+}
+/* Custom Promotion - Compact Date Inputs */
+#custom-promotion-form input[type="date"] {
+  width: 100%;
+  max-width: 220px;
+  height: 40px;
+  padding: 8px 10px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+/* Compact Create Promotion Button */
+#custom-promotion-form .create-promotion-button {
+  width: fit-content;
+  padding: 9px 16px;
+  font-size: 12px;
+  border-radius: 8px;
+  justify-self: start;
 }

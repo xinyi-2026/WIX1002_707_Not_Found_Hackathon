@@ -6,7 +6,6 @@ import path from 'node:path'
 
 import siteConfiguration from '../.figma/make/site.json'
 
-
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
@@ -14,13 +13,25 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    publicDir: path.resolve(__dirname, 'public'),
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
       rollupOptions: {
         input: {
           main: path.resolve(__dirname, 'index.html'),
+          home: path.resolve(__dirname, 'home.html'),
           foodMenu: path.resolve(__dirname, 'food-menu.html'),
+          cart: path.resolve(__dirname, 'cart.html'),
+          checkout: path.resolve(__dirname, 'checkout.html'),
+          myOrders: path.resolve(__dirname, 'my-orders.html'),
+          orderConfirmation: path.resolve(__dirname, 'order-confirmation.html'),
+          pickupTime: path.resolve(__dirname, 'pickup-time.html'),
+          privacy: path.resolve(__dirname, 'privacy.html'),
+          profile: path.resolve(__dirname, 'profile.html'),
+          staffDashboard: path.resolve(__dirname, 'staff-dashboard.html'),
+          staffProfile: path.resolve(__dirname, 'staff-profile.html'),
+          terms: path.resolve(__dirname, 'terms.html'),
         },
       },
     },
