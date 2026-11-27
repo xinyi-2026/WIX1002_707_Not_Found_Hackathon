@@ -169,6 +169,40 @@ const sampleFoodItems = [
 const MENU_STORAGE_KEY = 'smartbiteVendorMenuItems';
 const DELETED_MENU_ITEMS_KEY = 'smartbiteDeletedMenuItems';
 
+let backendFoodItems = null;
+
+async function loadBackendFoods() {
+  try {
+    const response = await fetch('http://localhost:8080/api/foods');
+
+    if (!response.ok) {
+      throw new Error('Failed to load foods from backend');
+    }
+
+    const foods = await response.json();
+
+    backendFoodItems = foods.map(food => {
+      const sample = sampleFoodItems.find(
+        item => item.name.toLowerCase() === food.name.toLowerCase()
+      );
+
+      return {
+        ...sample,
+        ...food,
+        id: Number(food.foodId.replace('F', '')),
+        foodId: food.foodId
+      };
+    });
+
+    renderCategoryFilters();
+    renderMenu();
+
+    console.log('Foods loaded from Java backend!');
+  } catch (error) {
+    console.error('Unable to connect to Java backend:', error);
+  }
+}
+
 function getMenuItems() {
   try {
     const saved = JSON.parse(
@@ -188,7 +222,11 @@ function getMenuItems() {
       savedItems.map(item => [Number(item.id), item])
     );
 
-    const defaultItems = sampleFoodItems
+    const sourceItems = Array.isArray(backendFoodItems)
+      ? backendFoodItems
+      : sampleFoodItems;
+
+    const defaultItems = sourceItems
       .filter(item => !deletedIds.has(Number(item.id)))
       .map(item => ({
         ...item,
@@ -196,7 +234,7 @@ function getMenuItems() {
       }));
 
     const newItems = savedItems.filter(item =>
-      !sampleFoodItems.some(
+      !sourceItems.some(
         defaultItem => Number(defaultItem.id) === Number(item.id)
       ) &&
       !deletedIds.has(Number(item.id))
@@ -932,3 +970,5 @@ window.addEventListener(
   'smartbite:promotions-updated',
   renderMenu
 );
+
+loadBackendFoods();
