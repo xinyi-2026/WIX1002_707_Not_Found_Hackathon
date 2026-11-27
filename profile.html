@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Manage your SmartBite student profile.">
+
+  <title>SmartBite | My Profile</title>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  >
+
+  <link rel="stylesheet" href="./src/home.css">
+<link rel="stylesheet" href="./src/profile.css">
+</head>
+
+<body>
+
+  <!-- Navigation Bar -->
+  <!-- Student Navigation Bar -->
+<header class="site-header">
+  <div class="nav-shell">
+
+    <a class="brand-logo" href="home.html" aria-label="SmartBite home">
+      <span class="logo-mark">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+        </svg>
+      </span>
+      <span>Smart<span>Bite</span></span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="home.html">Home</a>
+      <a href="food-menu.html">Food Menu</a>
+      <a href="my-orders.html">My Orders</a>
+    </nav>
+
+    <div class="nav-actions">
+
+      <a class="cart-nav-button" href="cart.html" aria-label="Shopping cart">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.5L21 7H6"/>
+          <circle cx="10" cy="20" r="1"/>
+          <circle cx="18" cy="20" r="1"/>
+        </svg>
+        <span>Cart</span>
+        <strong class="cart-count" aria-live="polite">0</strong>
+      </a>
+
+      <div class="profile-menu">
+        <a href="profile.html" class="profile-account-link" aria-current="page">
+          <span class="profile-avatar">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"
+                stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="profile-user-info">
+            <strong>Profile</strong>
+            <small>Student</small>
+          </span>
+        </a>
+
+        <a href="index.html" class="profile-logout-link">Logout</a>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+  <main class="profile-main">
+
+    <!-- Page Heading -->
+    <section class="profile-heading">
+      <p class="section-kicker">YOUR SMARTBITE ACCOUNT</p>
+      <h1>My Profile</h1>
+      <p>Manage your student information and track your rewards.</p>
+    </section>
+
+    <!-- Profile Information -->
+    <section class="profile-card">
+
+      <div class="profile-avatar" id="profile-avatar">
+        <span>👤</span>
+      </div>
+
+      <div class="profile-basic-info">
+        <p class="profile-label">STUDENT ACCOUNT</p>
+        <h2 id="profile-name">Loading...</h2>
+        <p id="profile-email">Loading...</p>
+      </div>
+
+      <span class="account-status">Active Member</span>
+
+    </section>
+
+    <!-- Personal Information -->
+    <section class="profile-section">
+
+      <div class="section-title">
+        <div>
+          <p class="section-kicker">ACCOUNT DETAILS</p>
+          <h2>Personal Information</h2>
+        </div>
+      </div>
+
+      <div class="information-grid">
+
+        <div class="information-item">
+          <span>Full Name</span>
+          <strong id="detail-name">-</strong>
+        </div>
+
+        <div class="information-item">
+          <span>Campus ID</span>
+          <strong id="detail-campus-id">-</strong>
+        </div>
+
+        <div class="information-item">
+          <span>Email Address</span>
+          <strong id="detail-email">-</strong>
+        </div>
+
+        <div class="information-item">
+          <span>Account Type</span>
+          <strong id="detail-role">Student</strong>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Membership and Rewards -->
+    <section class="profile-section">
+
+      <div class="section-title">
+        <div>
+          <p class="section-kicker">EXCLUSIVE BENEFITS</p>
+          <h2>Membership & Rewards</h2>
+        </div>
+      </div>
+
+      <div class="rewards-grid">
+
+        <div class="reward-card membership-card">
+          <div class="reward-icon">🏅</div>
+          <p>MEMBERSHIP LEVEL</p>
+          <h3 id="membership-level">Bronze</h3>
+          <span>Your SmartBite membership</span>
+        </div>
+
+        <div class="reward-card points-card">
+          <div class="reward-icon">⭐</div>
+          <p>REWARD POINTS</p>
+          <h3><span id="reward-points">0</span> pts</h3>
+          <span>Your accumulated reward points</span>
+        </div>
+
+      </div>
+
+      <p class="rewards-note">
+        Membership and reward point calculations will be available
+        once the rewards system is connected.
+      </p>
+
+    </section>
+
+    <!-- Order History -->
+    <section class="profile-section">
+
+      <div class="section-title">
+        <div>
+          <p class="section-kicker">YOUR ACTIVITY</p>
+          <h2>Order History</h2>
+        </div>
+
+        <a href="food-menu.html" class="view-menu-link">
+          Order Now →
+        </a>
+      </div>
+
+      <div id="profile-order-history" class="order-history">
+
+        <p class="empty-orders">
+          Loading your order history...
+        </p>
+
+      </div>
+
+    </section>
+    <!-- Logout -->
+    <section class="profile-logout-section">
+      <a href="index.html" class="profile-logout-button">
+        Logout
+      </a>
+    </section>
+  </main>
+
+  <footer class="profile-footer">
+  <a class="brand-logo" href="home.html">
+    <span>Smart<span>Bite</span></span>
+  </a>
+
+  <div class="footer-policy-links">
+    <a href="terms.html">Terms of Service</a>
+    <a href="privacy.html">Privacy Policy</a>
+  </div>
+
+  <p>© 2026 SmartBite. Built for better campus days.</p>
+</footer>
+<script>
+  function updateStudentCartCount() {
+    const cartCount = document.querySelector('.cart-count');
+    if (!cartCount) return;
+
+    try {
+      const cart = JSON.parse(
+        localStorage.getItem('smartbiteCart') || '[]'
+      );
+
+      const totalQuantity = cart.reduce(
+        (total, item) => total + Number(item.quantity || 0),
+        0
+      );
+
+      cartCount.textContent = totalQuantity;
+    } catch (error) {
+      cartCount.textContent = '0';
+    }
+  }
+
+  updateStudentCartCount();
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'smartbiteCart') {
+      updateStudentCartCount();
+    }
+  });
+</script>
+  <script type="module" src="./src/profile.js"></script>
+
+</body>
+</html>

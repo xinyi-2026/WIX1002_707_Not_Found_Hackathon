@@ -1,0 +1,131 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="./src/ai-assistant.css">
+  <meta
+    name="description"
+    content="Choose your SmartBite order pickup time."
+  />
+
+  <title>SmartBite | Pickup Time</title>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./src/pickup-time.css" />
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header class="pickup-header">
+    <a href="home.html" class="brand-logo">
+      <span class="logo-mark">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+        </svg>
+      </span>
+
+      <span>Smart<span class="logo-highlight">Bite</span></span>
+    </a>
+
+    <a href="checkout.html" class="back-checkout-link">
+      ← Back to Checkout
+    </a>
+  </header>
+
+  <!-- Main Content -->
+  <main class="pickup-main">
+
+    <div class="pickup-heading">
+      <p class="section-kicker">ALMOST DONE</p>
+      <h1>Choose Your Pickup Time</h1>
+      <p>Select a convenient time to collect your freshly prepared food.</p>
+    </div>
+
+    <!-- Pickup Date -->
+    <section class="pickup-date-card">
+
+      <div>
+        <h2>Select Pickup Date</h2>
+        <p>Choose the date you would like to collect your order.</p>
+      </div>
+
+      <input
+        type="date"
+        id="pickup-date"
+        aria-label="Pickup date"
+      />
+
+    </section>
+
+    <!-- Pickup Slots -->
+    <section class="pickup-slots-section">
+
+      <div class="pickup-section-heading">
+        <div>
+          <h2>Available Pickup Windows</h2>
+          <p>Each pickup window lasts 15 minutes.</p>
+        </div>
+      </div>
+
+      <div id="pickup-slots" class="pickup-slots-grid">
+        <!-- Pickup slots will be rendered by JavaScript -->
+      </div>
+      <button
+  type="button"
+  id="show-more-slots"
+  class="show-more-slots-button"
+  hidden
+>
+  Show More Times
+</button>
+
+    </section>
+
+    <!-- Selected Pickup -->
+    <section class="selected-pickup-card">
+
+      <div>
+        <p class="section-kicker">YOUR SELECTION</p>
+        <h2 id="selected-pickup-time">No pickup time selected</h2>
+        <p id="selected-pickup-date">
+          Please select an available pickup window.
+        </p>
+      </div>
+
+      <div class="pickup-selection-icon">🕒</div>
+
+    </section>
+
+    <!-- Continue -->
+    <div class="pickup-actions">
+
+      <a href="checkout.html" class="back-button">
+        Back to Checkout
+      </a>
+
+      <button
+        type="button"
+        id="confirm-pickup-button"
+        disabled
+      >
+        Confirm Pickup Time →
+      </button>
+
+    </div>
+
+    <p id="pickup-status-message" class="pickup-status-message"></p>
+
+  </main>
+
+  <script type="module" src="./src/pickup-time.js"></script>
+<script type="module" src="./src/ai-customer-init.js"></script>
+</body>
+</html>

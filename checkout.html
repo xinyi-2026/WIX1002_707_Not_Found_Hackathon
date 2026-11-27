@@ -1,0 +1,140 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="./src/ai-assistant.css">
+  <meta
+    name="description"
+    content="Review your SmartBite order before pickup."
+  />
+
+  <title>SmartBite | Checkout</title>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./src/checkout.css" />
+</head>
+
+<body>
+
+  <header class="checkout-header">
+    <a href="home.html" class="brand-logo">
+      <span class="logo-mark">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+        </svg>
+      </span>
+      <span>Smart<span class="logo-highlight">Bite</span></span>
+    </a>
+
+    <a href="cart.html" class="back-cart-link">
+      ← Back to Cart
+    </a>
+  </header>
+
+  <main class="checkout-main">
+
+    <div class="checkout-heading">
+      <p class="section-kicker">ALMOST THERE</p>
+      <h1>Checkout</h1>
+      <p>Review your information and confirm your order.</p>
+    </div>
+
+    <div class="checkout-layout">
+
+      <!-- Customer and Payment Information -->
+      <section class="checkout-form-section">
+
+        <div class="checkout-card">
+          <h2>Customer Information</h2>
+
+          <div class="checkout-field">
+            <label for="customer-name">Full Name</label>
+            <input id="customer-name" type="text" placeholder="Enter your full name" required />
+          </div>
+
+          <div class="checkout-field">
+            <label for="customer-campus-id">Campus ID</label>
+            <input id="customer-campus-id" type="text" placeholder="Enter your campus ID" required />
+          </div>
+
+          <div class="checkout-field">
+            <label for="customer-email">Email Address</label>
+            <input id="customer-email" type="email" placeholder="Enter your email" required />
+          </div>
+        </div>
+
+        <div class="checkout-card">
+          <h2>Payment Method</h2>
+
+          <label class="payment-option">
+            <input type="radio" name="payment-method" value="counter" checked />
+            <span>
+              <strong>Pay at Counter</strong>
+              <small>Pay when collecting your order.</small>
+            </span>
+          </label>
+
+          <label class="payment-option">
+            <input type="radio" name="payment-method" value="online" />
+            <span>
+              <strong>Online Payment (Demo)</strong>
+              <small>Online payment will be enabled later.</small>
+            </span>
+          </label>
+        </div>
+
+      </section>
+
+      <!-- Order Summary -->
+      <aside class="checkout-summary">
+        <h2>Order Summary</h2>
+        <div id="checkout-active-promotions" class="cart-active-promotions"></div>
+        <div id="checkout-order-items">
+          <!-- Order items rendered by JavaScript -->
+        </div>
+
+        <div class="checkout-summary-row">
+          <span>Food Subtotal</span>
+          <strong id="checkout-subtotal">RM 0.00</strong>
+        </div>
+
+        <div class="checkout-summary-row">
+          <span>Add-ons</span>
+          <strong id="checkout-addons">RM 0.00</strong>
+        </div>
+
+        <div class="checkout-summary-row">
+            <span>Discounts</span>
+            <strong id="checkout-discounts">RM 0.00</strong>
+        </div>
+        <div class="checkout-summary-divider"></div>
+
+        <div class="checkout-total">
+          <span>Total</span>
+          <strong id="checkout-total">RM 0.00</strong>
+        </div>
+
+        <button id="continue-to-pickup" type="button">
+          Continue to Pickup Time →
+        </button>
+
+        <p class="checkout-note">
+          Your pickup time will be selected in the next step.
+        </p>
+      </aside>
+
+    </div>
+
+  </main>
+
+  <script type="module" src="./src/checkout.js"></script>
+<script type="module" src="./src/ai-customer-init.js"></script>
+</body>
+</html>

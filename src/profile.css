@@ -1,0 +1,684 @@
+
+
+/* =========================
+   SmartBite Profile
+========================= */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #fff8ef;
+  color: #352722;
+  min-height: 100vh;
+}
+
+
+/* =========================
+   Main Layout
+========================= */
+
+.profile-main {
+  width: min(100% - 64px, 1120px);
+  margin: 48px auto 80px;
+}
+
+.profile-heading {
+  margin-bottom: 30px;
+}
+
+.section-kicker {
+  margin-bottom: 7px;
+  color: #f26a2e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.profile-heading h1 {
+  margin-bottom: 8px;
+  color: #352722;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.profile-heading > p:last-child {
+  color: #7f7069;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+
+/* =========================
+   Student Profile Card
+========================= */
+
+.profile-card {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 22px;
+
+  width: 100%;
+  min-width: 0;
+  padding: 30px;
+  margin-bottom: 26px;
+
+  background: #ffffff;
+  border: 1px solid #eadfd5;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(86, 51, 31, 0.04);
+}
+
+.profile-card .profile-avatar {
+  display: grid;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  place-items: center;
+
+  border: 3px solid #fff0e5;
+  border-radius: 50%;
+  background: #fff0e5;
+  color: #d9511b;
+
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.profile-basic-info {
+  flex: 1 1 0;
+  min-width: 0;
+  writing-mode: horizontal-tb;
+}
+
+.profile-basic-info h2,
+.profile-basic-info p {
+  writing-mode: horizontal-tb;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.profile-label {
+  margin-bottom: 6px;
+  color: #f26a2e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.profile-basic-info h2 {
+  margin-bottom: 5px;
+  color: #352722;
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.profile-basic-info > p:last-child {
+  color: #7f7069;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.account-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 8px 13px;
+  flex-shrink: 0;
+
+  border: 1px solid #d9efdf;
+  border-radius: 30px;
+  background: #eff9f1;
+  color: #27834d;
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.account-status::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #35a765;
+  content: '';
+}
+
+
+/* =========================
+   Profile Sections
+========================= */
+
+.profile-section {
+  padding: 28px;
+  margin-bottom: 24px;
+
+  border: 1px solid #eadfd5;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(86, 51, 31, 0.035);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.section-title h2 {
+  color: #352722;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+
+/* =========================
+   Personal Information
+========================= */
+
+.information-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.information-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  min-width: 0;
+  padding: 18px;
+
+  border: 1px solid #f1e8df;
+  border-radius: 12px;
+  background: #fffaf5;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.information-item:hover {
+  border-color: #edc5aa;
+  background: #fff8f1;
+}
+
+.information-item span {
+  color: #91827a;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.information-item strong {
+  color: #352722;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================
+   Membership and Rewards
+========================= */
+
+.rewards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.reward-card {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  padding: 24px;
+
+  border: 1px solid transparent;
+  border-radius: 15px;
+}
+
+.membership-card {
+  border-color: #f3dfca;
+  background: linear-gradient(135deg, #fff5e9, #fff0e2);
+}
+
+.points-card {
+  border-color: #dcecdf;
+  background: linear-gradient(135deg, #f1f9f2, #eaf5eb);
+}
+
+.reward-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 17px;
+  place-items: center;
+
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 23px;
+}
+
+.reward-card p {
+  margin-bottom: 7px;
+  color: #8a7c73;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+}
+
+.reward-card h3 {
+  margin-bottom: 6px;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.membership-card h3 {
+  color: #c47a36;
+}
+
+.points-card h3 {
+  color: #368653;
+}
+
+.reward-card > span {
+  color: #85776e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.rewards-note {
+  margin-top: 15px;
+  color: #91827a;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+
+/* =========================
+   Order History
+========================= */
+
+.view-menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  color: #e85f25;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+
+.view-menu-link:hover {
+  color: #bd4618;
+}
+
+.order-history {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.order-history-card {
+  padding: 20px;
+
+  border: 1px solid #eee3d9;
+  border-radius: 13px;
+  background: #fffdfb;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.order-history-card:hover {
+  border-color: #edc5aa;
+  box-shadow: 0 6px 18px rgba(86, 51, 31, 0.045);
+}
+
+.order-history-top,
+.order-history-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-number {
+  margin-bottom: 5px;
+  color: #352722;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.order-date {
+  color: #96877e;
+  font-size: 11px;
+}
+
+.order-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+
+  border: 1px solid #dcefe0;
+  border-radius: 20px;
+  background: #eff9f1;
+  color: #27834d;
+
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.order-history-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 15px 0;
+  margin: 13px 0;
+
+  border-top: 1px solid #f0e8e0;
+  border-bottom: 1px solid #f0e8e0;
+
+  color: #75675f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.order-history-bottom span {
+  color: #85776e;
+  font-size: 12px;
+}
+
+.order-history-bottom strong {
+  color: #e85f25;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+
+/* =========================
+   Empty Order History
+========================= */
+
+.empty-orders {
+  padding: 42px 18px;
+  text-align: center;
+  color: #8b7c73;
+  font-size: 13px;
+}
+
+.empty-orders > span {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 38px;
+}
+
+.empty-orders h3 {
+  margin-bottom: 7px;
+  color: #352722;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.empty-orders p {
+  color: #8b7c73;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.empty-orders a {
+  display: inline-flex;
+  margin-top: 17px;
+
+  color: #e85f25;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.empty-orders a:hover {
+  color: #bd4618;
+}
+
+
+/* =========================
+   Profile Footer
+========================= */
+
+.profile-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  padding: 25px max(32px, calc((100% - 1120px) / 2));
+
+  border-top: 1px solid #eadfd5;
+  background: #ffffff;
+}
+
+.profile-footer .brand-logo {
+  color: #352722;
+  font-size: 19px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.profile-footer .brand-logo span span {
+  color: #f26a2e;
+}
+
+.profile-footer p {
+  color: #91827a;
+  font-size: 11px;
+}
+
+
+/* =========================
+   Responsive Design
+========================= */
+
+@media (max-width: 850px) {
+  .profile-main {
+    width: min(100% - 48px, 720px);
+    margin-top: 38px;
+  }
+
+  .profile-card {
+    padding: 24px;
+  }
+
+  .profile-section {
+    padding: 24px;
+  }
+}
+
+
+@media (max-width: 600px) {
+  
+.profile-main {
+  width: 100%;
+  margin: 0;
+  padding: 100px 16px 30px;
+}
+  .profile-heading {
+    margin-bottom: 22px;
+  }
+
+  .profile-heading h1 {
+    font-size: 29px;
+  }
+
+  .profile-heading > p:last-child {
+    font-size: 12px;
+  }
+
+  .profile-card {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.profile-card .profile-avatar {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  font-size: 24px;
+}
+
+.profile-basic-info {
+  flex: 1;
+  min-width: 150px;
+  width: auto;
+}
+
+.profile-basic-info h2 {
+  font-size: 16px;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.profile-basic-info > p:last-child {
+  font-size: 11px;
+}
+  .profile-basic-info > p:last-child {
+    font-size: 11px;
+  }
+
+  .account-status {
+  margin-left: 0;
+  align-self: flex-start;
+}
+
+  .profile-section {
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+
+  .section-title {
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+
+  .section-title h2 {
+    font-size: 18px;
+  }
+
+  .information-grid,
+  .rewards-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .information-item {
+    padding: 15px;
+  }
+
+  .reward-card {
+    padding: 20px;
+  }
+
+  .order-history-card {
+    padding: 16px;
+  }
+
+  .order-history-top,
+  .order-history-bottom {
+    gap: 8px;
+  }
+
+  .profile-footer {
+    flex-direction: column;
+    gap: 10px;
+    padding: 23px 16px;
+    text-align: center;
+  }
+}
+
+
+@media (max-width: 380px) {
+  .profile-card {
+    gap: 12px;
+  }
+
+  .account-status {
+    margin-left: 0;
+  }
+
+  .section-title {
+    flex-direction: column;
+  }
+
+  .view-menu-link {
+    align-self: flex-start;
+  }
+}
+/* Staff Profile Layout */
+@media (min-width: 601px) {
+  .profile-main {
+    margin-left: 250px;
+    padding: 38px 44px;
+  }
+
+  .profile-footer {
+    margin-left: 250px;
+  }
+}
+
+@media (max-width: 600px) {
+  .profile-footer {
+    margin-left: 0;
+  }
+}
+/* =========================
+   Profile Logout Button
+========================= */
+
+.profile-logout-section {
+  display: flex;
+  justify-content: center;
+  margin: 35px 0 20px;
+}
+
+.profile-logout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  padding: 13px 30px;
+  border: 1px solid #e96932;
+  border-radius: 12px;
+  background: #e96932;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.profile-logout-button:hover {
+  background: #d95724;
+  border-color: #d95724;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(233, 105, 50, 0.2);
+}
