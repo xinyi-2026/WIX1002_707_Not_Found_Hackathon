@@ -1,27 +1,60 @@
-# Compiled class file
+
+# Java compiled files
 *.class
-
-# Log file
-*.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
 *.jar
 *.war
 *.nar
 *.ear
+
+# Java logs and crash files
+*.log
+hs_err_pid*
+replay_pid*
+
+# Java project files
+*.ctxt
+.mtj.tmp/
+.mtj.tmp/
 *.zip
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
-hs_err_pid*
-replay_pid*
+# NetBeans private settings
 /Backend/SmartBite/nbproject/private/
+
+# Java build output
 /Backend/SmartBite/build/
 /Backend/SmartBite/dist/
+
+# Node.js dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.cache/
+.vite/
+
+# Environment files
+.env*
+
+# Vite temporary files
+vite.config.*.timestamp-*
+
+# TypeScript
+*.tsbuildinfo
+
+# Debug logs
+*-debug.log*
+logs/
+
+# Temporary files
+.claude-replay.*
+.tmp-*
+
+# Figma
+/.figma/design-context/
+
+# Plugin and agent state
+.plugins/
+.opencode-skills/

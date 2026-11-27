@@ -1,0 +1,167 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>SmartBite | Order Confirmed</title>
+<link rel="stylesheet" href="./src/ai-assistant.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./src/order-confirmation.css" />
+</head>
+
+<body>
+
+  <header class="confirmation-header">
+    <a href="home.html" class="brand-logo">
+      <span class="logo-mark">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+        </svg>
+      </span>
+      <span>Smart<span class="logo-highlight">Bite</span></span>
+    </a>
+  </header>
+
+  <main class="confirmation-main">
+
+    <section class="confirmation-success">
+      <div class="success-icon">✓</div>
+      <p class="section-kicker">ORDER CONFIRMED</p>
+      <h1>Thank You for Your Order!</h1>
+      <p>Your pickup time has been reserved successfully.</p>
+
+      <div class="order-number-box">
+        <span>ORDER NUMBER</span>
+        <strong id="order-number">Loading...</strong>
+
+         <span>QUEUE NUMBER</span>
+      <strong id="queue-number">Loading...</strong>
+      </div>
+
+  <div class="queue-progress-box">
+  <span>PEOPLE AHEAD OF YOU</span>
+  <strong id="people-ahead">0</strong>
+  <p id="queue-status-message">
+    WAITING FOR CONFIRMATION
+  </p>
+</div>
+      
+    </section>
+
+    <div class="confirmation-layout">
+
+      <!-- Order Information -->
+      <section class="confirmation-details">
+
+        <div class="confirmation-card">
+          <h2>Pickup Information</h2>
+
+          <div class="detail-row">
+            <span>Pickup Date</span>
+            <strong id="pickup-date">—</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Pickup Time</span>
+            <strong id="pickup-window">—</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Order Status</span>
+            <span class="order-status-demo">Demo Confirmed</span>
+          </div>
+        </div>
+
+        <div class="confirmation-card">
+          <h2>Customer Information</h2>
+
+          <div class="detail-row">
+            <span>Full Name</span>
+            <strong id="customer-name">—</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Email Address</span>
+            <strong id="customer-email">—</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Student ID</span>
+            <strong id="customer-campus-id">—</strong>
+          </div>
+        </div>
+
+        <div class="confirmation-card">
+          <h2>Payment Information</h2>
+
+          <div class="detail-row">
+            <span>Payment Method</span>
+            <strong id="payment-method">—</strong>
+          </div>
+
+          <p class="payment-note" id="payment-note"></p>
+        </div>
+
+      </section>
+
+      <!-- Ordered Items -->
+      <aside class="confirmation-summary">
+
+        <h2>Order Summary</h2>
+
+        <div id="confirmation-items"></div>
+
+        <div class="summary-divider"></div>
+
+        <div class="detail-row">
+          <span>Food Subtotal</span>
+          <strong id="confirmation-subtotal">RM 0.00</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Add-ons</span>
+          <strong id="confirmation-addons">RM 0.00</strong>
+        </div>
+        <div class="detail-row">
+            <span>Discounts</span>
+            <strong id="confirmation-discounts">RM 0.00</strong>
+        </div>
+        <div class="summary-divider"></div>
+
+        <div class="confirmation-total">
+          <span>Total Paid / Due</span>
+          <strong id="confirmation-total">RM 0.00</strong>
+        </div>
+
+      </aside>
+
+    </div>
+
+    <div class="confirmation-actions">
+      <a href="food-menu.html" class="back-menu-button">
+        Continue Exploring Menu
+      </a>
+
+      <a href="my-orders.html" class="view-orders-button">
+        View My Orders →
+      </a>
+    </div>
+
+    <p class="confirmation-footnote">
+      This is a demonstration order. Final order processing and payment
+      confirmation will be handled by the backend.
+    </p>
+
+  </main>
+
+  <script type="module" src="./src/order-confirmation.js"></script>
+<script type="module" src="./src/ai-customer-init.js"></script>
+</body>
+</html>

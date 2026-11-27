@@ -1,0 +1,181 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Track your SmartBite campus food orders.">
+<link rel="stylesheet" href="./src/ai-assistant.css">
+  <title>SmartBite | My Orders</title>
+
+  <!-- Google Font: Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./src/home.css">
+  <link rel="stylesheet" href="./src/my-orders.css">
+</head>
+
+<body>
+
+  
+<!-- Navigation -->
+<header class="site-header">
+  <div class="nav-shell">
+
+<a class="brand-logo" href="my-orders.html" aria-label="SmartBite home">
+  <span class="logo-mark">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+      <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+    </svg>
+  </span>
+
+  <span>Smart<span>Bite</span></span>
+</a>
+
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+  <a href="home.html">Home</a>
+  <a href="food-menu.html">Food Menu</a>
+  <a class="is-active" href="my-orders.html" aria-current="page">My Orders</a>
+</nav>
+
+    <div class="nav-actions">
+
+      <a class="cart-nav-button" href="cart.html" aria-label="Shopping cart">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.5L21 7H6"/>
+    <circle cx="10" cy="20" r="1"/>
+    <circle cx="18" cy="20" r="1"/>
+  </svg>
+  <span>Cart</span>
+  <strong class="cart-count" aria-live="polite">0</strong>
+</a>
+
+      
+<div class="profile-menu">
+  <a href="profile.html" class="profile-account-link" aria-label="My Profile">
+    <span class="profile-avatar">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path>
+      </svg>
+    </span>
+  </a>
+</div>
+
+    </div>
+  </div>
+</header>
+
+<!-- Floating Cart -->
+<a class="floating-cart-button" href="cart.html" aria-label="Shopping cart">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.5L21 7H6"/>
+    <circle cx="10" cy="20" r="1"/>
+    <circle cx="18" cy="20" r="1"/>
+  </svg>
+  <strong class="cart-count" aria-live="polite">0</strong>
+</a>
+
+<!-- Main Content -->
+<main class="orders-container">
+
+    <section class="orders-heading">
+      <p class="section-tag">YOUR SMARTBITE ACTIVITY</p>
+      <h1>My Orders</h1>
+      <p>Keep track of your campus food orders.</p>
+    </section>
+
+    <!-- Order Categories -->
+    <section class="order-categories">
+      <button class="order-tab active" data-tab="current">
+        Current Orders
+      </button>
+
+      <button class="order-tab" data-tab="history">
+        Order History
+      </button>
+    </section>
+
+    <!-- Orders List -->
+    <section class="orders-list" id="orders-list">
+      <!-- Sample orders will be displayed here using JavaScript -->
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <a class="brand-logo" href="home.html" aria-label="SmartBite home">
+      <span class="logo-mark">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/>
+          <path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/>
+        </svg>
+      </span>
+      <span>Smart<span>Bite</span></span>
+    </a>
+
+    <p>© 2026 SmartBite. Built for better campus days.</p>
+  </footer>
+
+  <script type="module" src="./src/my-orders.js"></script>
+  <script>
+  // Profile Dropdown
+  const profileToggle = document.getElementById('profile-menu-toggle');
+  const profileDropdown = document.getElementById('profile-dropdown');
+
+  if (profileToggle && profileDropdown) {
+    profileToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+
+      const isOpen = profileDropdown.classList.toggle('is-open');
+
+      profileToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.profile-menu')) {
+        profileDropdown.classList.remove('is-open');
+        profileToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+</script>
+<script>
+  function updateStudentCartCount() {
+    const cartCounts = document.querySelectorAll('.cart-count');
+
+    if (!cartCounts.length) return;
+
+    try {
+      const cart = JSON.parse(
+        localStorage.getItem('smartbiteCart') || '[]'
+      );
+
+      const totalQuantity = cart.reduce(
+        (total, item) => total + Number(item.quantity || 0),
+        0
+      );
+
+      cartCounts.forEach((element) => {
+  element.textContent = totalQuantity;
+});
+    } catch (error) {
+      cartCounts.forEach((element) => {
+  element.textContent = '0';
+});
+    }
+  }
+
+  updateStudentCartCount();
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'smartbiteCart') {
+      updateStudentCartCount();
+    }
+  });
+</script>
+<script type="module" src="./src/ai-customer-init.js"></script>
+</body>
+</html>
