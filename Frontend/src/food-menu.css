@@ -524,7 +524,7 @@ svg {
 }
 
 .food-image--expanded {
-  background-image: url('../public/menu-foods-expanded.png');
+  background-image: url('/menu-foods-expanded.png');
   background-repeat: no-repeat;
   background-size: 400% 300%;
 }
