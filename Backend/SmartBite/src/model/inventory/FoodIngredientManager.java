@@ -3,6 +3,7 @@ package model.inventory;
 import model.food.Food;
 import model.food.FoodManager;
 import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
 
 public class FoodIngredientManager {
@@ -33,22 +34,25 @@ public class FoodIngredientManager {
 
     // Add a food and ingredient relationship
     public boolean addFoodIngredient(FoodIngredient relationship)
-            throws InvalidFoodException {
+            throws InvalidFoodException, InvalidIngredientException{
 
         if (relationship == null ||
             relationship.getFoodId() == null ||
-            relationship.getFoodId().trim().isEmpty() ||
-            relationship.getIngredientId() == null ||
+            relationship.getFoodId().trim().isEmpty()) {
+
+            throw new InvalidFoodException("Invalid food information!");
+        }
+
+        if (relationship.getIngredientId() == null ||
             relationship.getIngredientId().trim().isEmpty() ||
             relationship.getQuantityRequired() <= 0 ||
             Double.isNaN(relationship.getQuantityRequired()) ||
             Double.isInfinite(relationship.getQuantityRequired())) {
 
-            throw new InvalidFoodException(
-                    "Invalid food ingredient information!"
+            throw new InvalidIngredientException(
+                    "Invalid ingredient information!"
             );
         }
-
         String foodId = relationship.getFoodId().trim();
         String ingredientId = relationship.getIngredientId().trim();
 
@@ -62,11 +66,11 @@ public class FoodIngredientManager {
         }
 
         if (ingredient == null) {
-            throw new InvalidFoodException("Ingredient not found!");
-        }
+        throw new InvalidIngredientException("Ingredient not found!");
+    }
 
         if (count >= foodIngredients.length) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Food ingredient storage is full!"
             );
         }
@@ -78,7 +82,7 @@ public class FoodIngredientManager {
                 foodIngredients[i].getIngredientId()
                     .equalsIgnoreCase(relationship.getIngredientId())) {
 
-                throw new InvalidFoodException(
+                throw new InvalidIngredientException(
                         "Food ingredient relationship already exists!"
                 );
             }
@@ -150,7 +154,7 @@ public class FoodIngredientManager {
 
     // Check whether all ingredients are sufficient
     public boolean hasEnoughIngredients(String foodId, int foodQuantity)
-        throws InvalidFoodException {
+        throws InvalidFoodException, InvalidIngredientException {
 
         if (foodId == null || foodId.trim().isEmpty()) {
             throw new InvalidFoodException("Invalid food ID!");
@@ -196,7 +200,9 @@ public class FoodIngredientManager {
 
     // Deduct ingredients for an order
     public boolean useIngredients(String foodId, int foodQuantity)
-        throws InvalidFoodException, InsufficientStockException {
+        throws InvalidFoodException,
+               InvalidIngredientException,
+               InsufficientStockException {
 
         if (foodId == null || foodId.trim().isEmpty()) {
             throw new InvalidFoodException("Invalid food ID!");
@@ -233,7 +239,7 @@ public class FoodIngredientManager {
 
     // Restore ingredients when an order is cancelled
     public boolean restoreIngredients(String foodId, int foodQuantity)
-        throws InvalidFoodException {
+        throws InvalidFoodException, InvalidIngredientException {
 
         if (foodId == null || foodId.trim().isEmpty()) {
             throw new InvalidFoodException("Invalid food ID!");
@@ -335,10 +341,10 @@ public class FoodIngredientManager {
     }
     // Delete ingredient only if it is not used by any food
     public boolean deleteIngredientIfUnused(String ingredientId)
-        throws InvalidFoodException {
+            throws InvalidIngredientException {
 
         if (ingredientId == null || ingredientId.trim().isEmpty()) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Invalid ingredient ID!"
             );
         }
@@ -346,7 +352,7 @@ public class FoodIngredientManager {
         String id = ingredientId.trim();
 
         if (isIngredientUsed(id)) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Cannot delete ingredient because it is used by food!"
             );
         }

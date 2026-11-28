@@ -2,7 +2,7 @@
 package model.inventory;
 
 import java.io.IOException;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidIngredientException;
 
 public class IngredientFileManagerTest {
 
@@ -68,7 +68,7 @@ public class IngredientFileManagerTest {
 
                 System.out.println("Duplicate ingredient was accepted!");
 
-            } catch (InvalidFoodException e) {
+            } catch (InvalidIngredientException e) {
                 System.out.println("Validation successful: " + e.getMessage());
             }
             
@@ -79,7 +79,7 @@ public class IngredientFileManagerTest {
 
                 System.out.println("Stock overflow was not detected!");
 
-            } catch (InvalidFoodException e) {
+            } catch (InvalidIngredientException e) {
                 System.out.println("Validation successful: " + e.getMessage());
             }
 
@@ -115,7 +115,7 @@ public class IngredientFileManagerTest {
                         testIngredient.getName() + "]");
                 System.out.println("Unit: [" +
                         testIngredient.getUnit() + "]");
-        } catch (IOException | InvalidFoodException e) {
+        } catch (IOException | InvalidIngredientException e) {
 
             System.out.println("Error: " + e.getMessage());
         }

@@ -5,10 +5,11 @@ import model.food.FoodManager;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.DuplicateFoodException;
 import model.exceptions.InsufficientStockException;
+import model.exceptions.InvalidIngredientException;
 
 public class FoodIngredientManagerTest {
 
-    public static void main(String[] args) {
+    public static void main(String[] args){
 
         FoodManager foodManager = new FoodManager(20);
         IngredientManager ingredientManager =
@@ -83,8 +84,9 @@ public class FoodIngredientManagerTest {
             relationshipManager.useIngredients("F001", 100);
 
         } catch (InsufficientStockException |
-                 InvalidFoodException |
-                 DuplicateFoodException e) {
+            InvalidFoodException |
+            InvalidIngredientException |
+            DuplicateFoodException e) {
 
             System.out.println("Error: " + e.getMessage());
         }
@@ -104,7 +106,7 @@ public class FoodIngredientManagerTest {
                     + ingredientManager.searchIngredientById(
                             "I002").getQuantity());
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidFoodException | InvalidIngredientException e) {
             System.out.println("Error: " + e.getMessage());
         }
 
@@ -117,7 +119,7 @@ public class FoodIngredientManagerTest {
 
         System.out.println("Ingredient deleted successfully!");
 
-    } catch (InvalidFoodException e) {
+    } catch (InvalidIngredientException e) {
         System.out.println("Error: " + e.getMessage());
     }
 
@@ -128,7 +130,7 @@ public class FoodIngredientManagerTest {
 
         System.out.println("Ingredient deleted successfully!");
 
-    } catch (InvalidFoodException e) {
+    } catch (InvalidIngredientException e) {
         System.out.println("Error: " + e.getMessage());
     }
     

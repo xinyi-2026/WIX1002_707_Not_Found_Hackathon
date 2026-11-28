@@ -1,7 +1,7 @@
 package model.inventory;
 
 import java.math.BigDecimal;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
 
 public class IngredientManager {
@@ -23,10 +23,10 @@ public class IngredientManager {
 
     // Add ingredient
     public boolean addIngredient(Ingredient ingredient)
-            throws InvalidFoodException {
+            throws InvalidIngredientException {
 
         if (ingredient == null) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient cannot be null!"
             );
         }
@@ -38,7 +38,7 @@ public class IngredientManager {
             ingredient.getUnit() == null ||
             ingredient.getUnit().trim().isEmpty()) {
 
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient information is incomplete!"
             );
         }
@@ -50,25 +50,25 @@ public class IngredientManager {
             Double.isInfinite(ingredient.getQuantity()) ||
             Double.isInfinite(ingredient.getReorderLevel())) {
 
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Invalid ingredient quantity!"
             );
         }
 
         if (count >= ingredients.length) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient storage is full!"
             );
         }
 
         if (searchIngredientById(ingredient.getIngredientId()) != null) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient ID already exists!"
             );
         }
         
         if (searchIngredientByName(ingredient.getName()) != null) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient name already exists!"
             );
         }
@@ -123,12 +123,12 @@ public class IngredientManager {
 
     // Update stock quantity directly
     public boolean updateStock(String ingredientId, double quantity)
-            throws InvalidFoodException {
+            throws InvalidIngredientException {
 
         Ingredient ingredient = searchIngredientById(ingredientId);
 
         if (ingredient == null) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient not found!"
             );
         }
@@ -137,7 +137,7 @@ public class IngredientManager {
             Double.isNaN(quantity) ||
             Double.isInfinite(quantity)) {
 
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Stock quantity cannot be negative or invalid!"
             );
         }
@@ -149,12 +149,12 @@ public class IngredientManager {
 
     // Restock ingredient
     public boolean restockIngredient(String ingredientId, double amount)
-            throws InvalidFoodException {
+            throws InvalidIngredientException {
 
         Ingredient ingredient = searchIngredientById(ingredientId);
 
         if (ingredient == null) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient not found!"
             );
         }
@@ -163,7 +163,7 @@ public class IngredientManager {
             Double.isNaN(amount) ||
             Double.isInfinite(amount)) {
 
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Restock amount must be greater than zero!"
             );
         }
@@ -172,7 +172,7 @@ public class IngredientManager {
         .add(BigDecimal.valueOf(amount));
 
         if (newQuantity.compareTo(BigDecimal.valueOf(Double.MAX_VALUE)) > 0) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Stock quantity is too large!"
             );
         }
@@ -184,12 +184,12 @@ public class IngredientManager {
 
     // Use ingredient
     public boolean useIngredient(String ingredientId, double amount)
-            throws InvalidFoodException, InsufficientStockException {
+            throws InvalidIngredientException, InsufficientStockException {
 
         Ingredient ingredient = searchIngredientById(ingredientId);
 
         if (ingredient == null) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient not found!"
             );
         }
@@ -198,7 +198,7 @@ public class IngredientManager {
             Double.isNaN(amount) ||
             Double.isInfinite(amount)) {
 
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Usage amount must be greater than zero!"
             );
         }
@@ -218,12 +218,12 @@ public class IngredientManager {
 
     // Check whether enough stock is available
     public boolean hasEnoughStock(String ingredientId, double amount)
-            throws InvalidFoodException {
+            throws InvalidIngredientException {
 
         Ingredient ingredient = searchIngredientById(ingredientId);
 
         if (ingredient == null) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient not found!"
             );
         }
@@ -232,7 +232,7 @@ public class IngredientManager {
             Double.isNaN(amount) ||
             Double.isInfinite(amount)) {
 
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Invalid required quantity!"
             );
         }
@@ -262,12 +262,12 @@ public class IngredientManager {
     
     // Delete ingredient by ID
     public boolean deleteIngredient(String ingredientId)
-            throws InvalidFoodException {
+            throws InvalidIngredientException {
 
         if (ingredientId == null ||
             ingredientId.trim().isEmpty()) {
 
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Invalid ingredient ID!"
             );
         }
@@ -285,7 +285,7 @@ public class IngredientManager {
         }
 
         if (index == -1) {
-            throw new InvalidFoodException(
+            throw new InvalidIngredientException(
                     "Ingredient not found!"
             );
         }

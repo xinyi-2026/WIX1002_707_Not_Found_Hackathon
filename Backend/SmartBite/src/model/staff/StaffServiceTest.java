@@ -8,6 +8,7 @@ import model.order.Cart;
 import model.order.Order;
 import model.order.OrderManager;
 import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidIngredientException;
 import model.exceptions.DuplicateFoodException;
 
 public class StaffServiceTest {
@@ -85,7 +86,7 @@ public class StaffServiceTest {
 
             staffService.viewLowStockIngredients();
 
-        } catch (InvalidFoodException | DuplicateFoodException e) {
+        } catch (InvalidFoodException | InvalidIngredientException | DuplicateFoodException e) {
 
             System.out.println("Error: " + e.getMessage());
         }

@@ -18,6 +18,8 @@ import model.inventory.*;
 import model.order.*;
 import model.pickup.*;
 import model.exceptions.InvalidPickupException;
+import model.exceptions.InvalidIngredientException;
+import model.exceptions.InsufficientStockException;
 
 public class ApiServer {
 
@@ -596,7 +598,15 @@ public class ApiServer {
                 System.err.println(
                         "Order creation failed: " + e.getMessage());
 
-                int statusCode = (e instanceof IOException) ? 500 : 400;
+                int statusCode;
+
+                if (e instanceof IOException) {
+                    statusCode = 500;
+                } else if (e instanceof InsufficientStockException) {
+                    statusCode = 409;
+                } else {
+                    statusCode = 400;
+                }
 
                 sendResponse(exchange, statusCode,
                         "{\"success\":false,\"message\":\"Order could not be processed\"}");
@@ -772,8 +782,9 @@ public class ApiServer {
             sendResponse(exchange, 200,
                     "{\"message\":\"Ingredient stock updated successfully\"}");
 
-        } catch (InvalidFoodException |
-                 IllegalArgumentException e) {
+        } catch (InvalidIngredientException |
+            InvalidFoodException |
+            IllegalArgumentException e) {
 
             sendResponse(exchange, 400,
                     "{\"error\":\"" + e.getMessage() + "\"}");
@@ -828,7 +839,7 @@ public class ApiServer {
             sendResponse(exchange, 201,
                     "{\"message\":\"Ingredient added successfully\"}");
 
-        } catch (InvalidFoodException |
+        } catch (InvalidIngredientException |
                  IllegalArgumentException e) {
 
             sendResponse(exchange, 400,
@@ -916,7 +927,8 @@ public class ApiServer {
                     "{\"message\":\"Relationship saved successfully\"}");
 
         } catch (InvalidFoodException |
-                 NumberFormatException e) {
+                InvalidIngredientException |
+                IllegalArgumentException e) {
 
             sendResponse(exchange, 400,
                     "{\"error\":\"" + e.getMessage() + "\"}");
@@ -944,7 +956,7 @@ public class ApiServer {
             sendResponse(exchange, 200,
                     "{\"message\":\"Ingredient deleted successfully\"}");
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidIngredientException e) {
 
             sendResponse(exchange, 409,
                     "{\"error\":\"" + e.getMessage() + "\"}");
@@ -1395,7 +1407,9 @@ public class ApiServer {
     
     
     private Cart buildOrderCart(String[] itemObjects)
-            throws InvalidFoodException {
+            throws InvalidFoodException,
+                   InvalidIngredientException,
+                   InsufficientStockException {
 
         if (itemObjects == null || itemObjects.length == 0) {
             throw new InvalidFoodException("Order has no items!");
@@ -1436,11 +1450,11 @@ public class ApiServer {
 
             if (!foodIngredientManager.hasEnoughIngredients(
                     foodId, quantity)) {
-                throw new InvalidFoodException(
+                throw new InsufficientStockException(
                         "Insufficient ingredients for "
                         + food.getName());
             }
-
+            
             String customization =
                     extractCustomizations(itemJson);
 

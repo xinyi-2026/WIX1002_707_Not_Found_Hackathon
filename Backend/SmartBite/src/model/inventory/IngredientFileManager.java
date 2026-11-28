@@ -5,7 +5,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidIngredientException;
 
 public class IngredientFileManager {
 
@@ -93,8 +93,8 @@ public class IngredientFileManager {
 
                 manager.addIngredient(ingredient);
 
-            } catch (InvalidFoodException |
-                     NumberFormatException e) {
+            } catch (InvalidIngredientException |
+                NumberFormatException e) {
 
                 System.out.println(
                         "Ingredient record skipped: " +

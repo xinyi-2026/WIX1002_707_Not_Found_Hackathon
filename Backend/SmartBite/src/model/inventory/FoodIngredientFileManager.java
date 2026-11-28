@@ -6,6 +6,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
 import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidIngredientException;
 
 public class FoodIngredientFileManager {
 
@@ -94,7 +95,8 @@ public class FoodIngredientFileManager {
                 System.out.println("Relationship loaded: " + relationship.getIngredientId());
 
             } catch (InvalidFoodException |
-                     NumberFormatException e) {
+                    InvalidIngredientException |
+                    NumberFormatException e) {
 
                 System.out.println(
                         "Relationship record skipped: " +
@@ -102,8 +104,6 @@ public class FoodIngredientFileManager {
                 );
             }
         }
-
-        scanner.close();
 
         System.out.println(
                 "Food ingredient relationships loaded successfully!"

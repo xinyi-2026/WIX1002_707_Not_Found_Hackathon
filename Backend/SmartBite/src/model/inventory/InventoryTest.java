@@ -1,7 +1,7 @@
 
 package model.inventory;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
 
 public class InventoryTest {
@@ -49,7 +49,7 @@ public class InventoryTest {
 
             manager.useIngredient("I002", 1.0);
 
-        } catch (InsufficientStockException | InvalidFoodException e) {
+        } catch (InsufficientStockException | InvalidIngredientException e) {
             System.out.println("Error: " + e.getMessage());
         }
 
@@ -73,7 +73,7 @@ public class InventoryTest {
 
             manager.displayLowStockIngredients();
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidIngredientException e) {
             System.out.println("Error: " + e.getMessage());
         }
 

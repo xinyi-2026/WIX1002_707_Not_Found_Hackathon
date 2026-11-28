@@ -4,8 +4,9 @@ package model.inventory;
 import java.io.IOException;
 import model.food.Food;
 import model.food.FoodManager;
-import model.exceptions.InvalidFoodException;
 import model.exceptions.DuplicateFoodException;
+import model.exceptions.InvalidIngredientException;
+import model.exceptions.InvalidFoodException;
 
 public class FoodIngredientFileManagerTest {
 
@@ -99,8 +100,9 @@ public class FoodIngredientFileManagerTest {
             );
 
         } catch (IOException |
-                 InvalidFoodException |
-                 DuplicateFoodException e) {
+            InvalidFoodException |
+            InvalidIngredientException |
+            DuplicateFoodException e) {
 
             System.out.println("Error: " + e.getMessage());
         }
