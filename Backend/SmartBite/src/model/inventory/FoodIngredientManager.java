@@ -89,6 +89,35 @@ public class FoodIngredientManager {
 
         return true;
     }
+    
+    public void deleteRelationshipsByFoodId(String foodId)
+        throws InvalidFoodException {
+
+        if (foodId == null || foodId.trim().isEmpty()) {
+            throw new InvalidFoodException("Invalid food ID!");
+        }
+
+        String id = foodId.trim();
+
+        int i = 0;
+
+        while (i < count) {
+
+            if (foodIngredients[i].getFoodId()
+                    .equalsIgnoreCase(id)) {
+
+                for (int j = i; j < count - 1; j++) {
+                    foodIngredients[j] = foodIngredients[j + 1];
+                }
+
+                foodIngredients[count - 1] = null;
+                count--;
+
+            } else {
+                i++;
+            }
+        }
+    }
 
     // Calculate required quantity for one food
     public double getRequiredQuantity(String foodId,

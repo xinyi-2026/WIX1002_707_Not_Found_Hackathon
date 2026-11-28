@@ -135,6 +135,11 @@ public class ApiServer {
                 exchange.close();
                 return;
             }
+            
+            if (exchange.getRequestMethod().equals("POST")) {
+                handleAddIngredient(exchange);
+                return;
+            }
 
             if (exchange.getRequestMethod().equals("PUT")) {
                 handleUpdateIngredient(exchange);
@@ -180,6 +185,39 @@ public class ApiServer {
             json.append("]");
 
             sendResponse(exchange, 200, json.toString());
+        });
+            
+        server.createContext("/api/food-ingredients", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods",
+                    "GET, POST, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers",
+                    "Content-Type");
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+            
+            if (exchange.getRequestMethod().equals("GET")) {
+                handleGetFoodIngredients(exchange);
+                return;
+            }
+
+            if (exchange.getRequestMethod().equals("POST")) {
+                handleAddFoodIngredient(exchange);
+                return;
+            }
+
+            sendResponse(exchange, 405,
+                    "{\"error\":\"Method not allowed\"}");
         });
 
     }
@@ -357,6 +395,149 @@ public class ApiServer {
                     "{\"error\":\"" + e.getMessage() + "\"}");
         }
     }
+        
+    private void handleAddIngredient(HttpExchange exchange)
+        throws IOException {
+
+        StringBuilder body = new StringBuilder();
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody()))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+        }
+
+        try {
+            String json = body.toString();
+
+            String ingredientId =
+                    extractJsonString(json, "ingredientId");
+
+            String name =
+                    extractJsonString(json, "name");
+
+            double quantity = Double.parseDouble(
+                    extractJsonString(json, "quantity"));
+
+            String unit =
+                    extractJsonString(json, "unit");
+
+            double reorderLevel = Double.parseDouble(
+                    extractJsonString(json, "reorderLevel"));
+
+            Ingredient ingredient = new Ingredient(
+                    ingredientId,
+                    name,
+                    quantity,
+                    unit,
+                    reorderLevel
+            );
+
+            ingredientManager.addIngredient(ingredient);
+
+            ingredientFileManager.saveIngredients(ingredientManager);
+
+            sendResponse(exchange, 201,
+                    "{\"message\":\"Ingredient added successfully\"}");
+
+        } catch (InvalidFoodException |
+                 IllegalArgumentException e) {
+
+            sendResponse(exchange, 400,
+                    "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+    
+    private void handleGetFoodIngredients(HttpExchange exchange)
+        throws IOException {
+
+        StringBuilder json = new StringBuilder("[");
+
+        for (int i = 0; i < foodIngredientManager.getCount(); i++) {
+
+            FoodIngredient relationship =
+                    foodIngredientManager.getFoodIngredient(i);
+
+            if (relationship != null) {
+
+                if (json.length() > 1) {
+                    json.append(",");
+                }
+
+                json.append("{")
+                    .append("\"foodId\":\"")
+                    .append(relationship.getFoodId())
+                    .append("\",")
+                    .append("\"ingredientId\":\"")
+                    .append(relationship.getIngredientId())
+                    .append("\",")
+                    .append("\"quantityRequired\":")
+                    .append(relationship.getQuantityRequired())
+                    .append("}");
+            }
+        }
+
+        json.append("]");
+
+        sendResponse(exchange, 200, json.toString());
+    }
+    
+    private void handleAddFoodIngredient(HttpExchange exchange)
+        throws IOException {
+
+        StringBuilder body = new StringBuilder();
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody()))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+        }
+
+        try {
+            String json = body.toString();
+
+            String foodId = extractJsonString(json, "foodId");
+            String ingredientId = extractJsonString(json, "ingredientId");
+
+            double quantityRequired = Double.parseDouble(
+                    extractJsonString(json, "quantityRequired"));
+
+            FoodIngredient relationship = new FoodIngredient(
+                    foodId,
+                    ingredientId,
+                    quantityRequired
+            );
+
+            String replaceExisting =
+                extractJsonString(json, "replaceExisting");
+
+        if ("true".equalsIgnoreCase(replaceExisting)) {
+            foodIngredientManager.deleteRelationshipsByFoodId(foodId);
+        }
+
+            foodIngredientManager.addFoodIngredient(relationship);
+
+            relationshipFileManager.saveRelationships(
+                    foodIngredientManager);
+
+            sendResponse(exchange, 201,
+                    "{\"message\":\"Relationship saved successfully\"}");
+
+        } catch (InvalidFoodException |
+                 NumberFormatException e) {
+
+            sendResponse(exchange, 400,
+                    "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
     
     private void handleDeleteIngredient(HttpExchange exchange)
             throws IOException {
@@ -372,7 +553,7 @@ public class ApiServer {
         String ingredientId = query.substring("ingredientId=".length());
 
         try {
-            ingredientManager.deleteIngredient(ingredientId);
+            foodIngredientManager.deleteIngredientIfUnused(ingredientId);
 
             ingredientFileManager.saveIngredients(ingredientManager);
 
@@ -401,8 +582,13 @@ public class ApiServer {
         String foodId = query.substring("foodId=".length());
 
         try {
-            foodManager.deleteFood(foodId);
+            foodIngredientManager.deleteRelationshipsByFoodId(foodId);
 
+            relationshipFileManager.saveRelationships(
+                    foodIngredientManager);
+            
+            foodManager.deleteFood(foodId);
+            
             foodFileManager.saveFoods(foodManager);
 
             sendResponse(exchange, 200,

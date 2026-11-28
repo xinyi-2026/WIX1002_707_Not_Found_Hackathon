@@ -730,7 +730,17 @@ const defaultVendorMenuItems = [
   available: true
 },
   { id: 2, name: 'Chicken Rice', description: 'Tender roasted chicken, fragrant rice and crisp cucumber.', price: 8.9, category: 'Rice', sheet: 'classic', position: '0% 0%', available: true },
-  { id: 3, name: 'Nasi Goreng', description: 'Smoky fried rice with egg, vegetables and a touch of sambal.', price: 8.5, category: 'Rice', sheet: 'classic', position: '50% 0%', available: true },
+  {
+  id: 2,
+  foodId: 'F001',
+  name: 'Chicken Rice',
+  description: 'Tender roasted chicken, fragrant rice and crisp cucumber.',
+  price: 8.9,
+  category: 'Rice',
+  sheet: 'classic',
+  position: '0% 0%',
+  available: true
+},
   { id: 4, name: 'Nasi Ayam Penyet', description: 'Crispy smashed chicken with steamed rice and fiery sambal.', price: 10.9, category: 'Rice', sheet: 'expanded', position: '33.333% 0%', available: true },
   { id: 5, name: 'Mee Goreng', description: 'Wok-fried yellow noodles with tofu, egg and vegetables.', price: 8.0, category: 'Noodles', sheet: 'expanded', position: '66.666% 0%', available: true },
   { id: 6, name: 'Char Kuey Teow', description: 'Smoky flat rice noodles with prawns, egg and bean sprouts.', price: 9.5, category: 'Noodles', sheet: 'expanded', position: '100% 0%', available: true },
@@ -926,6 +936,7 @@ const FOOD_INGREDIENT_USAGE = {
   16: { 8: 0.25 }              // Orange Juice
 };
 
+let selectedFoodRelationships = [];
 
 function renderNewFoodIngredientFields() {
   if (!newFoodIngredientsContainer) return;
@@ -937,22 +948,14 @@ function renderNewFoodIngredientFields() {
     : null;
 
   const selectedIngredients = editingFood
-    ? (
-        Array.isArray(editingFood.ingredients)
-          ? editingFood.ingredients
-          : Object.entries(
-              FOOD_INGREDIENT_USAGE[editingFood.id] || {}
-            ).map(([id, amount]) => ({
-              id: Number(id),
-              amount
-            }))
-      )
+    ? selectedFoodRelationships
     : [];
 
   newFoodIngredientsContainer.innerHTML =
     vendorIngredients.map(ingredient => {
       const selected = selectedIngredients.find(
-        item => Number(item.id) === Number(ingredient.id)
+        item => String(item.id).trim().toUpperCase() ===
+                String(ingredient.id).trim().toUpperCase()
       );
 
       return `
@@ -1080,7 +1083,7 @@ addFoodForm?.addEventListener('submit', async event => {
 
   const ingredients = selectedCheckboxes.map(checkbox => {
     
-    const ingredientId = Number(checkbox.value);
+    const ingredientId = checkbox.value;
 
     const amountInput = document.querySelector(
       `.new-food-ingredient-amount[data-ingredient-id="${ingredientId}"]`
@@ -1179,6 +1182,32 @@ if (editingFoodId !== null) {
       throw new Error(errorMessage);
     }
 
+    if (editingFoodId === null) {
+      console.log('Food ID:', newFood.foodId);
+      console.log('Editing Food ID:', editingFoodId);
+      console.log('Selected ingredients:', ingredients);
+      for (const ingredient of ingredients) {
+        const relationshipResponse = await fetch(
+          'http://localhost:8080/api/food-ingredients',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              foodId: newFood.foodId,
+              ingredientId: ingredient.id,
+              quantityRequired: ingredient.amount
+            })
+          }
+        );
+
+        if (!relationshipResponse.ok) {
+          throw new Error(await relationshipResponse.text());
+        }
+      }
+    }
+
   } catch (error) {
     console.error(error);
     alert('Unable to update food in backend.');
@@ -1224,6 +1253,33 @@ if (editingFoodId !== null) {
 
   if (!response.ok) {
     throw new Error(await response.text());
+  }
+
+  console.log('Food ID:', newFood.foodId);
+  console.log('Selected ingredients:', ingredients);
+
+  for (let i = 0; i < ingredients.length; i++) {
+    const ingredient = ingredients[i];
+
+    const relationshipResponse = await fetch(
+      'http://localhost:8080/api/food-ingredients',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          foodId: newFood.foodId,
+          ingredientId: ingredient.id,
+          quantityRequired: ingredient.amount,
+          replaceExisting: i === 0 ? 'true' : 'false'
+        })
+      }
+    );
+
+    if (!relationshipResponse.ok) {
+      throw new Error(await relationshipResponse.text());
+    }
   }
   
 } catch (error) {
@@ -1330,7 +1386,7 @@ function renderVendorMenuItems() {
   `).join('');
 }
 // Delete Food Item
-foodItemsList?.addEventListener('click', event => {
+foodItemsList?.addEventListener('click', async event => {
   const editButton = event.target.closest('.edit-food-button');
 
 if (editButton) {
@@ -1342,6 +1398,36 @@ if (editButton) {
 
   if (!food) return;
   editingFoodId = foodId;
+
+  try {
+    const response = await fetch(
+      'http://localhost:8080/api/food-ingredients'
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to load food ingredients');
+    }
+
+    const relationships = await response.json();
+
+    selectedFoodRelationships = relationships
+      .filter(item => item.foodId === food.foodId)
+      .map(item => ({
+        id: item.ingredientId,
+        amount: item.quantityRequired
+      }));
+
+      console.log('Editing food:', food.foodId);
+      console.log('Full food object:', food);
+console.log('Selected relationships:', selectedFoodRelationships);
+console.log('Available ingredients:', vendorIngredients);
+
+  } catch (error) {
+    console.error(error);
+    alert('Unable to load food ingredients from Java backend.');
+    return;
+  }
+
   renderNewFoodIngredientFields();
   document.getElementById('new-food-name').value = food.name;
   document.getElementById('new-food-category').value = food.category;
@@ -1378,6 +1464,23 @@ if (editButton) {
   console.log('CONFIRMATION RESULT:', confirmed);
 
 if (!confirmed) return;
+
+try {
+    const response = await fetch(
+      `http://localhost:8080/api/foods?foodId=${encodeURIComponent(food.foodId)}`,
+      {
+        method: 'DELETE'
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+  } catch (error) {
+    alert('Unable to delete food from Java backend: ' + error.message);
+    return;
+  }
 
   // Remove food from current menu
   vendorMenuItems = vendorMenuItems.filter(
@@ -1463,7 +1566,7 @@ const addIngredientForm = document.getElementById(
   'add-ingredient-form'
 );
 
-addIngredientForm?.addEventListener('submit', event => {
+addIngredientForm?.addEventListener('submit', async event => {
   event.preventDefault();
 
   const name = document.getElementById(
@@ -1508,10 +1611,14 @@ addIngredientForm?.addEventListener('submit', event => {
     return;
   }
 
-  const newId = Math.max(
-    0,
-    ...vendorIngredients.map(item => Number(item.id))
-  ) + 1;
+  const newId = 'I' + String(
+    Math.max(
+      0,
+      ...vendorIngredients.map(item =>
+        Number(String(item.id).replace('I', ''))
+      )
+    ) + 1
+  ).padStart(3, '0');
 
   const newIngredient = {
     id: newId,
@@ -1521,6 +1628,34 @@ addIngredientForm?.addEventListener('submit', event => {
     reorderLevel,
     usedIn
   };
+
+  try {
+    const response = await fetch(
+      'http://localhost:8080/api/ingredients',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ingredientId: newId,
+          name,
+          quantity,
+          unit,
+          reorderLevel
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+  } catch (error) {
+    console.error('Unable to add ingredient:', error);
+    alert('Unable to save ingredient to Java backend.');
+    return;
+  }
 
   vendorIngredients.push(newIngredient);
 
@@ -1827,6 +1962,11 @@ async function loadIngredientsFromBackend() {
 
   } catch (error) {
     console.error('Unable to load ingredients:', error);
+
+    alert(
+      'Unable to connect to the Java backend. ' +
+      'Inventory changes are unavailable until the backend reconnects.'
+    );
   }
 }
 

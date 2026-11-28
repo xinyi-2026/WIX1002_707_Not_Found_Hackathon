@@ -87,6 +87,7 @@ public class FoodIngredientFileManager {
                         );
 
                 manager.addFoodIngredient(relationship);
+                System.out.println("Relationship loaded: " + relationship.getIngredientId());
 
             } catch (InvalidFoodException |
                      NumberFormatException e) {
