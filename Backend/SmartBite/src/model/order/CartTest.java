@@ -1,7 +1,7 @@
 package model.order;
 
 import model.food.Food;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidCartException;
 
 public class CartTest {
 
@@ -62,7 +62,7 @@ public class CartTest {
 
             System.out.println("Cart total: RM" + cart.getTotal());
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidCartException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

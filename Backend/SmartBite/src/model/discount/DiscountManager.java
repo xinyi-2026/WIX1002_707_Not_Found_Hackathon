@@ -1,6 +1,6 @@
 package model.discount;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidDiscountException;
 
 public class DiscountManager {
 
@@ -18,15 +18,15 @@ public class DiscountManager {
     }
 
     public boolean addDiscount(Discount discount)
-            throws InvalidFoodException {
+        throws InvalidDiscountException {
 
         if (discount == null) {
-            throw new InvalidFoodException("Discount cannot be null!");
+            throw new InvalidDiscountException("Discount cannot be null!");
         }
 
         if (discount.getDiscountId() == null
                 || discount.getDiscountId().trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid discount ID!");
+            throw new InvalidDiscountException("Invalid discount ID!");
         }
 
         if (discount.getDiscountValue() <= 0
@@ -34,25 +34,25 @@ public class DiscountManager {
         || Double.isNaN(discount.getDiscountValue())
         || Double.isInfinite(discount.getDiscountValue())) {
 
-            throw new InvalidFoodException("Invalid discount percentage!");
+            throw new InvalidDiscountException("Invalid discount percentage!");
         }
 
         if (discount.getMinimumSpend() < 0
                 || Double.isNaN(discount.getMinimumSpend())
                 || Double.isInfinite(discount.getMinimumSpend())) {
 
-            throw new InvalidFoodException("Invalid minimum spend!");
+            throw new InvalidDiscountException("Invalid minimum spend!");
         }
 
         if (count >= discounts.length) {
-            throw new InvalidFoodException("Discount list is full!");
+            throw new InvalidDiscountException("Discount list is full!");
         }
 
         for (int i = 0; i < count; i++) {
             if (discounts[i].getDiscountId().equalsIgnoreCase(
         discount.getDiscountId().trim())) {
 
-            throw new InvalidFoodException(
+            throw new InvalidDiscountException(
                     "Discount ID already exists!");
             }
         }
@@ -63,7 +63,7 @@ public class DiscountManager {
                 || !(type.equalsIgnoreCase("ITEM")
                 || type.equalsIgnoreCase("BUNDLE")
                 || type.equalsIgnoreCase("ORDER"))) {
-            throw new InvalidFoodException("Invalid discount type!");
+            throw new InvalidDiscountException("Invalid discount type!");
         }
 
         discounts[count] = discount;
@@ -93,12 +93,12 @@ public class DiscountManager {
     }
 
     public boolean deactivateDiscount(String discountId)
-            throws InvalidFoodException {
+        throws InvalidDiscountException {
 
         Discount discount = getDiscount(discountId);
 
         if (discount == null) {
-            throw new InvalidFoodException("Discount not found!");
+            throw new InvalidDiscountException("Discount not found!");
         }
 
         discount.setActive(false);

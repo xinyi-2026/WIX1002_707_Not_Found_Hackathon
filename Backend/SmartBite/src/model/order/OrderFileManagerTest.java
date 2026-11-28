@@ -7,6 +7,8 @@ import model.food.Food;
 import model.food.FoodManager;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.DuplicateFoodException;
+import model.exceptions.InvalidCartException;
+import model.exceptions.InvalidOrderException;
 
 public class OrderFileManagerTest {
 
@@ -117,10 +119,12 @@ public class OrderFileManagerTest {
             );
 
         } catch (IOException |
-                 InvalidFoodException |
-                 DuplicateFoodException e) {
-
-            System.out.println("Error: " + e.getMessage());
-        }
+                InvalidFoodException |
+                InvalidCartException |
+                InvalidOrderException |
+                DuplicateFoodException e) {
+            
+           System.out.println(e.getMessage());
+       }
     }
 }

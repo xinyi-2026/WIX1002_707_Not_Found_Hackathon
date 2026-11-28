@@ -1,7 +1,7 @@
 
 package model.discount;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidDiscountException;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -124,7 +124,7 @@ public class DiscountFileManager {
 
                     manager.addDiscount(discount);
 
-                } catch (InvalidFoodException |
+                } catch (InvalidDiscountException |
                         IllegalArgumentException e) {
                     // Skip invalid or duplicate records
                 }

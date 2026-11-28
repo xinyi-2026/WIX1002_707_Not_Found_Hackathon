@@ -1,7 +1,8 @@
 package model.order;
 
 import model.food.Food;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidCartException;
+import model.exceptions.InvalidOrderException;
 
 public class OrderTest {
 
@@ -87,9 +88,8 @@ public class OrderTest {
 
             manager.displayAllOrders();
 
-        } catch (InvalidFoodException e) {
-
-            System.out.println("Error: " + e.getMessage());
-        }
+            } catch (InvalidCartException | InvalidOrderException e) {
+                System.out.println(e.getMessage());
+            }
     }
 }

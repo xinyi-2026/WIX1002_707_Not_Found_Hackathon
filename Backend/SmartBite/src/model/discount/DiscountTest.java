@@ -1,6 +1,6 @@
 package model.discount;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidDiscountException;
 
 public class DiscountTest {
 
@@ -60,7 +60,7 @@ public class DiscountTest {
 
             manager.displayAllDiscounts();
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidDiscountException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

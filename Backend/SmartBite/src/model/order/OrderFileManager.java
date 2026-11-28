@@ -9,6 +9,7 @@ import java.util.Scanner;
 import model.food.Food;
 import model.food.FoodManager;
 import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidOrderException;
 
 public class OrderFileManager {
 
@@ -246,6 +247,7 @@ public class OrderFileManager {
                 manager.addLoadedOrder(order);
 
             } catch (InvalidFoodException |
+                InvalidOrderException |
                 IllegalArgumentException e) {
 
                 System.out.println(

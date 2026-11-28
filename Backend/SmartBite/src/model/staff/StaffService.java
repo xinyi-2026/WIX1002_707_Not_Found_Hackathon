@@ -4,6 +4,7 @@ import model.food.FoodManager;
 import model.inventory.IngredientManager;
 import model.order.OrderManager;
 import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidOrderException;
 
 public class StaffService {
 
@@ -36,7 +37,7 @@ public class StaffService {
 
     // Update an order's status
     public boolean updateOrderStatus(String orderId, String status)
-            throws InvalidFoodException {
+        throws InvalidFoodException, InvalidOrderException {
 
         return orderManager.updateOrderStatus(orderId, status);
     }

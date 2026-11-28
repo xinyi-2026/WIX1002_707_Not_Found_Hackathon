@@ -6,10 +6,13 @@ import model.order.Cart;
 import model.food.Food;
 import model.order.OrderManager;
 import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidCartException;
+import model.exceptions.InvalidOrderException;
 
 public class OrderQueueTest {
 
-    public static void main(String[] args) {
+    public static void main(String[] args)
+        throws InvalidCartException, InvalidOrderException {
 
         OrderManager orderManager = new OrderManager(10);
         OrderQueue queue = new OrderQueue(10);

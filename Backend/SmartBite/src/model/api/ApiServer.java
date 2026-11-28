@@ -20,6 +20,7 @@ import model.pickup.*;
 import model.exceptions.InvalidPickupException;
 import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
+import model.exceptions.InvalidCartException;
 
 public class ApiServer {
 
@@ -1407,12 +1408,13 @@ public class ApiServer {
     
     
     private Cart buildOrderCart(String[] itemObjects)
-            throws InvalidFoodException,
-                   InvalidIngredientException,
-                   InsufficientStockException {
+        throws InvalidFoodException,
+               InvalidIngredientException,
+               InsufficientStockException,
+               InvalidCartException {
 
         if (itemObjects == null || itemObjects.length == 0) {
-            throw new InvalidFoodException("Order has no items!");
+            throw new InvalidCartException("Order has no items!");
         }
 
         Cart cart = new Cart(10);

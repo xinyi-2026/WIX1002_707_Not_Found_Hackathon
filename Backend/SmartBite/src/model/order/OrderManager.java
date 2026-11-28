@@ -1,6 +1,6 @@
 package model.order;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidOrderException;
 
 public class OrderManager {
 
@@ -23,7 +23,7 @@ public class OrderManager {
     
     public Order createOrder(String userId, Cart cart,
                              String pickupSlotId)
-            throws InvalidFoodException {
+            throws InvalidOrderException {
 
         String orderId = String.format("ORD%03d", nextOrderNumber);
 
@@ -34,30 +34,30 @@ public class OrderManager {
 
     public Order createOrder(String orderId, String userId,
                              Cart cart, String pickupSlotId)
-            throws InvalidFoodException {
+            throws InvalidOrderException {
 
         if (orderId == null || orderId.trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid order ID!");
+            throw new InvalidOrderException("Invalid order ID!");
         }
 
         if (getOrder(orderId) != null) {
-            throw new InvalidFoodException("Order already exists!");
+            throw new InvalidOrderException("Order already exists!");
         }
 
         if (userId == null || userId.trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid user ID!");
+            throw new InvalidOrderException("Invalid user ID!");
         }
 
         if (cart == null || cart.getCount() == 0) {
-            throw new InvalidFoodException("Cart is empty!");
+            throw new InvalidOrderException("Cart is empty!");
         }
 
         if (pickupSlotId == null || pickupSlotId.trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid pickup slot!");
+            throw new InvalidOrderException("Invalid pickup slot!");
         }
 
         if (count >= orders.length) {
-            throw new InvalidFoodException("Order list is full!");
+            throw new InvalidOrderException("Order list is full!");
         }
 
         OrderItem[] items = new OrderItem[cart.getCount()];
@@ -111,16 +111,16 @@ public class OrderManager {
     }
 
     public boolean updateOrderStatus(String orderId, String newStatus)
-            throws InvalidFoodException {
+            throws InvalidOrderException {
 
         Order order = getOrder(orderId);
 
         if (order == null) {
-            throw new InvalidFoodException("Order not found!");
+            throw new InvalidOrderException("Order not found!");
         }
 
         if (newStatus == null || newStatus.trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid order status!");
+            throw new InvalidOrderException("Invalid order status!");
         }
 
         String status = newStatus.trim();
@@ -132,12 +132,12 @@ public class OrderManager {
                 && !status.equalsIgnoreCase("Completed")
                 && !status.equalsIgnoreCase("Cancelled")) {
 
-            throw new InvalidFoodException("Invalid order status!");
+            throw new InvalidOrderException("Invalid order status!");
         }
 
         if (order.getStatus().equalsIgnoreCase("Completed")
         || order.getStatus().equalsIgnoreCase("Cancelled")) {
-            throw new InvalidFoodException(
+            throw new InvalidOrderException(
                     "Order is already finished!");
         }
 
@@ -147,7 +147,7 @@ public class OrderManager {
     }
 
     public boolean cancelOrder(String orderId)
-            throws InvalidFoodException {
+            throws InvalidOrderException {
 
         return updateOrderStatus(orderId, "Cancelled");
     }
@@ -181,18 +181,18 @@ public class OrderManager {
 
     // Add an order loaded from a file
     public boolean addLoadedOrder(Order order)
-            throws InvalidFoodException {
+            throws InvalidOrderException {
 
         if (order == null) {
-            throw new InvalidFoodException("Order cannot be null!");
+            throw new InvalidOrderException("Order cannot be null!");
         }
 
         if (count >= orders.length) {
-            throw new InvalidFoodException("Order list is full!");
+            throw new InvalidOrderException("Order list is full!");
         }
 
         if (getOrder(order.getOrderId()) != null) {
-            throw new InvalidFoodException("Duplicate order ID!");
+            throw new InvalidOrderException("Duplicate order ID!");
         }
 
         orders[count] = order;

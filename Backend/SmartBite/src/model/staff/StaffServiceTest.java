@@ -10,10 +10,13 @@ import model.order.OrderManager;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.InvalidIngredientException;
 import model.exceptions.DuplicateFoodException;
+import model.exceptions.InvalidCartException;
+import model.exceptions.InvalidOrderException;
 
 public class StaffServiceTest {
 
-    public static void main(String[] args) {
+    public static void main(String[] args)
+        throws InvalidCartException, InvalidOrderException {
 
         FoodManager foodManager = new FoodManager(10);
         IngredientManager ingredientManager =

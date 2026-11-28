@@ -1,7 +1,7 @@
 package model.order;
 
 import model.food.Food;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidCartException;
 
 public class Cart {
 
@@ -23,18 +23,18 @@ public class Cart {
     // Add food to cart
     public boolean addItem(Food food, int quantity,
                            String customization, double addOnPrice)
-            throws InvalidFoodException {
+            throws InvalidCartException{
 
         if (food == null) {
-            throw new InvalidFoodException("Food cannot be null!");
+            throw new InvalidCartException("Food cannot be null!");
         }
 
         if (!food.isAvailable()) {
-            throw new InvalidFoodException("Food is unavailable!");
+            throw new InvalidCartException("Food is unavailable!");
         }
 
         if (quantity <= 0) {
-            throw new InvalidFoodException(
+            throw new InvalidCartException(
                     "Quantity must be greater than zero!"
             );
         }
@@ -43,11 +43,11 @@ public class Cart {
             Double.isNaN(addOnPrice) ||
             Double.isInfinite(addOnPrice)) {
 
-            throw new InvalidFoodException("Invalid add-on price!");
+            throw new InvalidCartException("Invalid add-on price!");
         }
 
         if (count >= items.length) {
-            throw new InvalidFoodException("Cart is full!");
+            throw new InvalidCartException("Cart is full!");
         }
 
         items[count] = new OrderItem(
@@ -61,14 +61,14 @@ public class Cart {
 
     // Update quantity
     public boolean updateQuantity(int index, int quantity)
-            throws InvalidFoodException {
+            throws InvalidCartException{
 
         if (index < 0 || index >= count) {
-            throw new InvalidFoodException("Cart item not found!");
+            throw new InvalidCartException("Cart item not found!");
         }
 
         if (quantity <= 0) {
-            throw new InvalidFoodException(
+            throw new InvalidCartException(
                     "Quantity must be greater than zero!"
             );
         }
@@ -80,10 +80,10 @@ public class Cart {
 
     // Remove item
     public boolean removeItem(int index)
-            throws InvalidFoodException {
+            throws InvalidCartException{
 
         if (index < 0 || index >= count) {
-            throw new InvalidFoodException("Cart item not found!");
+            throw new InvalidCartException("Cart item not found!");
         }
 
         for (int i = index; i < count - 1; i++) {
