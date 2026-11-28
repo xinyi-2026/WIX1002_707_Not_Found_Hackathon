@@ -1,7 +1,7 @@
 
 package model.reward;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidRewardException;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -94,8 +94,8 @@ public class RewardFileManager {
 
                     rewardManager.addLoadedAccount(userId, points);
 
-                } catch (InvalidFoodException |
-                         NumberFormatException e) {
+                } catch (InvalidRewardException |
+                        NumberFormatException e) {
                     // Skip invalid or duplicate records
                 }
             }

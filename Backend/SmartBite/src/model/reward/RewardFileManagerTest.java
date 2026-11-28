@@ -1,7 +1,7 @@
 
 package model.reward;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidRewardException;
 
 public class RewardFileManagerTest {
 
@@ -16,7 +16,7 @@ public class RewardFileManagerTest {
             manager1.earnPoints("U001", 350.00);
             manager1.earnPoints("U002", 80.00);
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidRewardException e) {
             System.out.println("Error: " + e.getMessage());
         }
 

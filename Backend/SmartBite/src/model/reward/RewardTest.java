@@ -1,6 +1,6 @@
 package model.reward;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidRewardException;
 
 public class RewardTest {
 
@@ -55,7 +55,7 @@ public class RewardTest {
 
             try {
                 manager.redeemPoints("U001", 1000);
-            } catch (InvalidFoodException e) {
+            } catch (InvalidRewardException e) {
                 System.out.println("Error: " + e.getMessage());
             }
 
@@ -63,7 +63,7 @@ public class RewardTest {
 
             manager.displayAllAccounts();
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidRewardException e) {
 
             System.out.println("Error: " + e.getMessage());
         }

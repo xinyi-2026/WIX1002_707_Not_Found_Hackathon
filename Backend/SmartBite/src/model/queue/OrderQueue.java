@@ -1,7 +1,7 @@
 package model.queue;
 
 import model.order.Order;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidQueueException;
 
 public class OrderQueue {
 
@@ -25,10 +25,10 @@ public class OrderQueue {
 
     // Add an order to the back of the queue
     public boolean enqueue(Order order)
-            throws InvalidFoodException {
+            throws InvalidQueueException {
 
         if (order == null) {
-            throw new InvalidFoodException("Order cannot be null!");
+            throw new InvalidQueueException("Order cannot be null!");
         }
         
         for (int i = 0; i < count; i++) {
@@ -38,14 +38,14 @@ public class OrderQueue {
             if (queue[index].getOrderId()
                     .equalsIgnoreCase(order.getOrderId())) {
 
-                throw new InvalidFoodException(
+                throw new InvalidQueueException(
                         "Order already exists in the queue!"
                 );
             }
         }
 
         if (count >= queue.length) {
-            throw new InvalidFoodException("Order queue is full!");
+            throw new InvalidQueueException("Order queue is full!");
         }
 
         rear = (rear + 1) % queue.length;
@@ -57,10 +57,10 @@ public class OrderQueue {
 
     // Process and remove the first order
     public Order dequeue()
-            throws InvalidFoodException {
+            throws InvalidQueueException {
 
         if (isEmpty()) {
-            throw new InvalidFoodException("Order queue is empty!");
+            throw new InvalidQueueException("Order queue is empty!");
         }
 
         Order order = queue[front];

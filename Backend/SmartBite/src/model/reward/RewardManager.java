@@ -1,6 +1,6 @@
 package model.reward;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidRewardException;
 
 public class RewardManager {
 
@@ -19,19 +19,19 @@ public class RewardManager {
     }
 
     public boolean createAccount(String userId)
-            throws InvalidFoodException {
+            throws InvalidRewardException {
 
         if (userId == null || userId.trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid user ID!");
+            throw new InvalidRewardException("Invalid user ID!");
         }
 
         if (getAccount(userId) != null) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Reward account already exists!");
         }
 
         if (count >= accounts.length) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Reward account list is full!");
         }
 
@@ -77,17 +77,17 @@ public class RewardManager {
     }
 
     public boolean earnPoints(String userId, double amount)
-            throws InvalidFoodException {
+            throws InvalidRewardException {
         
         if (userId == null || userId.trim().isEmpty()) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "User ID cannot be empty!"
             );
         }
         
         if (amount <= 0 || Double.isNaN(amount)
                 || Double.isInfinite(amount)) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Invalid reward amount!"
             );
         }
@@ -95,14 +95,14 @@ public class RewardManager {
         RewardAccount account = getAccount(userId);
 
         if (account == null) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Reward account not found!");
         }
 
         int earnedPoints = calculatePoints(amount);
 
         if (account.getPoints() > Integer.MAX_VALUE - earnedPoints) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Reward points exceed the maximum limit!"
             );
         }
@@ -113,10 +113,10 @@ public class RewardManager {
     }
 
     public boolean redeemPoints(String userId, int points)
-            throws InvalidFoodException {
+            throws InvalidRewardException {
         
         if (userId == null || userId.trim().isEmpty()) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "User ID cannot be empty!"
             );
         }
@@ -124,12 +124,12 @@ public class RewardManager {
         RewardAccount account = getAccount(userId);
 
         if (account == null) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Reward account not found!");
         }
 
         if (!account.redeemPoints(points)) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Insufficient points or invalid amount!");
         }
 
@@ -152,24 +152,24 @@ public class RewardManager {
 
     // Add a reward account loaded from a file
     public boolean addLoadedAccount(String userId, int points)
-            throws InvalidFoodException {
+            throws InvalidRewardException {
 
         if (userId == null || userId.trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid user ID!");
+            throw new InvalidRewardException("Invalid user ID!");
         }
 
         if (points < 0) {
-            throw new InvalidFoodException("Invalid reward points!");
+            throw new InvalidRewardException("Invalid reward points!");
         }
 
         if (getAccount(userId) != null) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Reward account already exists!"
             );
         }
 
         if (count >= accounts.length) {
-            throw new InvalidFoodException(
+            throw new InvalidRewardException(
                     "Reward account list is full!"
             );
         }

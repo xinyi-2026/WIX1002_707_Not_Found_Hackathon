@@ -5,7 +5,7 @@ import model.order.OrderItem;
 import model.order.Cart;
 import model.food.Food;
 import model.order.OrderManager;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidQueueException;
 import model.exceptions.InvalidCartException;
 import model.exceptions.InvalidOrderException;
 
@@ -89,7 +89,7 @@ public class OrderQueueTest {
 
             queue.displayQueue();
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidQueueException e) {
 
             System.out.println("Error: " + e.getMessage());
         }
