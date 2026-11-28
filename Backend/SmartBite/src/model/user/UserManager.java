@@ -153,4 +153,21 @@ public class UserManager {
 
         return null;
     }
+    
+    // Get user by ID
+    public User getUserById(String userId) {
+
+        if (userId == null) {
+            return null;
+        }
+
+        for (int i = 0; i < count; i++) {
+
+            if (users[i].getUserId().equalsIgnoreCase(userId)) {
+                return users[i];
+            }
+        }
+
+        return null;
+    }
 }

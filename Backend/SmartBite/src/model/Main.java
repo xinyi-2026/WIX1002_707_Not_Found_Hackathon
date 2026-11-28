@@ -102,6 +102,7 @@ public class Main {
 
         ApiServer apiServer = new ApiServer(
             port,
+            userManager,
             foodManager,
             ingredientManager,
             foodIngredientManager,
@@ -109,7 +110,7 @@ public class Main {
             orderFileManager,
             pickupManager,
             pickupFileManager
-    );
+        );
         apiServer.start();
     }
 }

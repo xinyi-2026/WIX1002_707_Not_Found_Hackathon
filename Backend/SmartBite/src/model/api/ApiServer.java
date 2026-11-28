@@ -21,8 +21,11 @@ import model.exceptions.InvalidPickupException;
 import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
 import model.exceptions.InvalidCartException;
+import model.user.UserManager;
 
 public class ApiServer {
+    
+    private UserManager userManager;
 
     private HttpServer server;
     private FoodManager foodManager;
@@ -40,14 +43,17 @@ public class ApiServer {
     private PickupFileManager pickupFileManager;
 
     public ApiServer(int port,
-             FoodManager foodManager,
-             IngredientManager ingredientManager,
-             FoodIngredientManager foodIngredientManager,
-             OrderManager orderManager,
-             OrderFileManager orderFileManager,
-             PickupManager pickupManager,
-             PickupFileManager pickupFileManager)
+                 UserManager userManager,
+                 FoodManager foodManager,
+                 IngredientManager ingredientManager,
+                 FoodIngredientManager foodIngredientManager,
+                 OrderManager orderManager,
+                 OrderFileManager orderFileManager,
+                 PickupManager pickupManager,
+                 PickupFileManager pickupFileManager)
         throws IOException {
+        
+            this.userManager = userManager;
 
             this.foodManager = foodManager;
             this.foodFileManager = new FoodFileManager("foods.txt");
@@ -517,6 +523,13 @@ public class ApiServer {
 
                 orderId = extractJsonValue(json, "orderId");
                 String userId = extractJsonValue(json, "userId");
+                
+                // Validate that the customer exists.
+                if (userManager.getUserById(userId) == null) {
+                    throw new IllegalArgumentException(
+                            "Customer not found!");
+                }
+
                 String pickupSlotId =
                         extractJsonValue(json, "pickupSlotId");
 

@@ -4,3 +4,4 @@ SB63121154|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|
 SB68632787|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB72526850|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB74565056|F011|Spring Rolls|5.5|1|sauce=regular;portion=regular|0.0
+O_TEST_001|F002|Nasi Lemak|7.5|1||0.0
