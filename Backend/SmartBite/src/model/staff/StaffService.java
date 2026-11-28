@@ -37,7 +37,7 @@ public class StaffService {
 
     // Update an order's status
     public boolean updateOrderStatus(String orderId, String status)
-        throws InvalidFoodException, InvalidOrderException {
+            throws InvalidOrderException {
 
         return orderManager.updateOrderStatus(orderId, status);
     }
