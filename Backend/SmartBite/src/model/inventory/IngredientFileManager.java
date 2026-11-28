@@ -17,29 +17,34 @@ public class IngredientFileManager {
 
     // Save all ingredients
     public void saveIngredients(IngredientManager manager)
-            throws IOException {
+        throws IOException {
 
-        FileWriter writer = new FileWriter(fileName);
-
-        for (int i = 0; i < manager.getCount(); i++) {
-
-            Ingredient ingredient = manager.getIngredient(i);
-
-            if (ingredient != null) {
-
-                writer.write(
-                        ingredient.getIngredientId() + "|" +
-                        ingredient.getName() + "|" +
-                        ingredient.getQuantity() + "|" +
-                        ingredient.getUnit() + "|" +
-                        ingredient.getReorderLevel()
-                );
-
-                writer.write(System.lineSeparator());
-            }
+        if (manager == null) {
+            throw new IllegalArgumentException(
+                    "Ingredient manager cannot be null!"
+            );
         }
 
-        writer.close();
+        try (FileWriter writer = new FileWriter(fileName)) {
+
+            for (int i = 0; i < manager.getCount(); i++) {
+
+                Ingredient ingredient = manager.getIngredient(i);
+
+                if (ingredient != null) {
+
+                    writer.write(
+                            ingredient.getIngredientId() + "|" +
+                            ingredient.getName() + "|" +
+                            ingredient.getQuantity() + "|" +
+                            ingredient.getUnit() + "|" +
+                            ingredient.getReorderLevel()
+                    );
+
+                    writer.write(System.lineSeparator());
+                }
+            }
+        }
 
         System.out.println("Ingredients saved successfully!");
     }
@@ -57,9 +62,9 @@ public class IngredientFileManager {
             return;
         }
 
-        Scanner scanner = new Scanner(file);
+        try (Scanner scanner = new Scanner(file)) {
 
-        while (scanner.hasNextLine()) {
+            while (scanner.hasNextLine()) {
 
             String line = scanner.nextLine();
 
@@ -97,8 +102,7 @@ public class IngredientFileManager {
                 );
             }
         }
-
-        scanner.close();
+    }
 
         System.out.println("Ingredients loaded successfully!");
     }

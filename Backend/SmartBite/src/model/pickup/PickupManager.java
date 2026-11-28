@@ -1,6 +1,6 @@
 package model.pickup;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidPickupException;
 
 public class PickupManager {
 
@@ -18,29 +18,29 @@ public class PickupManager {
     }
 
     public boolean addSlot(PickupSlot slot)
-            throws InvalidFoodException {
+            throws InvalidPickupException {
 
         if (slot == null) {
-            throw new InvalidFoodException("Pickup slot cannot be null!");
+            throw new InvalidPickupException("Pickup slot cannot be null!");
         }
 
         if (slot.getSlotId() == null
                 || slot.getSlotId().trim().isEmpty()) {
-            throw new InvalidFoodException("Invalid slot ID!");
+            throw new InvalidPickupException("Invalid slot ID!");
         }
 
         if (slot.getCapacity() <= 0) {
-            throw new InvalidFoodException("Invalid slot capacity!");
+            throw new InvalidPickupException("Invalid slot capacity!");
         }
 
         if (count >= slots.length) {
-            throw new InvalidFoodException("Pickup slot list is full!");
+            throw new InvalidPickupException("Pickup slot list is full!");
         }
         
         if (slot.getDate() == null
         || slot.getDate().trim().isEmpty()) {
 
-            throw new InvalidFoodException(
+            throw new InvalidPickupException(
                     "Invalid pickup date!"
             );
         }
@@ -48,7 +48,7 @@ public class PickupManager {
         if (slot.getTime() == null
                 || slot.getTime().trim().isEmpty()) {
 
-            throw new InvalidFoodException(
+            throw new InvalidPickupException(
                     "Invalid pickup time!"
             );
         }
@@ -57,7 +57,7 @@ public class PickupManager {
             if (slots[i].getSlotId().equalsIgnoreCase(
                 slot.getSlotId().trim())) {
 
-            throw new InvalidFoodException(
+            throw new InvalidPickupException(
                     "Duplicate slot ID!"
             );
             }
@@ -91,10 +91,10 @@ public class PickupManager {
     }
 
     public boolean bookPickup(String slotId)
-            throws InvalidFoodException {
+            throws InvalidPickupException {
         
         if (slotId == null || slotId.trim().isEmpty()) {
-            throw new InvalidFoodException(
+            throw new InvalidPickupException(
                     "Pickup slot ID cannot be empty!"
             );
         }
@@ -102,21 +102,21 @@ public class PickupManager {
         PickupSlot slot = getSlot(slotId);
 
         if (slot == null) {
-            throw new InvalidFoodException("Pickup slot not found!");
+            throw new InvalidPickupException("Pickup slot not found!");
         }
 
         if (!slot.bookSlot()) {
-            throw new InvalidFoodException("Pickup slot is full!");
+            throw new InvalidPickupException("Pickup slot is full!");
         }
 
         return true;
     }
 
     public boolean cancelPickup(String slotId)
-            throws InvalidFoodException {
+            throws InvalidPickupException {
         
         if (slotId == null || slotId.trim().isEmpty()) {
-            throw new InvalidFoodException(
+            throw new InvalidPickupException(
                     "Pickup slot ID cannot be empty!"
             );
         }
@@ -124,11 +124,11 @@ public class PickupManager {
         PickupSlot slot = getSlot(slotId);
 
         if (slot == null) {
-            throw new InvalidFoodException("Pickup slot not found!");
+            throw new InvalidPickupException("Pickup slot not found!");
         }
 
         if (!slot.cancelBooking()) {
-            throw new InvalidFoodException("No booking to cancel!");
+            throw new InvalidPickupException("No booking to cancel!");
         }
 
         return true;

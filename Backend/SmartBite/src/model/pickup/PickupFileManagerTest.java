@@ -2,11 +2,12 @@
 package model.pickup;
 
 import java.io.IOException;
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidPickupException;
 
 public class PickupFileManagerTest {
 
-    public static void main(String[] args) {
+    public static void main(String[] args)
+        throws InvalidPickupException {
 
         try {
 
@@ -74,7 +75,7 @@ public class PickupFileManagerTest {
                     slot.getAvailableCapacity()
             );
 
-        } catch (IOException | InvalidFoodException e) {
+        } catch (IOException | InvalidPickupException e) {
 
             System.out.println("Error: " + e.getMessage());
         }

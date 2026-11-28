@@ -149,7 +149,7 @@ public class FoodIngredientManager {
     }
 
     // Check whether all ingredients are sufficient
-   public boolean hasEnoughIngredients(String foodId, int foodQuantity)
+    public boolean hasEnoughIngredients(String foodId, int foodQuantity)
         throws InvalidFoodException {
 
         if (foodId == null || foodId.trim().isEmpty()) {
@@ -167,11 +167,15 @@ public class FoodIngredientManager {
                     "Food quantity must be greater than zero!"
             );
         }
+        
+        boolean foundRelationship = false;
 
         for (int i = 0; i < count; i++) {
 
             if (foodIngredients[i].getFoodId()
                     .equalsIgnoreCase(id)) {
+                
+                foundRelationship = true;
 
                 String ingredientId =
                         foodIngredients[i].getIngredientId();
@@ -187,7 +191,7 @@ public class FoodIngredientManager {
             }
         }
 
-        return true;
+        return foundRelationship;
     }
 
     // Deduct ingredients for an order

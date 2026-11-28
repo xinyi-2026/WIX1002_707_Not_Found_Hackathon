@@ -18,32 +18,37 @@ public class FoodFileManager {
 
     // Save all foods
     public void saveFoods(FoodManager foodManager)
-            throws IOException {
+        throws IOException {
 
-        FileWriter writer = new FileWriter(fileName);
-
-        for (int i = 0; i < foodManager.getCount(); i++) {
-
-            Food food = foodManager.getFood(i);
-
-            if (food != null) {
-
-                writer.write(
-                        food.getFoodId() + "|" +
-                        food.getName() + "|" +
-                        food.getDescription() + "|" +
-                        food.getCategory() + "|" +
-                        food.getPrice() + "|" +
-                        food.isAvailable() + "|" +
-                        food.isManualAvailable() + "|" +
-                        food.isStockAvailable()
-                );
-
-                writer.write(System.lineSeparator());
-            }
+        if (foodManager == null) {
+            throw new IllegalArgumentException(
+                    "Food manager cannot be null!"
+            );
         }
 
-        writer.close();
+        try (FileWriter writer = new FileWriter(fileName)) {
+
+            for (int i = 0; i < foodManager.getCount(); i++) {
+
+                Food food = foodManager.getFood(i);
+
+                if (food != null) {
+
+                    writer.write(
+                            food.getFoodId() + "|" +
+                            food.getName() + "|" +
+                            food.getDescription() + "|" +
+                            food.getCategory() + "|" +
+                            food.getPrice() + "|" +
+                            food.isAvailable() + "|" +
+                            food.isManualAvailable() + "|" +
+                            food.isStockAvailable()
+                    );
+
+                    writer.write(System.lineSeparator());
+                }
+            }
+        }
 
         System.out.println("Foods saved successfully!");
     }
@@ -59,9 +64,9 @@ public class FoodFileManager {
             return;
         }
 
-        Scanner scanner = new Scanner(file);
+        try (Scanner scanner = new Scanner(file)) {
 
-        while (scanner.hasNextLine()) {
+            while (scanner.hasNextLine()) {
 
             String line = scanner.nextLine();
 
@@ -113,8 +118,7 @@ public class FoodFileManager {
                 );
             }
         }
-
-        scanner.close();
+        }
 
         System.out.println("Foods loaded successfully!");
     }

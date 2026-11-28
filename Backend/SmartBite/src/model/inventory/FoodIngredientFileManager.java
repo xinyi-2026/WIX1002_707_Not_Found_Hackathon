@@ -17,34 +17,38 @@ public class FoodIngredientFileManager {
 
     // Save all food-ingredient relationships
     public void saveRelationships(FoodIngredientManager manager)
-            throws IOException {
+        throws IOException {
 
-        FileWriter writer = new FileWriter(fileName);
-
-        for (int i = 0; i < manager.getCount(); i++) {
-
-            FoodIngredient relationship =
-                    manager.getFoodIngredient(i);
-
-            if (relationship != null) {
-
-                writer.write(
-                        relationship.getFoodId() + "|" +
-                        relationship.getIngredientId() + "|" +
-                        relationship.getQuantityRequired()
-                );
-
-                writer.write(System.lineSeparator());
-            }
+        if (manager == null) {
+            throw new IllegalArgumentException(
+                    "Food ingredient manager cannot be null!"
+            );
         }
 
-        writer.close();
+        try (FileWriter writer = new FileWriter(fileName)) {
+
+            for (int i = 0; i < manager.getCount(); i++) {
+
+                FoodIngredient relationship =
+                        manager.getFoodIngredient(i);
+
+                if (relationship != null) {
+
+                    writer.write(
+                            relationship.getFoodId() + "|" +
+                            relationship.getIngredientId() + "|" +
+                            relationship.getQuantityRequired()
+                    );
+
+                    writer.write(System.lineSeparator());
+                }
+            }
+        }
 
         System.out.println(
                 "Food ingredient relationships saved successfully!"
         );
     }
-
     // Load all food-ingredient relationships
     public void loadRelationships(FoodIngredientManager manager)
             throws IOException {
@@ -58,9 +62,9 @@ public class FoodIngredientFileManager {
             return;
         }
 
-        Scanner scanner = new Scanner(file);
+        try (Scanner scanner = new Scanner(file)) {
 
-        while (scanner.hasNextLine()) {
+            while (scanner.hasNextLine()) {
 
             String line = scanner.nextLine();
 
@@ -104,5 +108,6 @@ public class FoodIngredientFileManager {
         System.out.println(
                 "Food ingredient relationships loaded successfully!"
         );
+        }
     }
 }

@@ -7,3 +7,7 @@ I009|Milk|5.0|bottle|5.0
 I010|Rice|9.8|kg|5.0
 I011|Chicken|0.1|kg|5.0
 I012|Eggs|4.0|trays|2.0
+I013|Spring Roll Wrappers|1.95|packs|1.0
+I014|Mixed Vegetables|1.92|kg|0.5
+I015|Cooking Oil|1.99|litres|0.5
+I016|Sweet Chilli Sauce|0.98|bottle|0.5

@@ -81,6 +81,11 @@ public class DiscountFileManager {
             while (scanner.hasNextLine()) {
 
                 String line = scanner.nextLine();
+                
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
+                
                 String[] data = line.split("\\|", -1);
 
                 if (data.length != 7) {

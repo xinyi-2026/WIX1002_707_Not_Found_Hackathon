@@ -6,7 +6,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidPickupException;
 
 public class PickupFileManager {
 
@@ -140,7 +140,7 @@ public class PickupFileManager {
 
                 manager.addSlot(slot);
 
-            } catch (InvalidFoodException |
+            } catch (InvalidPickupException |
                 IllegalArgumentException e) {
 
                 System.out.println(

@@ -1,10 +1,11 @@
 package model.pickup;
 
-import model.exceptions.InvalidFoodException;
+import model.exceptions.InvalidPickupException;
 
 public class PickupTest {
 
-    public static void main(String[] args) {
+    public static void main(String[] args)
+        throws InvalidPickupException {
 
         PickupManager manager = new PickupManager(10);
 
@@ -48,7 +49,7 @@ public class PickupTest {
 
             try {
                 manager.bookPickup("P001");
-            } catch (InvalidFoodException e) {
+            } catch (InvalidPickupException e) {
                 System.out.println("Error: " + e.getMessage());
             }
 
@@ -67,7 +68,7 @@ public class PickupTest {
 
             manager.displaySlots();
 
-        } catch (InvalidFoodException e) {
+        } catch (InvalidPickupException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

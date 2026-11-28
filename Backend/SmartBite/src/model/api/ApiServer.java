@@ -17,6 +17,7 @@ import model.exceptions.DuplicateFoodException;
 import model.inventory.*;
 import model.order.*;
 import model.pickup.*;
+import model.exceptions.InvalidPickupException;
 
 public class ApiServer {
 
@@ -458,7 +459,7 @@ public class ApiServer {
 
                     sendResponse(exchange, 200, response);
 
-                } catch (InvalidFoodException e) {
+                } catch (InvalidPickupException e) {
                     sendResponse(exchange, 409,
                             "{\"error\":\"" + e.getMessage() + "\"}");
                 }
