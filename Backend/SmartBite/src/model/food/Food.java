@@ -55,7 +55,7 @@ public class Food {
 
     public boolean isStockAvailable() {
         return stockAvailable;
-}
+    }
 
     public void setName(String name) {
         this.name = name;

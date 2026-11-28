@@ -1,9 +1,9 @@
-I004|Yellow Noodles|12.0|kg|3.0
+I004|Yellow Noodles|11.64|kg|3.0
 I005|Potatoes|1.0|kg|2.0
 I006|Milo Powder|6.0|kg|2.0
 I007|Tea Leaves|4.0|kg|1.0
 I008|Oranges|2.0|kg|2.0
 I009|Milk|5.0|bottle|5.0
-I010|Rice|10.0|kg|5.0
+I010|Rice|9.8|kg|5.0
 I011|Chicken|0.1|kg|5.0
-I012|Eggs|5.0|trays|2.0
+I012|Eggs|4.0|trays|2.0

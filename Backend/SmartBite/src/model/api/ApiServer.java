@@ -289,6 +289,234 @@ public class ApiServer {
 
             sendResponse(exchange, 200, json.toString());
         });
+        
+        
+        server.createContext("/api/pickup-reservations", exchange -> {
+            
+            System.out.println("Pickup reservation endpoint called!");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods",
+                    "POST, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers",
+                    "Content-Type");
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!exchange.getRequestMethod().equals("POST")) {
+                sendResponse(exchange, 405,
+                        "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            StringBuilder body = new StringBuilder();
+
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(exchange.getRequestBody()))) {
+
+                String line;
+
+                while ((line = reader.readLine()) != null) {
+                    body.append(line);
+                }
+            }
+
+            String slotId;
+
+            try {
+                slotId = extractJsonString(body.toString(), "slotId");
+            } catch (IllegalArgumentException e) {
+                sendResponse(exchange, 400,
+                        "{\"error\":\"Invalid pickup slot ID\"}");
+                return;
+            }
+
+            synchronized (pickupManager) {
+
+                PickupSlot slot = pickupManager.getSlot(slotId);
+
+                if (slot == null) {
+                    sendResponse(exchange, 404,
+                            "{\"error\":\"Pickup slot not found\"}");
+                    return;
+                }
+
+                try {
+                    System.out.println("Booking pickup slot: " + slotId);
+                    pickupManager.bookPickup(slotId);
+
+                    try {
+                        pickupFileManager.savePickupSlots(pickupManager);
+                    } catch (IOException e) {
+                        pickupManager.cancelPickup(slotId);
+
+                        sendResponse(exchange, 500,
+                                "{\"error\":\"Unable to save pickup reservation\"}");
+                        return;
+                    }
+
+                    String response =
+                            "{\"message\":\"Pickup reserved successfully\","
+                            + "\"slotId\":\"" + slot.getSlotId() + "\","
+                            + "\"bookedOrders\":" + slot.getBookedOrders() + ","
+                            + "\"availableCapacity\":" + slot.getAvailableCapacity()
+                            + "}";
+
+                    sendResponse(exchange, 200, response);
+
+                } catch (InvalidFoodException e) {
+                    sendResponse(exchange, 409,
+                            "{\"error\":\"" + e.getMessage() + "\"}");
+                }
+            }
+        });
+        
+        
+        server.createContext("/api/orders", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "POST, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!exchange.getRequestMethod().equals("POST")) {
+                sendResponse(exchange, 405,
+                        "{\"success\":false,\"message\":\"Method not allowed\"}");
+                return;
+            }
+
+            double[] originalStock = null;
+            String orderId = null;
+            boolean orderCreated = false;
+
+            try {
+
+                StringBuilder requestBody = new StringBuilder();
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(
+                                exchange.getRequestBody(),
+                                StandardCharsets.UTF_8))) {
+
+                    String line;
+
+                    while ((line = reader.readLine()) != null) {
+                        requestBody.append(line);
+                    }
+                }
+
+                String json = requestBody.toString();
+
+                orderId = extractJsonValue(json, "orderId");
+                String userId = extractJsonValue(json, "userId");
+                String pickupSlotId =
+                        extractJsonValue(json, "pickupSlotId");
+
+                // Prevent duplicate orders and duplicate stock deductions.
+                Order existingOrder = orderManager.getOrder(orderId);
+
+                if (existingOrder != null) {
+                    sendResponse(exchange, 200,
+                            "{\"success\":true,\"orderId\":\""
+                            + orderId + "\",\"message\":\"Order already exists\"}");
+                    return;
+                }
+
+                // Check that the previously reserved pickup slot exists.
+                if (pickupManager.getSlot(pickupSlotId) == null) {
+                    throw new IllegalArgumentException(
+                            "Pickup slot not found!");
+                }
+
+                // Extract items and build the Java cart.
+                String[] itemObjects =
+                        extractJsonObjects(json, "items");
+
+                Cart cart = buildOrderCart(itemObjects);
+
+                // Save original stock before making any changes.
+                originalStock = snapshotIngredientStock();
+
+                // Create the order in memory.
+                Order order = orderManager.createOrder(
+                        orderId, userId, cart, pickupSlotId);
+
+                orderCreated = true;
+
+                // Deduct ingredients for every ordered item.
+                for (int i = 0; i < cart.getCount(); i++) {
+
+                    OrderItem item = cart.getItem(i);
+
+                    foodIngredientManager.useIngredients(
+                            item.getFood().getFoodId(),
+                            item.getQuantity());
+                }
+
+                // Persist the order and updated inventory.
+                orderFileManager.saveOrders(orderManager);
+                ingredientFileManager.saveIngredients(ingredientManager);
+
+                sendResponse(exchange, 201,
+                        "{\"success\":true,\"orderId\":\""
+                        + orderId + "\",\"message\":\"Order saved successfully\"}");
+
+            } catch (Exception e) {
+
+                // Roll back inventory and order if processing failed.
+                if (originalStock != null) {
+                    restoreIngredientStock(originalStock);
+                }
+
+                if (orderCreated) {
+                    orderManager.removeOrder(orderId);
+                }
+
+                // Best-effort persistence of the restored state.
+                try {
+                    if (originalStock != null) {
+                        ingredientFileManager.saveIngredients(
+                                ingredientManager);
+                    }
+
+                    if (orderCreated) {
+                        orderFileManager.saveOrders(orderManager);
+                    }
+                } catch (IOException rollbackError) {
+                    System.err.println(
+                            "Order rollback save failed: "
+                            + rollbackError.getMessage());
+                }
+
+                System.err.println(
+                        "Order creation failed: " + e.getMessage());
+
+                int statusCode = (e instanceof IOException) ? 500 : 400;
+
+                sendResponse(exchange, statusCode,
+                        "{\"success\":false,\"message\":\"Order could not be processed\"}");
+            }
+        });
+
 
     }
 
@@ -715,6 +943,461 @@ public class ApiServer {
 
         return json.substring(start, end).trim();
     }
+    
+    
+    private String[] extractJsonObjects(String json, String key)
+            throws IllegalArgumentException {
+
+        String searchKey = "\"" + key + "\"";
+        int keyIndex = json.indexOf(searchKey);
+
+        if (keyIndex == -1) {
+            throw new IllegalArgumentException(
+                    "Missing field: " + key);
+        }
+
+        int arrayStart = json.indexOf("[", keyIndex);
+
+        if (arrayStart == -1) {
+            throw new IllegalArgumentException(
+                    "Invalid array: " + key);
+        }
+
+        String[] objects = new String[50];
+        int count = 0;
+        int i = arrayStart + 1;
+
+        while (i < json.length()) {
+
+            while (i < json.length() &&
+                    (Character.isWhitespace(json.charAt(i)) ||
+                     json.charAt(i) == ',')) {
+                i++;
+            }
+
+            if (i >= json.length() || json.charAt(i) == ']') {
+                break;
+            }
+
+            if (json.charAt(i) != '{') {
+                throw new IllegalArgumentException(
+                        "Invalid item in array: " + key);
+            }
+
+            int objectStart = i;
+            int depth = 0;
+            boolean inString = false;
+            boolean escaped = false;
+
+            while (i < json.length()) {
+
+                char c = json.charAt(i);
+
+                if (inString) {
+                    if (escaped) {
+                        escaped = false;
+                    } else if (c == '\\') {
+                        escaped = true;
+                    } else if (c == '"') {
+                        inString = false;
+                    }
+                } else {
+                    if (c == '"') {
+                        inString = true;
+                    } else if (c == '{') {
+                        depth++;
+                    } else if (c == '}') {
+                        depth--;
+
+                        if (depth == 0) {
+                            i++;
+                            break;
+                        }
+                    }
+                }
+
+                i++;
+            }
+
+            if (depth != 0 || inString) {
+                throw new IllegalArgumentException(
+                        "Invalid JSON object in: " + key);
+            }
+
+            if (count >= objects.length) {
+                throw new IllegalArgumentException(
+                        "Too many order items!");
+            }
+
+            objects[count] =
+                    json.substring(objectStart, i);
+
+            count++;
+        }
+
+        String[] result = new String[count];
+
+        for (int j = 0; j < count; j++) {
+            result[j] = objects[j];
+        }
+
+        return result;
+    }
+    
+    
+    private String extractJsonValue(String json, String key) {
+
+        String searchKey = "\"" + key + "\"";
+        int keyIndex = json.indexOf(searchKey);
+
+        if (keyIndex == -1) {
+            throw new IllegalArgumentException(
+                    "Missing field: " + key);
+        }
+
+        int colonIndex = json.indexOf(":", keyIndex);
+        int start = colonIndex + 1;
+
+        while (start < json.length() &&
+                Character.isWhitespace(json.charAt(start))) {
+            start++;
+        }
+
+        if (start >= json.length()) {
+            throw new IllegalArgumentException(
+                    "Invalid field: " + key);
+        }
+
+        if (json.charAt(start) == '"') {
+
+            StringBuilder value = new StringBuilder();
+            boolean escaped = false;
+
+            for (int i = start + 1; i < json.length(); i++) {
+
+                char c = json.charAt(i);
+
+                if (escaped) {
+                    switch (c) {
+                        case '"':
+                        case '\\':
+                        case '/':
+                            value.append(c);
+                            break;
+                        case 'n':
+                            value.append('\n');
+                            break;
+                        case 'r':
+                            value.append('\r');
+                            break;
+                        case 't':
+                            value.append('\t');
+                            break;
+                        default:
+                            value.append(c);
+                    }
+
+                    escaped = false;
+
+                } else if (c == '\\') {
+                    escaped = true;
+
+                } else if (c == '"') {
+                    return value.toString();
+
+                } else {
+                    value.append(c);
+                }
+            }
+
+            throw new IllegalArgumentException(
+                    "Invalid string field: " + key);
+        }
+
+        int end = start;
+
+        while (end < json.length() &&
+                json.charAt(end) != ',' &&
+                json.charAt(end) != '}' &&
+                json.charAt(end) != ']') {
+            end++;
+        }
+
+        return json.substring(start, end).trim();
+    }
+
+    
+    private String extractCustomizations(String itemJson) {
+
+        String searchKey = "\"customizations\"";
+        int keyIndex = itemJson.indexOf(searchKey);
+
+        if (keyIndex == -1) {
+            return "";
+        }
+
+        int objectStart = itemJson.indexOf("{", keyIndex);
+
+        if (objectStart == -1) {
+            return "";
+        }
+
+        int depth = 0;
+        int objectEnd = -1;
+        boolean inString = false;
+        boolean escaped = false;
+
+        for (int i = objectStart; i < itemJson.length(); i++) {
+
+            char c = itemJson.charAt(i);
+
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+            } else {
+                if (c == '"') {
+                    inString = true;
+                } else if (c == '{') {
+                    depth++;
+                } else if (c == '}') {
+                    depth--;
+
+                    if (depth == 0) {
+                        objectEnd = i;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (objectEnd == -1) {
+            throw new IllegalArgumentException(
+                    "Invalid customizations object!");
+        }
+
+        String customizationJson =
+                itemJson.substring(objectStart, objectEnd + 1);
+
+        StringBuilder result = new StringBuilder();
+        int position = 1;
+
+        while (position < customizationJson.length() - 1) {
+
+            while (position < customizationJson.length() &&
+                    (Character.isWhitespace(
+                            customizationJson.charAt(position)) ||
+                     customizationJson.charAt(position) == ',')) {
+                position++;
+            }
+
+            if (position >= customizationJson.length() - 1) {
+                break;
+            }
+
+            if (customizationJson.charAt(position) != '"') {
+                throw new IllegalArgumentException(
+                        "Invalid customization key!");
+            }
+
+            int keyEnd = customizationJson.indexOf('"', position + 1);
+
+            if (keyEnd == -1) {
+                throw new IllegalArgumentException(
+                        "Invalid customization key!");
+            }
+
+            String key = customizationJson.substring(
+                    position + 1, keyEnd);
+
+            int colon = customizationJson.indexOf(":", keyEnd);
+
+            if (colon == -1) {
+                throw new IllegalArgumentException(
+                        "Invalid customization value!");
+            }
+
+            String value = extractJsonValue(
+                customizationJson.substring(position),
+                key);
+
+            if (result.length() > 0) {
+                result.append(";");
+            }
+
+            result.append(key).append("=").append(value);
+
+            int comma = customizationJson.indexOf(",", colon);
+
+            if (comma == -1) {
+                break;
+            }
+
+            position = comma + 1;
+        }
+
+        return result.toString();
+    }
+    
+    
+    private double calculateAddOnPrice(
+            String category, String customization) {
+
+        double addOnPrice = 0;
+
+        if (customization == null || customization.isEmpty()) {
+            return 0;
+        }
+
+        String[] options = customization.split(";");
+
+        for (int i = 0; i < options.length; i++) {
+
+            String[] parts = options[i].split("=", 2);
+
+            if (parts.length != 2) {
+                continue;
+            }
+
+            String key = parts[0].trim();
+            String value = parts[1].trim();
+
+            if ("Rice".equalsIgnoreCase(category)) {
+
+                if ("ricePortion".equals(key) &&
+                        "extra".equalsIgnoreCase(value)) {
+                    addOnPrice += 1.50;
+                }
+
+                if ("addEgg".equals(key) &&
+                        "yes".equalsIgnoreCase(value)) {
+                    addOnPrice += 1.00;
+                }
+
+            } else if ("Noodles".equalsIgnoreCase(category)) {
+
+                if ("noodlePortion".equals(key) &&
+                        "extra".equalsIgnoreCase(value)) {
+                    addOnPrice += 1.50;
+                }
+
+                if ("addEgg".equals(key) &&
+                        "yes".equalsIgnoreCase(value)) {
+                    addOnPrice += 1.00;
+                }
+
+            } else if ("Snacks".equalsIgnoreCase(category)) {
+
+                if ("sauce".equals(key) &&
+                        "extra".equalsIgnoreCase(value)) {
+                    addOnPrice += 0.50;
+                }
+
+                if ("portion".equals(key) &&
+                        "extra".equalsIgnoreCase(value)) {
+                    addOnPrice += 2.00;
+                }
+            }
+        }
+
+        return Math.round(addOnPrice * 100.0) / 100.0;
+    }
+    
+    
+    private Cart buildOrderCart(String[] itemObjects)
+            throws InvalidFoodException {
+
+        if (itemObjects == null || itemObjects.length == 0) {
+            throw new InvalidFoodException("Order has no items!");
+        }
+
+        Cart cart = new Cart(10);
+
+        for (int i = 0; i < itemObjects.length; i++) {
+
+            String itemJson = itemObjects[i];
+
+            String foodId = extractJsonValue(itemJson, "foodId");
+            String quantityText =
+                    extractJsonValue(itemJson, "quantity");
+
+            int quantity;
+
+            try {
+                quantity = Integer.parseInt(quantityText);
+            } catch (NumberFormatException e) {
+                throw new InvalidFoodException(
+                        "Invalid item quantity!");
+            }
+
+            Food food = foodManager.searchFoodById(foodId);
+
+            if (food == null) {
+                throw new InvalidFoodException(
+                        "Food not found: " + foodId);
+            }
+
+            if (!food.isAvailable() ||
+                    !food.isManualAvailable() ||
+                    !food.isStockAvailable()) {
+                throw new InvalidFoodException(
+                        food.getName() + " is unavailable!");
+            }
+
+            if (!foodIngredientManager.hasEnoughIngredients(
+                    foodId, quantity)) {
+                throw new InvalidFoodException(
+                        "Insufficient ingredients for "
+                        + food.getName());
+            }
+
+            String customization =
+                    extractCustomizations(itemJson);
+
+            double addOnPrice = calculateAddOnPrice(
+                    food.getCategory(), customization);
+
+            cart.addItem(
+                    food,
+                    quantity,
+                    customization,
+                    addOnPrice
+            );
+        }
+
+        return cart;
+    }
+    
+    private double[] snapshotIngredientStock() {
+
+        double[] quantities =
+                new double[ingredientManager.getCount()];
+
+        for (int i = 0; i < ingredientManager.getCount(); i++) {
+            quantities[i] =
+                    ingredientManager.getIngredient(i).getQuantity();
+        }
+
+        return quantities;
+    }
+
+    private void restoreIngredientStock(double[] quantities) {
+
+        for (int i = 0; i < quantities.length; i++) {
+
+            Ingredient ingredient =
+                    ingredientManager.getIngredient(i);
+
+            if (ingredient != null) {
+                ingredient.setQuantity(quantities[i]);
+            }
+        }
+    }
+
 
     private void sendResponse(
             HttpExchange exchange,

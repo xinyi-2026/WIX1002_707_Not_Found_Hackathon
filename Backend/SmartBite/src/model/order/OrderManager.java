@@ -20,9 +20,29 @@ public class OrderManager {
         nextOrderNumber = 1;
     }
 
+    
     public Order createOrder(String userId, Cart cart,
                              String pickupSlotId)
             throws InvalidFoodException {
+
+        String orderId = String.format("ORD%03d", nextOrderNumber);
+
+        return createOrder(
+                orderId, userId, cart, pickupSlotId
+        );
+    }
+
+    public Order createOrder(String orderId, String userId,
+                             Cart cart, String pickupSlotId)
+            throws InvalidFoodException {
+
+        if (orderId == null || orderId.trim().isEmpty()) {
+            throw new InvalidFoodException("Invalid order ID!");
+        }
+
+        if (getOrder(orderId) != null) {
+            throw new InvalidFoodException("Order already exists!");
+        }
 
         if (userId == null || userId.trim().isEmpty()) {
             throw new InvalidFoodException("Invalid user ID!");
@@ -54,8 +74,6 @@ public class OrderManager {
             );
         }
 
-        String orderId = String.format("ORD%03d", nextOrderNumber);
-
         Order order = new Order(
                 orderId,
                 userId,
@@ -71,6 +89,7 @@ public class OrderManager {
 
         return order;
     }
+
 
     public Order getOrder(String orderId) {
 
@@ -137,6 +156,29 @@ public class OrderManager {
         return count;
     }
     
+    public void removeOrder(String orderId) {
+
+        if (orderId == null || orderId.trim().isEmpty()) {
+            return;
+        }
+
+        for (int i = 0; i < count; i++) {
+
+            if (orders[i].getOrderId().equals(orderId)) {
+
+                for (int j = i; j < count - 1; j++) {
+                    orders[j] = orders[j + 1];
+                }
+
+                orders[count - 1] = null;
+                count--;
+
+
+                 return;
+            }
+        }
+    }
+
     // Add an order loaded from a file
     public boolean addLoadedOrder(Order order)
             throws InvalidFoodException {

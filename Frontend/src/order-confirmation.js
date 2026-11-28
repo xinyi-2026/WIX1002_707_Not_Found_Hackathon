@@ -17,6 +17,7 @@ const isLoggedIn =
 
 const user = readJSON('smartbiteStudentUser', null);
 const draft = readJSON('smartbiteOrderDraft', null);
+const API_BASE_URL = 'http://localhost:8080/api';
 
 if (!isLoggedIn || !user || user.role !== 'student') {
   alert('Please log in with your student account first.');
@@ -28,7 +29,7 @@ if (!isLoggedIn || !user || user.role !== 'student') {
   initializeConfirmation();
 }
 
-function initializeConfirmation() {
+ async function initializeConfirmation() {
 
   function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -165,9 +166,47 @@ const total = draft.total !== undefined
     draft.total = total;
   draft.status = draft.status || 'Pending';
 
+
+  const orderPayload = {
+  orderId: draft.orderId,
+  userId: user.campusId,
+  pickupSlotId: draft.pickup.slotId,
+  items: draft.items.map(item => ({
+    foodId: item.foodId,
+    quantity: item.quantity,
+    customizations: item.customizations || {}
+  }))
+};
+
+
+  // Save the order in the Java backend first
+  try {
+    const response = await fetch(`${API_BASE_URL}/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(orderPayload)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      alert(result.message || 'Unable to confirm your order.');
+      return;
+    }
+
+    console.log('Order saved in Java backend:', result);
+
+  } catch (error) {
+    console.error('Order API error:', error);
+    alert('Cannot connect to the SmartBite server. Please try again.');
+    return;
+  }
+
   // Store the confirmed order only once
 // Store the confirmed order only once
-const savedOrders = readJSON('smartbiteOrders', []);
+const savedOrders = readJSON('smartbiteOrders', []);32
 
 const existingOrder = savedOrders.find(
   (order) => order.orderId === draft.orderId

@@ -2877,6 +2877,7 @@ renderDailyFoodSalesTable();
 
 (() => {
   const STORAGE_KEY = 'smartbitePickupCapacity';
+  const API_BASE_URL = 'http://localhost:8080/api';
 
   const table = document.querySelector('.pickup-capacity-table');
   const dateInput = document.getElementById('staff-capacity-date');
@@ -2910,6 +2911,28 @@ renderDailyFoodSalesTable();
   function getWindowLabel(start) {
     return `${formatTime(start)} – ${formatTime(start + SLOT_DURATION)}`;
   }
+
+  function convertToBackendTime(start) {
+      const startTime = formatTime(start);
+      const endTime = formatTime(start + SLOT_DURATION);
+
+      function to24Hour(time) {
+        const [clock, period] = time.split(' ');
+        let [hours, minutes] = clock.split(':').map(Number);
+
+        if (period === 'PM' && hours !== 12) {
+          hours += 12;
+        }
+
+        if (period === 'AM' && hours === 12) {
+          hours = 0;
+        }
+
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+      }
+
+      return `${to24Hour(startTime)}-${to24Hour(endTime)}`;
+    }
 
   function loadCapacityData() {
     let saved = null;
@@ -2971,19 +2994,37 @@ renderDailyFoodSalesTable();
   }
 
   function getStatus(maxOrders, bookedOrders) {
-    const remaining = Math.max(0, maxOrders - bookedOrders);
+      const remaining = Math.max(0, maxOrders - bookedOrders);
 
-    if (remaining === 0) {
-      return { label: 'Full', className: 'full' };
+      if (remaining === 0) {
+        return { label: 'Full', className: 'full' };
+      }
+
+      if (remaining <= maxOrders * 0.3) {
+        return { label: 'Almost Full', className: 'almost-full' };
+      }
+
+      return { label: 'Available', className: 'available' };
     }
+    let editingCapacityLabel = null;
+    let backendPickupSlots = [];
 
-    if (remaining <= maxOrders * 0.3) {
-      return { label: 'Almost Full', className: 'almost-full' };
+    async function fetchBackendPickupSlots() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/pickup-slots`);
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch pickup slots');
+      }
+
+      backendPickupSlots = await response.json();
+
+      renderCapacityTable();
+
+    } catch (error) {
+      console.error('Error fetching pickup slots:', error);
     }
-
-    return { label: 'Available', className: 'available' };
   }
-  let editingCapacityLabel = null;
 
   function renderCapacityTable() {
     const selectedDate = dateInput.value || getTodayDate();
@@ -2997,7 +3038,17 @@ renderDailyFoodSalesTable();
       start += SLOT_DURATION
     ) {
       const label = getWindowLabel(start);
-      const slot = getSlotValues(daySlots, label);
+      const backendSlot = backendPickupSlots.find(slot =>
+        slot.date === selectedDate &&
+        slot.time === convertToBackendTime(start)
+      );
+
+      const slot = backendSlot
+        ? {
+            maxOrders: backendSlot.capacity,
+            bookedOrders: backendSlot.bookedOrders
+          }
+        : getSlotValues(daySlots, label);
       const remaining = Math.max(
         0,
         slot.maxOrders - slot.bookedOrders
@@ -3140,7 +3191,8 @@ renderDailyFoodSalesTable();
   renderCapacityTable();
 });
 
-  renderCapacityTable();
+  fetchBackendPickupSlots();
+  setInterval(fetchBackendPickupSlots, 5000);
 })();
 
  

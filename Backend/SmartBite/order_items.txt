@@ -1,2 +1,5 @@
-ORD001|F001|2|Extra rice, Add egg|2.5
-ORD001|F002|1|Regular|0.0
+ORD001|F001|Chicken Rice|8.9|2|Extra rice, Add egg|2.5
+ORD001|F002|Nasi Lemak|7.5|1|Regular|0.0
+SB63121154|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB68632787|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB72526850|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0

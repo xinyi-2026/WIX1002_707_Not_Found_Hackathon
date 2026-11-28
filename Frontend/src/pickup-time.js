@@ -365,57 +365,74 @@ const showMoreButton = document.getElementById('show-more-slots');
   });
 
   // Confirm pickup time
-  confirmButton.addEventListener('click', () => {
+  
+  // Confirm pickup time
+  confirmButton.addEventListener('click', async () => {
 
     if (!selectedWindow || alreadyConfirmed) return;
 
-    // Always read the latest capacity before reserving
-    const data = loadCapacityData();
+    const selectedSlot = backendPickupSlots.find(slot =>
+      slot.date === selectedDate &&
+      slot.time === selectedWindow
+    );
 
-    const currentSlot = data[selectedDate]?.[selectedWindow] || {
-      maxOrders: DEFAULT_CAPACITY,
-      bookedOrders: 0
-    };
-
-    if (currentSlot.bookedOrders >= currentSlot.maxOrders) {
-      alert('Sorry! This pickup window is now full.');
-
-      selectedWindow = null;
-      renderPickupSlots();
+    if (!selectedSlot) {
+      statusMessage.textContent =
+        'Selected pickup slot is no longer available.';
       return;
     }
 
-    // Reserve one demo slot
-    if (!data[selectedDate]) {
-      data[selectedDate] = {};
+    confirmButton.disabled = true;
+    statusMessage.textContent = 'Confirming your pickup reservation...';
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/pickup-reservations`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            slotId: selectedSlot.slotId
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || 'Unable to reserve pickup slot.'
+        );
+      }
+
+      orderDraft.pickup = {
+        date: selectedDate,
+        window: selectedWindow,
+        slotId: selectedSlot.slotId
+      };
+
+      orderDraft.pickupConfirmed = true;
+
+      localStorage.setItem(
+        ORDER_KEY,
+        JSON.stringify(orderDraft)
+      );
+
+      window.location.href = 'order-confirmation.html';
+
+    } catch (error) {
+      console.error('Pickup reservation failed:', error);
+
+      statusMessage.textContent = error.message;
+
+      await loadBackendPickupSlots();
+
+      confirmButton.disabled = !selectedWindow;
     }
-
-    data[selectedDate][selectedWindow] = {
-      maxOrders: currentSlot.maxOrders,
-      bookedOrders: currentSlot.bookedOrders + 1
-    };
-
-    localStorage.setItem(
-      CAPACITY_KEY,
-      JSON.stringify(data)
-    );
-
-    // Save pickup selection
-    orderDraft.pickup = {
-      date: selectedDate,
-      window: selectedWindow
-    };
-
-    orderDraft.pickupConfirmed = true;
-
-    localStorage.setItem(
-      ORDER_KEY,
-      JSON.stringify(orderDraft)
-    );
-
-    // Go to Order Confirmation
-    window.location.href = 'order-confirmation.html';
   });
+
 
   loadBackendPickupSlots();
 }
