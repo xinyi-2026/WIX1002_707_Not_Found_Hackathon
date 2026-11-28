@@ -52,9 +52,12 @@ public class Main {
                 new OrderFileManager(
                         "orders.txt", "order_items.txt"
                 );
-
+        
         PickupFileManager pickupFileManager =
                 new PickupFileManager("pickup_slots.txt");
+
+        System.out.println("Pickup file location: " +
+            new java.io.File("pickup_slots.txt").getAbsolutePath());
 
         RewardFileManager rewardFileManager =
                 new RewardFileManager("rewards.txt");
@@ -98,11 +101,15 @@ public class Main {
                 : Integer.parseInt(portEnv);
 
         ApiServer apiServer = new ApiServer(
-                port,
-                foodManager,
-                ingredientManager,
-                foodIngredientManager
-        );
+            port,
+            foodManager,
+            ingredientManager,
+            foodIngredientManager,
+            orderManager,
+            orderFileManager,
+            pickupManager,
+            pickupFileManager
+    );
         apiServer.start();
     }
 }

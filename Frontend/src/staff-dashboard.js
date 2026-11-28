@@ -729,8 +729,7 @@ const defaultVendorMenuItems = [
   position: '0% 0%',
   available: true
 },
-  { id: 2, name: 'Chicken Rice', description: 'Tender roasted chicken, fragrant rice and crisp cucumber.', price: 8.9, category: 'Rice', sheet: 'classic', position: '0% 0%', available: true },
-  {
+{
   id: 2,
   foodId: 'F001',
   name: 'Chicken Rice',
@@ -741,19 +740,19 @@ const defaultVendorMenuItems = [
   position: '0% 0%',
   available: true
 },
-  { id: 4, name: 'Nasi Ayam Penyet', description: 'Crispy smashed chicken with steamed rice and fiery sambal.', price: 10.9, category: 'Rice', sheet: 'expanded', position: '33.333% 0%', available: true },
-  { id: 5, name: 'Mee Goreng', description: 'Wok-fried yellow noodles with tofu, egg and vegetables.', price: 8.0, category: 'Noodles', sheet: 'expanded', position: '66.666% 0%', available: true },
-  { id: 6, name: 'Char Kuey Teow', description: 'Smoky flat rice noodles with prawns, egg and bean sprouts.', price: 9.5, category: 'Noodles', sheet: 'expanded', position: '100% 0%', available: true },
-  { id: 7, name: 'Curry Mee', description: 'Rich coconut curry broth with noodles, tofu and fresh herbs.', price: 9.9, category: 'Noodles', sheet: 'classic', position: '100% 0%', available: true },
-  { id: 8, name: 'Chicken Noodle Soup', description: 'Clear comforting broth with chicken, noodles and spring onion.', price: 8.9, category: 'Noodles', sheet: 'expanded', position: '0% 50%', available: true },
-  { id: 9, name: 'Curry Puff', description: 'Flaky golden pastry filled with fragrant potato curry.', price: 2.5, category: 'Snacks', sheet: 'expanded', position: '33.333% 50%', available: true },
-  { id: 10, name: 'French Fries', description: 'Crispy golden fries seasoned lightly and served hot.', price: 4.5, category: 'Snacks', sheet: 'expanded', position: '66.666% 50%', available: true },
-  { id: 11, name: 'Chicken Nuggets', description: 'Crunchy bite-sized chicken pieces with chilli dipping sauce.', price: 6.5, category: 'Snacks', sheet: 'expanded', position: '100% 50%', available: true },
-  { id: 12, name: 'Spring Rolls', description: 'Golden vegetable rolls served with sweet chilli dip.', price: 5.5, category: 'Snacks', sheet: 'classic', position: '0% 100%', available: true },
-  { id: 13, name: 'Iced Milo', description: 'Chilled chocolate malt drink poured over plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'expanded', position: '0% 100%', available: true },
-  { id: 14, name: 'Teh Tarik', description: 'Creamy pulled milk tea with a light frothy top.', price: 3.0, category: 'Drinks', sheet: 'classic', position: '50% 100%', available: true },
-  { id: 15, name: 'Lemon Tea', description: 'Refreshing black tea with bright lemon and plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'classic', position: '100% 100%', available: true },
-  { id: 16, name: 'Orange Juice', description: 'Fresh and vibrant orange juice served perfectly chilled.', price: 4.5, category: 'Drinks', sheet: 'expanded', position: '33.333% 100%', available: true }
+  { id: 4, foodId: 'F003',name: 'Nasi Ayam Penyet', description: 'Crispy smashed chicken with steamed rice and fiery sambal.', price: 10.9, category: 'Rice', sheet: 'expanded', position: '33.333% 0%', available: true },
+  { id: 5, foodId:'F004', name: 'Mee Goreng', description: 'Wok-fried yellow noodles with tofu, egg and vegetables.', price: 8.0, category: 'Noodles', sheet: 'expanded', position: '66.666% 0%', available: true },
+  { id: 6, foodId: 'F005', name: 'Char Kuey Teow', description: 'Smoky flat rice noodles with prawns, egg and bean sprouts.', price: 9.5, category: 'Noodles', sheet: 'expanded', position: '100% 0%', available: true },
+  { id: 7, foodId: 'F006', name: 'Curry Mee', description: 'Rich coconut curry broth with noodles, tofu and fresh herbs.', price: 9.9, category: 'Noodles', sheet: 'classic', position: '100% 0%', available: true },
+  { id: 8, foodId: 'F007', name: 'Chicken Noodle Soup', description: 'Clear comforting broth with chicken, noodles and spring onion.', price: 8.9, category: 'Noodles', sheet: 'expanded', position: '0% 50%', available: true },
+  { id: 9, foodId: 'F008', name: 'Curry Puff', description: 'Flaky golden pastry filled with fragrant potato curry.', price: 2.5, category: 'Snacks', sheet: 'expanded', position: '33.333% 50%', available: true },
+  { id: 10, foodId: 'F009', name: 'French Fries', description: 'Crispy golden fries seasoned lightly and served hot.', price: 4.5, category: 'Snacks', sheet: 'expanded', position: '66.666% 50%', available: true },
+  { id: 11, foodId: 'F010', name: 'Chicken Nuggets', description: 'Crunchy bite-sized chicken pieces with chilli dipping sauce.', price: 6.5, category: 'Snacks', sheet: 'expanded', position: '100% 50%', available: true },
+  { id: 12, foodId: 'F011', name: 'Spring Rolls', description: 'Golden vegetable rolls served with sweet chilli dip.', price: 5.5, category: 'Snacks', sheet: 'classic', position: '0% 100%', available: true },
+  { id: 13, foodId: 'F012', name: 'Iced Milo', description: 'Chilled chocolate malt drink poured over plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'expanded', position: '0% 100%', available: true },
+  { id: 14, foodId: 'F013', name: 'Teh Tarik', description: 'Creamy pulled milk tea with a light frothy top.', price: 3.0, category: 'Drinks', sheet: 'classic', position: '50% 100%', available: true },
+  { id: 15, foodId: 'F014', name: 'Lemon Tea', description: 'Refreshing black tea with bright lemon and plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'classic', position: '100% 100%', available: true },
+  { id: 16, foodId: 'F015', name: 'Orange Juice', description: 'Fresh and vibrant orange juice served perfectly chilled.', price: 4.5, category: 'Drinks', sheet: 'expanded', position: '33.333% 100%', available: true }
 ];
 /* =========================
    Add New Food Item
@@ -790,9 +789,10 @@ function loadVendorMenuItems() {
     const originalFoods = defaultVendorMenuItems
       .filter(item => !deletedSet.has(Number(item.id)))
       .map(item => ({
-        ...item,
-        ...(savedMap.get(Number(item.id)) || {})
-      }));
+      ...item,
+      ...(savedMap.get(Number(item.id)) || {}),
+      foodId: item.foodId
+    }));
 
     // Keep newly added items, except deleted ones.
     const newFoods = savedItems.filter(item =>
@@ -937,6 +937,7 @@ const FOOD_INGREDIENT_USAGE = {
 };
 
 let selectedFoodRelationships = [];
+let foodIngredientRelationships = [];
 
 function renderNewFoodIngredientFields() {
   if (!newFoodIngredientsContainer) return;
@@ -1676,8 +1677,8 @@ alert(`${name} has been added successfully.`);
 /* Food Ingredient Requirements */
 
 const foodIngredientRequirements = {
-  1: [1, 3],       // Nasi Lemak: Rice, Eggs
-  2: [1, 2],       // Chicken Rice: Rice, Chicken
+  1: ['I010', 'I012'], // Nasi Lemak: Rice, Eggs
+  2: ['I010', 'I011'], // Chicken Rice: Rice, Chicken
   3: [1, 3],       // Nasi Goreng: Rice, Eggs
   4: [1, 2],       // Nasi Ayam Penyet: Rice, Chicken
   5: [3, 4],       // Mee Goreng: Eggs, Yellow Noodles
@@ -1729,20 +1730,23 @@ function getFoodIngredientIds(foodId) {
 function updateFoodAvailability() {
   vendorMenuItems.forEach((item) => {
 
-    const requiredIngredients =
-      getFoodIngredientIds(item.id);
+    const requiredIngredients = foodIngredientRelationships.filter(
+      relationship => relationship.foodId === item.foodId
+    );
 
-    const isAvailable = requiredIngredients.every(ingredientId => {
+    const isAvailable = requiredIngredients.every(relationship => {
       const ingredient = vendorIngredients.find(
-        item => item.id === ingredientId
+        item => item.id === relationship.ingredientId
       );
 
-      return ingredient && ingredient.quantity > 0;
+      return ingredient &&
+        ingredient.quantity >= relationship.quantityRequired;
     });
 
     item.stockAvailable = isAvailable;
 
-    item.available = (item.manualAvailable ?? true) && item.stockAvailable;
+    item.available =
+      (item.manualAvailable ?? true) && item.stockAvailable;
 
     const foodCard = document.querySelector(
       `.vendor-food-card[data-food-id="${item.id}"]`
@@ -1913,6 +1917,56 @@ if (vendorIngredients.length !== originalIngredientCount) {
 }
 
 
+async function loadFoodsFromBackend() {
+  try {
+    const response = await fetch(
+      'http://localhost:8080/api/foods'
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to load foods');
+    }
+
+    const foods = await response.json();
+
+    const updatedFoods = foods.map(food => {
+      const existing = vendorMenuItems.find(
+        item => item.foodId === food.foodId
+      );
+
+      return {
+        ...(existing || {}),
+        id: existing?.id ?? Number(food.foodId.replace('F', '')),
+        foodId: food.foodId,
+        name: food.name,
+        description: food.description,
+        category: food.category,
+        price: food.price,
+        available: food.available,
+        manualAvailable: food.manualAvailable,
+        stockAvailable: food.stockAvailable
+      };
+    });
+
+    vendorMenuItems.splice(
+      0,
+      vendorMenuItems.length,
+      ...updatedFoods
+    );
+
+    renderVendorMenuItems();
+
+    console.log('Foods loaded from Java backend');
+
+  } catch (error) {
+    console.error('Unable to load foods:', error);
+
+    alert('Unable to load food items from the Java backend.');
+  }
+}
+
+loadIngredientsFromBackend();
+loadFoodsFromBackend();
 
 async function loadIngredientsFromBackend() {
   try {
@@ -1956,6 +2010,19 @@ async function loadIngredientsFromBackend() {
 
     renderIngredientInventory();
     renderNewFoodIngredientFields();
+
+    // Load food-ingredient relationships
+    const relationshipResponse = await fetch(
+      'http://localhost:8080/api/food-ingredients'
+    );
+
+    if (!relationshipResponse.ok) {
+      throw new Error('Failed to load food-ingredient relationships');
+    }
+
+    foodIngredientRelationships = await relationshipResponse.json();
+
+    // Recalculate food availability
     updateFoodAvailability();
 
     console.log('Ingredients loaded from Java backend');
@@ -2015,7 +2082,7 @@ function renderIngredientInventory() {
                             class="stock-edit-input"
                             type="number"
                             min="0"
-                            step="1"
+                            step="0.1"
                             value="${ingredient.quantity}"
                             data-stock-input="${ingredient.id}"
                           >
@@ -2138,10 +2205,10 @@ inventoryList.addEventListener('click', async event => {
 
     if (
       value === '' ||
-      !Number.isInteger(newQuantity) ||
+      !Number.isFinite(newQuantity) ||
       newQuantity < 0
     ) {
-      input.setCustomValidity('Enter a valid whole number.');
+      input.setCustomValidity('Enter a valid quantity.');
       input.reportValidity();
       return;
     }

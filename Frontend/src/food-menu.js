@@ -319,10 +319,20 @@ function getCurrentIngredientStock() {
 }
 
 
+
 function isFoodAvailable(item) {
+
+  // Use Java backend availability when available
+  if (
+    typeof item.manualAvailable === 'boolean' &&
+    typeof item.stockAvailable === 'boolean'
+  ) {
+    return item.manualAvailable && item.stockAvailable;
+  }
+
+  // Fallback for sample or locally stored food items
   const stock = getCurrentIngredientStock();
 
-  // Staff-added food items
   if (Array.isArray(item.ingredients)) {
     const requiredIngredients = item.ingredients.map(
       ingredient => Number(ingredient.id)
@@ -333,7 +343,6 @@ function isFoodAvailable(item) {
     );
   }
 
-  // Original sample food items
   const requiredIngredients =
     foodIngredientRequirements[item.id] || [];
 
@@ -341,6 +350,7 @@ function isFoodAvailable(item) {
     ingredientId => (stock[ingredientId] ?? 0) > 0
   );
 }
+
 /* =========================
    Item Promotion Pricing
 ========================= */

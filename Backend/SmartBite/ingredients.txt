@@ -5,5 +5,5 @@ I007|Tea Leaves|4.0|kg|1.0
 I008|Oranges|2.0|kg|2.0
 I009|Milk|5.0|bottle|5.0
 I010|Rice|10.0|kg|5.0
-I011|Chicken|2.0|kg|5.0
+I011|Chicken|0.1|kg|5.0
 I012|Eggs|5.0|trays|2.0

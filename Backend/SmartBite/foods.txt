@@ -1,2 +1,15 @@
-F001|Chicken Rice|Steamed chicken with rice|Rice|8.9|true|true|true
-F002|Nasi Lemak|Coconut rice with sambal, egg, anchovies and crunchy peanuts.|Rice|7.5|false|false|false
+F001|Chicken Rice|Tender roasted chicken, fragrant rice and crisp cucumber.|Rice|8.9|false|true|false
+F002|Nasi Lemak|Coconut rice with sambal, egg, anchovies and crunchy peanuts.|Rice|7.5|true|true|true
+F003|Nasi Ayam Penyet|Crispy smashed chicken with steamed rice and fiery sambal.|Rice|10.9|true|true|true
+F004|Mee Goreng|Wok-fried yellow noodles with tofu, egg and vegetables.|Noodles|8.0|true|true|true
+F005|Char Kuey Teow|Smoky flat rice noodles with prawns, egg and bean sprouts.|Noodles|9.5|true|true|true
+F006|Curry Mee|Rich coconut curry broth with noodles, tofu and fresh herbs.|Noodles|9.9|true|true|true
+F007|Chicken Noodle Soup|Clear comforting broth with chicken, noodles and spring onion.|Noodles|8.9|true|true|true
+F008|Curry Puff|Flaky golden pastry filled with fragrant potato curry.|Snacks|2.5|true|true|true
+F009|French Fries|Crispy golden fries seasoned lightly and served hot.|Snacks|4.5|true|true|true
+F010|Chicken Nuggets|Crunchy bite-sized chicken pieces with chilli dipping sauce.|Snacks|6.5|true|true|true
+F011|Spring Rolls|Golden vegetable rolls served with sweet chilli dip.|Snacks|5.5|true|true|true
+F012|Iced Milo|Chilled chocolate malt drink poured over plenty of ice.|Drinks|3.5|true|true|true
+F013|Teh Tarik|Creamy pulled milk tea with a light frothy top.|Drinks|3.0|true|true|true
+F014|Lemon Tea|Refreshing black tea with bright lemon and plenty of ice.|Drinks|3.5|true|true|true
+F015|Orange Juice|Fresh and vibrant orange juice served perfectly chilled.|Drinks|4.5|true|true|true

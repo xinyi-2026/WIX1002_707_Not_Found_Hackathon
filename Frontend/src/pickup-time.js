@@ -5,6 +5,7 @@
 ========================= */
 
 const CAPACITY_KEY = 'smartbitePickupCapacity';
+const API_BASE_URL = 'http://localhost:8080/api';
 const ORDER_KEY = 'smartbiteOrderDraft';
 
 const isLoggedIn =
@@ -52,6 +53,7 @@ const showMoreButton = document.getElementById('show-more-slots');
 
   let selectedWindow = null;
   let selectedDate = getTodayDate();
+  let backendPickupSlots = [];
 
   const alreadyConfirmed = orderDraft.pickupConfirmed === true;
 
@@ -82,6 +84,44 @@ const showMoreButton = document.getElementById('show-more-slots');
       }
     );
   }
+
+  async function loadBackendPickupSlots() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/pickup-slots`);
+
+    if (!response.ok) {
+      throw new Error('Unable to load pickup slots.');
+    }
+
+    const slots = await response.json();
+
+    const today = getTodayDate();
+
+    backendPickupSlots = slots.filter(slot =>
+      slot.date >= today &&
+      slot.availableCapacity > 0
+    );
+
+    if (!backendPickupSlots.some(slot => slot.date === selectedDate)) {
+      const availableDates = backendPickupSlots
+        .map(slot => slot.date)
+        .sort();
+
+      if (availableDates.length > 0) {
+        selectedDate = availableDates[0];
+        dateInput.value = selectedDate;
+      }
+    }
+
+    renderPickupSlots();
+
+  } catch (error) {
+    console.error('Error loading pickup slots:', error);
+
+    statusMessage.textContent =
+      'Unable to load pickup availability. Please try again.';
+  }
+}
 
   function formatTime(minutes) {
     const hour = Math.floor(minutes / 60);
@@ -179,46 +219,15 @@ const showMoreButton = document.getElementById('show-more-slots');
 
   // Generate the upcoming pickup windows
   function generateUpcomingSlots() {
-    const today = getTodayDate();
-    let firstStart = OPEN_TIME;
-
-    if (selectedDate === today) {
-      const now = new Date();
-
-      const currentMinutes =
-        now.getHours() * 60 + now.getMinutes();
-
-      const earliestPickup =
-        currentMinutes + PREPARATION_MINUTES;
-
-      firstStart = Math.max(
-        OPEN_TIME,
-        Math.ceil(earliestPickup / SLOT_DURATION) * SLOT_DURATION
-      );
-    }
-
-    const result = [];
-
-    for (
-  let start = firstStart;
-  start + SLOT_DURATION <= CLOSE_TIME;
-  start += SLOT_DURATION
-) {
-      const label = getWindowLabel(start);
-      const capacity = getSlotCapacity(selectedDate, label);
-
-      result.push({
-        window: label,
-        maxOrders: capacity.maxOrders,
-        bookedOrders: capacity.bookedOrders,
-        remaining: Math.max(
-          0,
-          capacity.maxOrders - capacity.bookedOrders
-        )
-      });
-    }
-
-    return result;
+    return backendPickupSlots
+      .filter(slot => slot.date === selectedDate)
+      .map(slot => ({
+        slotId: slot.slotId,
+        window: slot.time,
+        maxOrders: slot.capacity,
+        bookedOrders: slot.bookedOrders,
+        remaining: slot.availableCapacity
+      }));
   }
 
   function updateSelectionDisplay() {
@@ -408,5 +417,5 @@ const showMoreButton = document.getElementById('show-more-slots');
     window.location.href = 'order-confirmation.html';
   });
 
-  renderPickupSlots();
+  loadBackendPickupSlots();
 }

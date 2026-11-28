@@ -15,6 +15,8 @@ import java.io.InputStreamReader;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.DuplicateFoodException;
 import model.inventory.*;
+import model.order.*;
+import model.pickup.*;
 
 public class ApiServer {
 
@@ -26,27 +28,43 @@ public class ApiServer {
     private FoodIngredientManager foodIngredientManager;
     private IngredientFileManager ingredientFileManager;
     private FoodIngredientFileManager relationshipFileManager;
+    
+    private OrderManager orderManager;
+    private OrderFileManager orderFileManager;
+
+    private PickupManager pickupManager;
+    private PickupFileManager pickupFileManager;
 
     public ApiServer(int port,
-                 FoodManager foodManager,
-                 IngredientManager ingredientManager,
-                 FoodIngredientManager foodIngredientManager)
+             FoodManager foodManager,
+             IngredientManager ingredientManager,
+             FoodIngredientManager foodIngredientManager,
+             OrderManager orderManager,
+             OrderFileManager orderFileManager,
+             PickupManager pickupManager,
+             PickupFileManager pickupFileManager)
         throws IOException {
 
-        this.foodManager = foodManager;
-        this.foodFileManager = new FoodFileManager("foods.txt");
+            this.foodManager = foodManager;
+            this.foodFileManager = new FoodFileManager("foods.txt");
 
-        this.ingredientManager = ingredientManager;
-        this.foodIngredientManager = foodIngredientManager;
+            this.ingredientManager = ingredientManager;
+            this.foodIngredientManager = foodIngredientManager;
 
-        this.ingredientFileManager =
-                new IngredientFileManager("ingredients.txt");
+            this.ingredientFileManager =
+                    new IngredientFileManager("ingredients.txt");
 
-        this.relationshipFileManager =
-                new FoodIngredientFileManager("food_ingredients.txt");
+            this.relationshipFileManager =
+                    new FoodIngredientFileManager("food_ingredients.txt");
 
-        server = HttpServer.create(
-            new InetSocketAddress("0.0.0.0", port), 0);
+            this.orderManager = orderManager;
+            this.orderFileManager = orderFileManager;
+
+            this.pickupManager = pickupManager;
+            this.pickupFileManager = pickupFileManager;
+
+            server = HttpServer.create(
+                    new InetSocketAddress("0.0.0.0", port), 0);
 
         server.createContext("/api/foods", exchange -> {
 
@@ -187,6 +205,8 @@ public class ApiServer {
             sendResponse(exchange, 200, json.toString());
         });
             
+            
+            
         server.createContext("/api/food-ingredients", exchange -> {
 
             exchange.getResponseHeaders().add(
@@ -218,6 +238,56 @@ public class ApiServer {
 
             sendResponse(exchange, 405,
                     "{\"error\":\"Method not allowed\"}");
+        });
+        
+        
+        server.createContext("/api/pickup-slots", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "GET, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!exchange.getRequestMethod().equals("GET")) {
+                sendResponse(exchange, 405,
+                        "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            StringBuilder json = new StringBuilder("[");
+
+            for (int i = 0; i < pickupManager.getCount(); i++) {
+
+                PickupSlot slot = pickupManager.getSlot(i);
+
+                if (i > 0) {
+                    json.append(",");
+                }
+
+                json.append("{")
+                    .append("\"slotId\":\"").append(slot.getSlotId()).append("\",")
+                    .append("\"date\":\"").append(slot.getDate()).append("\",")
+                    .append("\"time\":\"").append(slot.getTime()).append("\",")
+                    .append("\"capacity\":").append(slot.getCapacity()).append(",")
+                    .append("\"bookedOrders\":").append(slot.getBookedOrders()).append(",")
+                    .append("\"availableCapacity\":").append(slot.getAvailableCapacity()).append(",")
+                    .append("\"full\":").append(slot.isFull())
+                    .append("}");
+            }
+
+            json.append("]");
+
+            sendResponse(exchange, 200, json.toString());
         });
 
     }
