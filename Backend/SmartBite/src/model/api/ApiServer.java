@@ -288,7 +288,92 @@ public class ApiServer {
             json.append("]");
 
             sendResponse(exchange, 200, json.toString());
+            
         });
+        
+        server.createContext("/api/pickup-slot-capacity", exchange -> {
+
+        exchange.getResponseHeaders().add(
+                "Access-Control-Allow-Origin", "*");
+
+        exchange.getResponseHeaders().add(
+                "Access-Control-Allow-Methods", "POST, OPTIONS");
+
+        exchange.getResponseHeaders().add(
+                "Access-Control-Allow-Headers", "Content-Type");
+
+        if (exchange.getRequestMethod().equals("OPTIONS")) {
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+            return;
+        }
+
+        if (!exchange.getRequestMethod().equals("POST")) {
+            sendResponse(exchange, 405,
+                    "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+
+        StringBuilder body = new StringBuilder();
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(
+                        exchange.getRequestBody(),
+                        StandardCharsets.UTF_8))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+        }
+
+        try {
+            String json = body.toString();
+
+            String slotId = extractJsonValue(json, "slotId");
+            int newCapacity = Integer.parseInt(
+                    extractJsonValue(json, "capacity"));
+
+            synchronized (pickupManager) {
+
+                PickupSlot slot = pickupManager.getSlot(slotId);
+
+                if (slot == null) {
+                    sendResponse(exchange, 404,
+                            "{\"error\":\"Pickup slot not found\"}");
+                    return;
+                }
+
+                int oldCapacity = slot.getCapacity();
+
+                try {
+                    pickupManager.updateCapacity(slotId, newCapacity);
+                    pickupFileManager.savePickupSlots(pickupManager);
+
+                    sendResponse(exchange, 200,
+                            "{\"success\":true,"
+                            + "\"message\":\"Pickup capacity updated\","
+                            + "\"slotId\":\"" + slotId + "\","
+                            + "\"capacity\":" + newCapacity + "}");
+
+                } catch (IllegalArgumentException e) {
+                    sendResponse(exchange, 400,
+                            "{\"error\":\"" + e.getMessage() + "\"}");
+
+                } catch (IOException e) {
+                    slot.setCapacity(oldCapacity);
+
+                    sendResponse(exchange, 500,
+                            "{\"error\":\"Unable to save pickup capacity\"}");
+                }
+            }
+
+        } catch (IllegalArgumentException e) {
+            sendResponse(exchange, 400,
+                    "{\"error\":\"Invalid pickup capacity data\"}");
+        }
+    });
         
         
         server.createContext("/api/pickup-reservations", exchange -> {

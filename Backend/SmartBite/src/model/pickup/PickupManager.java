@@ -157,4 +157,17 @@ public class PickupManager {
 
         return slots[index];
     }
+    
+    public boolean updateCapacity(String slotId, int newCapacity) {
+
+        PickupSlot slot = getSlot(slotId);
+
+        if (slot == null) {
+            return false;
+        }
+
+        slot.setCapacity(newCapacity);
+
+        return true;
+    }
 }

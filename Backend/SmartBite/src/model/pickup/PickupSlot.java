@@ -57,6 +57,20 @@ public class PickupSlot {
     public int getCapacity() {
         return capacity;
     }
+    
+    public void setCapacity(int capacity) {
+        if (capacity <= 0) {
+            throw new IllegalArgumentException(
+                    "Capacity must be greater than zero!");
+        }
+
+        if (capacity < bookedOrders) {
+            throw new IllegalArgumentException(
+                    "Capacity cannot be lower than booked orders!");
+        }
+
+        this.capacity = capacity;
+    }
 
     public int getBookedOrders() {
         return bookedOrders;

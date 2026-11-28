@@ -3060,7 +3060,10 @@ renderDailyFoodSalesTable();
       );
 
       rows.push(`
-        <tr data-slot-window="${label}">
+        <tr
+          data-slot-window="${label}"
+          data-backend-slot-id="${backendSlot ? backendSlot.slotId : ''}"
+        >
           <td>${label}</td>
           <td>
             ${
@@ -3115,7 +3118,7 @@ renderDailyFoodSalesTable();
   dateInput.addEventListener('change', renderCapacityTable);
 
    // Edit capacity inline
-    tableBody.addEventListener('click', (event) => {
+    tableBody.addEventListener('click', async (event) => {
       const button = event.target.closest('button');
       if (!button) return;
 
@@ -3142,9 +3145,21 @@ renderDailyFoodSalesTable();
     const newLimit = Number(value);
 
     const selectedDate = dateInput.value;
-    const data = loadCapacityData();
-    const daySlots = data[selectedDate] || {};
-    const current = getSlotValues(daySlots, label);
+
+    const backendSlot = backendPickupSlots.find(slot =>
+      slot.slotId === row.dataset.backendSlotId &&
+      slot.date === selectedDate
+    );
+
+    if (!backendSlot) {
+      alert('This pickup slot is not configured in the Java backend.');
+      return;
+    }
+
+    const current = {
+      maxOrders: backendSlot.capacity,
+      bookedOrders: backendSlot.bookedOrders
+    };
 
     if (
       value === '' ||
@@ -3164,20 +3179,38 @@ renderDailyFoodSalesTable();
       return;
     }
 
-    if (!data[selectedDate]) {
-      data[selectedDate] = {};
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/pickup-slot-capacity`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            slotId: backendSlot.slotId,
+            capacity: newLimit
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        alert(result.error || 'Unable to update pickup capacity.');
+        return;
+      }
+
+      editingCapacityLabel = null;
+
+      await fetchBackendPickupSlots();
+
+      alert('Pickup capacity updated successfully!');
+
+    } catch (error) {
+      console.error('Error updating pickup capacity:', error);
+      alert('Unable to connect to the Java backend.');
     }
-
-    data[selectedDate][label] = {
-      maxOrders: newLimit,
-      bookedOrders: current.bookedOrders
-    };
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-
-    editingCapacityLabel = null;
-
-    renderCapacityTable();
     }
   });
 
