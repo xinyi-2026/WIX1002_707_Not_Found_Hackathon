@@ -755,6 +755,7 @@ public class ApiServer {
                 sendResponse(exchange, 201,
                         "{\"success\":true,\"orderId\":\""
                         + orderId + "\",\"total\":" + finalTotal
+                        + ",\"promotionDiscount\":" + promotionDiscount
                         + ",\"redeemedPoints\":" + redeemedPoints
                         + ",\"pointsDiscount\":" + pointsDiscount
                         + ",\"earnedPoints\":" + earnedPoints
