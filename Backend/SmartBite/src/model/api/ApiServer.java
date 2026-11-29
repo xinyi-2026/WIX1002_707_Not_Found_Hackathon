@@ -425,13 +425,19 @@ public class ApiServer {
                 }
             }
 
+           
             String slotId;
 
             try {
                 slotId = extractJsonString(body.toString(), "slotId");
+
+                if (slotId == null || slotId.trim().isEmpty()) {
+                    throw new IllegalArgumentException();
+                }
+
             } catch (IllegalArgumentException e) {
                 sendResponse(exchange, 400,
-                        "{\"error\":\"Invalid pickup slot ID\"}");
+                        "{\"error\":\"Pickup slot ID is required\"}");
                 return;
             }
 
