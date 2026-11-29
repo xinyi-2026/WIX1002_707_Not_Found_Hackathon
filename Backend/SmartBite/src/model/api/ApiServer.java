@@ -23,6 +23,9 @@ import model.exceptions.InsufficientStockException;
 import model.exceptions.InvalidCartException;
 import model.user.UserManager;
 import model.user.User;
+import model.reward.RewardManager;
+import model.reward.RewardAccount;
+import model.reward.RewardFileManager;
 
 public class ApiServer {
     
@@ -42,6 +45,8 @@ public class ApiServer {
 
     private PickupManager pickupManager;
     private PickupFileManager pickupFileManager;
+    private RewardManager rewardManager;
+    private RewardFileManager rewardFileManager;
 
     public ApiServer(int port,
                  UserManager userManager,
@@ -51,7 +56,9 @@ public class ApiServer {
                  OrderManager orderManager,
                  OrderFileManager orderFileManager,
                  PickupManager pickupManager,
-                 PickupFileManager pickupFileManager)
+                 PickupFileManager pickupFileManager,
+                 RewardManager rewardManager,
+                 RewardFileManager rewardFileManager)
         throws IOException {
         
             this.userManager = userManager;
@@ -73,6 +80,8 @@ public class ApiServer {
 
             this.pickupManager = pickupManager;
             this.pickupFileManager = pickupFileManager;
+            this.rewardManager = rewardManager;
+            this.rewardFileManager = rewardFileManager;
 
             server = HttpServer.create(
                     new InetSocketAddress("0.0.0.0", port), 0);
@@ -509,6 +518,10 @@ public class ApiServer {
             double[] originalStock = null;
             String orderId = null;
             boolean orderCreated = false;
+            RewardAccount rewardAccount = null;
+            int redeemedPoints = 0;
+            int earnedPoints = 0;
+            boolean rewardChanged = false;
 
             try {
 
@@ -542,6 +555,26 @@ public class ApiServer {
                 // Use the customer's internal user ID for order creation.
                 userId = customer.getUserId();
 
+                String redeemedPointsText = extractJsonValue(json, "redeemedPoints");
+                redeemedPoints = (redeemedPointsText == null || redeemedPointsText.trim().isEmpty())
+                        ? 0 : Integer.parseInt(redeemedPointsText);
+
+                if (redeemedPoints < 0) {
+                    throw new IllegalArgumentException("Invalid redeemed points!");
+                }
+
+                if (redeemedPoints > 0 && !"Student".equalsIgnoreCase(customer.getRole())) {
+                    throw new IllegalArgumentException("Only students can redeem reward points!");
+                }
+
+                rewardAccount = rewardManager.getAccount(userId);
+                if (redeemedPoints > 0) {
+                    if (rewardAccount == null || !rewardManager.redeemPoints(userId, redeemedPoints)) {
+                        throw new IllegalArgumentException("Insufficient reward points!");
+                    }
+                    rewardChanged = true;
+                }
+
                 String pickupSlotId =
                         extractJsonValue(json, "pickupSlotId");
 
@@ -570,9 +603,27 @@ public class ApiServer {
                 // Save original stock before making any changes.
                 originalStock = snapshotIngredientStock();
 
-                // Create the order in memory.
+                // Promotions are calculated in checkout; points are calculated here.
+                String promotionDiscountText = extractJsonValue(json, "discountTotal");
+                double promotionDiscount = (promotionDiscountText == null || promotionDiscountText.trim().isEmpty())
+                        ? 0.0 : Double.parseDouble(promotionDiscountText);
+
+                if (Double.isNaN(promotionDiscount) || Double.isInfinite(promotionDiscount)
+                        || promotionDiscount < 0 || promotionDiscount > cart.getTotal()) {
+                    throw new IllegalArgumentException("Invalid promotion discount!");
+                }
+
+                double afterPromotions = Math.max(0, cart.getTotal() - promotionDiscount);
+                double pointsDiscount = redeemedPoints / 50.0;
+                if (pointsDiscount > afterPromotions + 0.000001) {
+                    throw new IllegalArgumentException("Points discount exceeds the order total!");
+                }
+
+                double finalTotal = Math.max(0, afterPromotions - pointsDiscount);
+
+                // Create the order in memory using the final discounted total.
                 Order order = orderManager.createOrder(
-                        orderId, userId, cart, pickupSlotId);
+                        orderId, userId, cart, pickupSlotId, finalTotal);
 
                 orderCreated = true;
 
@@ -586,15 +637,49 @@ public class ApiServer {
                             item.getQuantity());
                 }
 
-                // Persist the order and updated inventory.
+                // Award points only to students, based on the final amount paid.
+                if ("Student".equalsIgnoreCase(customer.getRole())) {
+                    if (rewardAccount == null) {
+                        rewardManager.createAccount(userId);
+                        rewardAccount = rewardManager.getAccount(userId);
+                    }
+                    earnedPoints = rewardManager.calculatePoints(finalTotal);
+                    if (earnedPoints > 0) {
+                        rewardAccount.addPoints(earnedPoints);
+                        rewardChanged = true;
+                    }
+                }
+
+                // Persist the order, inventory and reward balance together.
                 orderFileManager.saveOrders(orderManager);
                 ingredientFileManager.saveIngredients(ingredientManager);
+                rewardFileManager.saveRewards(rewardManager);
 
                 sendResponse(exchange, 201,
                         "{\"success\":true,\"orderId\":\""
-                        + orderId + "\",\"message\":\"Order saved successfully\"}");
+                        + orderId + "\",\"total\":" + finalTotal
+                        + ",\"redeemedPoints\":" + redeemedPoints
+                        + ",\"pointsDiscount\":" + pointsDiscount
+                        + ",\"earnedPoints\":" + earnedPoints
+                        + ",\"message\":\"Order saved successfully\"}");
 
             } catch (Exception e) {
+
+                // Roll back reward changes as well as inventory and order.
+                if (rewardChanged && rewardAccount != null) {
+                    if (earnedPoints > 0) {
+                        rewardAccount.redeemPoints(earnedPoints);
+                    }
+                    if (redeemedPoints > 0) {
+                        rewardAccount.addPoints(redeemedPoints);
+                    }
+                    try {
+                        rewardFileManager.saveRewards(rewardManager);
+                    } catch (Exception rewardRollbackError) {
+                        System.err.println("Reward rollback save failed: "
+                                + rewardRollbackError.getMessage());
+                    }
+                }
 
                 // Roll back inventory and order if processing failed.
                 if (originalStock != null) {
