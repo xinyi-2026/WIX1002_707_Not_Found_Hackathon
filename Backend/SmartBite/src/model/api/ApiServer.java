@@ -545,7 +545,7 @@ public class ApiServer {
 
                 try {
                     String[] promotions = extractJsonObjects(body.toString(), "promotions");
-                    discountManager.clearDiscounts();
+                    DiscountManager updatedDiscounts = new DiscountManager(100);
 
                     for (String promotion : promotions) {
                         String id = extractJsonValue(promotion, "id");
@@ -576,10 +576,15 @@ public class ApiServer {
                                 id, name, type, percent, foodId,
                                 itemIds, bundlePrice, minSpend,
                                 maxDiscount, active);
-                        discountManager.addDiscount(discount);
+                        updatedDiscounts.addDiscount(discount);
                     }
 
-                    discountFileManager.saveDiscounts(discountManager);
+                    // Persist the fully validated list before replacing the live rules.
+                    discountFileManager.saveDiscounts(updatedDiscounts);
+                    discountManager.clearDiscounts();
+                    for (int i = 0; i < updatedDiscounts.getCount(); i++) {
+                        discountManager.addDiscount(updatedDiscounts.getDiscountByIndex(i));
+                    }
                     sendResponse(exchange, 200,
                             "{\"success\":true,\"message\":\"Promotions saved\"}");
                 } catch (Exception e) {
