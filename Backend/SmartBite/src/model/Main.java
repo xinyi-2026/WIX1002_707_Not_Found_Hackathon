@@ -115,7 +115,9 @@ public class Main {
             pickupManager,
             pickupFileManager,
             rewardManager,
-            rewardFileManager
+            rewardFileManager,
+            discountManager,
+            discountFileManager
         );
         apiServer.start();
     }
