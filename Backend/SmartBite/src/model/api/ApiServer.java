@@ -1754,6 +1754,8 @@ public class ApiServer {
             }
         }
 
+        bundleDiscount = Math.round(bundleDiscount * 100.0) / 100.0;
+
         // 2. Item promotions: apply the best percentage to remaining quantities.
         for (int i = 0; i < count; i++) {
             if (remaining[i] <= 0) continue;
@@ -1769,6 +1771,8 @@ public class ApiServer {
             remaining[i] = 0;
         }
 
+        itemDiscount = Math.round(itemDiscount * 100.0) / 100.0;
+
         // 3. Apply only the single best qualifying order promotion.
         double eligibleOrderAmount = Math.max(0.0,
                 baseSubtotal + addOns - bundleDiscount - itemDiscount);
@@ -1783,6 +1787,7 @@ public class ApiServer {
             }
         }
 
+        bestOrderDiscount = Math.round(bestOrderDiscount * 100.0) / 100.0;
         double total = bundleDiscount + itemDiscount + bestOrderDiscount;
         return Math.round(Math.min(total, cart.getTotal()) * 100.0) / 100.0;
     }
