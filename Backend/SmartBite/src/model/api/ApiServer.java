@@ -1742,12 +1742,13 @@ public class ApiServer {
             double saving = Math.max(0.0, originalBundlePrice - promo.getBundlePrice()) * pairs;
             bundleDiscount += saving;
 
-            int pairsToConsume = pairs;
             for (String requiredId : requiredIds) {
-                for (int i = 0; i < count && pairsToConsume > 0; i++) {
+                int needed = pairs;
+                for (int i = 0; i < count && needed > 0; i++) {
                     if (foodIds[i].equalsIgnoreCase(requiredId.trim())) {
-                        int used = Math.min(remaining[i], pairs);
+                        int used = Math.min(remaining[i], needed);
                         remaining[i] -= used;
+                        needed -= used;
                     }
                 }
             }
