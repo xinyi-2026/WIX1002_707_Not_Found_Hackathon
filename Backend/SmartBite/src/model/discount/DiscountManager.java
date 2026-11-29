@@ -29,10 +29,12 @@ public class DiscountManager {
             throw new InvalidDiscountException("Invalid discount ID!");
         }
 
-        if (discount.getDiscountValue() <= 0
+        if (discount.getDiscountValue() < 0
         || discount.getDiscountValue() > 100
         || Double.isNaN(discount.getDiscountValue())
-        || Double.isInfinite(discount.getDiscountValue())) {
+        || Double.isInfinite(discount.getDiscountValue())
+        || (!"BUNDLE".equalsIgnoreCase(discount.getType())
+            && discount.getDiscountValue() == 0)) {
 
             throw new InvalidDiscountException("Invalid discount percentage!");
         }
