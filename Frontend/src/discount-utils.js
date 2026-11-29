@@ -20,6 +20,35 @@ export function loadActivePromotions() {
   }
 }
 
+export async function syncBackendPromotions() {
+  const response = await fetch('http://localhost:8080/api/promotions');
+  if (!response.ok) {
+    throw new Error('Unable to load promotions from backend.');
+  }
+
+  const promotions = await response.json();
+  const menuIdByFoodId = {
+    F002: 1,
+    F009: 10,
+    F012: 13
+  };
+
+  const normalized = promotions.map(promo => ({
+    ...promo,
+    itemId: promo.itemId
+      ? (menuIdByFoodId[promo.itemId] || Number(String(promo.itemId).replace('F', '')))
+      : undefined,
+    itemIds: promo.itemIds
+      ? promo.itemIds.split(',').filter(Boolean).map(id =>
+          menuIdByFoodId[id] || Number(String(id).replace('F', ''))
+        )
+      : undefined
+  }));
+
+  localStorage.setItem(PROMO_KEY, JSON.stringify(normalized));
+  return normalized.filter(promo => promo.active === true);
+}
+
 function roundMoney(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
