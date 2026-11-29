@@ -189,6 +189,13 @@ public class DiscountManager {
         ) / 100.0;
     }
 
+    public void clearDiscounts() {
+        for (int i = 0; i < count; i++) {
+            discounts[i] = null;
+        }
+        count = 0;
+    }
+
     public int getCount() {
         return count;
     }
