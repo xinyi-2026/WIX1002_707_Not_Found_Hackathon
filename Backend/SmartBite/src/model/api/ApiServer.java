@@ -26,6 +26,9 @@ import model.user.User;
 import model.reward.RewardManager;
 import model.reward.RewardAccount;
 import model.reward.RewardFileManager;
+import model.discount.Discount;
+import model.discount.DiscountManager;
+import model.discount.DiscountFileManager;
 
 public class ApiServer {
     
@@ -47,6 +50,8 @@ public class ApiServer {
     private PickupFileManager pickupFileManager;
     private RewardManager rewardManager;
     private RewardFileManager rewardFileManager;
+    private DiscountManager discountManager;
+    private DiscountFileManager discountFileManager;
 
     public ApiServer(int port,
                  UserManager userManager,
@@ -58,7 +63,9 @@ public class ApiServer {
                  PickupManager pickupManager,
                  PickupFileManager pickupFileManager,
                  RewardManager rewardManager,
-                 RewardFileManager rewardFileManager)
+                 RewardFileManager rewardFileManager,
+                 DiscountManager discountManager,
+                 DiscountFileManager discountFileManager)
         throws IOException {
         
             this.userManager = userManager;
@@ -82,6 +89,8 @@ public class ApiServer {
             this.pickupFileManager = pickupFileManager;
             this.rewardManager = rewardManager;
             this.rewardFileManager = rewardFileManager;
+            this.discountManager = discountManager;
+            this.discountFileManager = discountFileManager;
 
             server = HttpServer.create(
                     new InetSocketAddress("0.0.0.0", port), 0);
@@ -581,11 +590,10 @@ public class ApiServer {
                 }
 
                 rewardAccount = rewardManager.getAccount(userId);
-                if (redeemedPoints > 0) {
-                    if (rewardAccount == null || !rewardManager.redeemPoints(userId, redeemedPoints)) {
-                        throw new IllegalArgumentException("Insufficient reward points!");
-                    }
-                    rewardChanged = true;
+                if (redeemedPoints > 0
+                        && (rewardAccount == null
+                            || rewardAccount.getPoints() < redeemedPoints)) {
+                    throw new IllegalArgumentException("Insufficient reward points!");
                 }
 
                 // Check that the previously reserved pickup slot exists.
@@ -603,16 +611,8 @@ public class ApiServer {
                 // Save original stock before making any changes.
                 originalStock = snapshotIngredientStock();
 
-                // Promotions are calculated in checkout; points are calculated here.
-                String promotionDiscountText = extractJsonValue(json, "discountTotal");
-                double promotionDiscount = (promotionDiscountText == null || promotionDiscountText.trim().isEmpty())
-                        ? 0.0 : Double.parseDouble(promotionDiscountText);
-
-                if (Double.isNaN(promotionDiscount) || Double.isInfinite(promotionDiscount)
-                        || promotionDiscount < 0 || promotionDiscount > cart.getTotal()) {
-                    throw new IllegalArgumentException("Invalid promotion discount!");
-                }
-
+                // Recalculate promotions using backend-managed rules; never trust browser totals.
+                double promotionDiscount = calculatePromotionDiscount(cart);
                 double afterPromotions = Math.max(0, cart.getTotal() - promotionDiscount);
                 double pointsDiscount = redeemedPoints / 50.0;
                 if (pointsDiscount > afterPromotions + 0.000001) {
@@ -620,6 +620,12 @@ public class ApiServer {
                 }
 
                 double finalTotal = Math.max(0, afterPromotions - pointsDiscount);
+
+                // Redeem points only after all order and discount validations pass.
+                if (redeemedPoints > 0) {
+                    rewardManager.redeemPoints(userId, redeemedPoints);
+                    rewardChanged = true;
+                }
 
                 // Create the order in memory using the final discounted total.
                 Order order = orderManager.createOrder(
@@ -1589,6 +1595,100 @@ public class ApiServer {
         return cart;
     }
     
+    private double calculatePromotionDiscount(Cart cart) {
+        int count = cart.getCount();
+        int[] remaining = new int[count];
+        double[] unitPrices = new double[count];
+        String[] foodIds = new String[count];
+        double baseSubtotal = 0.0;
+
+        for (int i = 0; i < count; i++) {
+            OrderItem item = cart.getItem(i);
+            remaining[i] = item.getQuantity();
+            foodIds[i] = item.getFood().getFoodId();
+            unitPrices[i] = item.getFood().getPrice();
+            baseSubtotal += unitPrices[i] * remaining[i];
+        }
+
+        double addOns = Math.max(0.0, cart.getTotal() - baseSubtotal);
+        double bundleDiscount = 0.0;
+        double itemDiscount = 0.0;
+
+        // 1. Bundle promotions: apply first and reserve matched quantities.
+        for (int d = 0; d < discountManager.getCount(); d++) {
+            Discount promo = discountManager.getDiscountByIndex(d);
+            if (!promo.isActive() || !"BUNDLE".equalsIgnoreCase(promo.getType())) continue;
+
+            String[] requiredIds = promo.getItemIds().split(",");
+            if (requiredIds.length < 2) continue;
+
+            int pairs = Integer.MAX_VALUE;
+            double originalBundlePrice = 0.0;
+            boolean valid = true;
+
+            for (String requiredId : requiredIds) {
+                String id = requiredId.trim();
+                int available = 0;
+                double price = 0.0;
+                for (int i = 0; i < count; i++) {
+                    if (foodIds[i].equalsIgnoreCase(id)) {
+                        available += remaining[i];
+                        price = unitPrices[i];
+                    }
+                }
+                if (available == 0) { valid = false; break; }
+                pairs = Math.min(pairs, available);
+                originalBundlePrice += price;
+            }
+
+            if (!valid || pairs <= 0) continue;
+            double saving = Math.max(0.0, originalBundlePrice - promo.getBundlePrice()) * pairs;
+            bundleDiscount += saving;
+
+            int pairsToConsume = pairs;
+            for (String requiredId : requiredIds) {
+                for (int i = 0; i < count && pairsToConsume > 0; i++) {
+                    if (foodIds[i].equalsIgnoreCase(requiredId.trim())) {
+                        int used = Math.min(remaining[i], pairs);
+                        remaining[i] -= used;
+                    }
+                }
+            }
+        }
+
+        // 2. Item promotions: apply the best percentage to remaining quantities.
+        for (int i = 0; i < count; i++) {
+            if (remaining[i] <= 0) continue;
+            double bestPercent = 0.0;
+            for (int d = 0; d < discountManager.getCount(); d++) {
+                Discount promo = discountManager.getDiscountByIndex(d);
+                if (promo.isActive() && "ITEM".equalsIgnoreCase(promo.getType())
+                        && foodIds[i].equalsIgnoreCase(promo.getFoodId())) {
+                    bestPercent = Math.max(bestPercent, promo.getDiscountValue());
+                }
+            }
+            itemDiscount += unitPrices[i] * remaining[i] * bestPercent / 100.0;
+            remaining[i] = 0;
+        }
+
+        // 3. Apply only the single best qualifying order promotion.
+        double eligibleOrderAmount = Math.max(0.0,
+                baseSubtotal + addOns - bundleDiscount - itemDiscount);
+        double bestOrderDiscount = 0.0;
+        for (int d = 0; d < discountManager.getCount(); d++) {
+            Discount promo = discountManager.getDiscountByIndex(d);
+            if (promo.isActive() && "ORDER".equalsIgnoreCase(promo.getType())
+                    && baseSubtotal + addOns >= promo.getMinimumSpend()) {
+                double amount = eligibleOrderAmount * promo.getDiscountValue() / 100.0;
+                if (promo.getMaxDiscount() > 0) amount = Math.min(amount, promo.getMaxDiscount());
+                bestOrderDiscount = Math.max(bestOrderDiscount, amount);
+            }
+        }
+
+        double total = bundleDiscount + itemDiscount + bestOrderDiscount;
+        return Math.round(Math.min(total, cart.getTotal()) * 100.0) / 100.0;
+    }
+
     private double[] snapshotIngredientStock() {
 
         double[] quantities =
