@@ -56,12 +56,6 @@ public class Discount {
             throw new IllegalArgumentException("Percentage discount must be greater than zero!");
         }
 
-        if (validType.equals("BUNDLE")
-                && (itemIds == null || itemIds.trim().isEmpty()
-                    || bundlePrice <= 0)) {
-            throw new IllegalArgumentException("Bundle requires item IDs and a bundle price!");
-        }
-
         this.discountId = discountId.trim();
         this.name = name.trim();
         this.type = validType;
