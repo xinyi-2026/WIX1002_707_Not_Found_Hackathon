@@ -4457,6 +4457,17 @@ window.addEventListener('smartbite:orders-updated', () => {
       document.getElementById('custom-promo-value').value
     );
 
+    if (type !== 'percentage') {
+      alert('Backend promotions currently support percentage discounts only. Please choose Percentage Discount.');
+      return;
+    }
+
+    if (document.getElementById('custom-promo-start').value ||
+        document.getElementById('custom-promo-end').value) {
+      alert('Scheduled promotion dates are not supported by the backend yet. Please leave both date fields empty.');
+      return;
+    }
+
     const minimum = Number(
       document.getElementById('custom-promo-minimum').value || 0
     );
