@@ -537,8 +537,8 @@ public class ApiServer {
                 Order existingOrder = orderManager.getOrder(orderId);
 
                 if (existingOrder != null) {
-                    sendResponse(exchange, 200,
-                            "{\"success\":true,\"orderId\":\""
+                    sendResponse(exchange, 409,
+                            "{\"success\":false,\"orderId\":\""
                             + orderId + "\",\"message\":\"Order already exists\"}");
                     return;
                 }
