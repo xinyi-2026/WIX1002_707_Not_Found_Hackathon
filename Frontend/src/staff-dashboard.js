@@ -4261,12 +4261,12 @@ window.addEventListener('smartbite:orders-updated', () => {
 }
 
   function foodIdFromMenuId(id) {
-    const map = { 1: 'F002', 10: 'F009', 13: 'F012' };
+    const map = { 1: 'F002', 2: 'F001', 10: 'F009', 13: 'F012' };
     return map[Number(id)] || String(id || '');
   }
 
   function menuIdFromFoodId(id) {
-    const map = { F002: 1, F009: 10, F012: 13 };
+    const map = { F001: 2, F002: 1, F009: 10, F012: 13 };
     return map[String(id || '').toUpperCase()] || Number(String(id || '').replace('F', '')) || id;
   }
 
