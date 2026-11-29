@@ -12,12 +12,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
 
-public class AIHelper {
+public class AiHelper {
 
     private static final String SALES_API_KEY = "YOUR_API_KEY_HERE";    //Put your api key
 
@@ -104,21 +100,26 @@ public class AIHelper {
     }
 
     // ====================3. Raw HTTP Requests (Thinking Reasoning Enabled + Auto Model Switching)====================
-     
+
     private static String callGeminiAPI(String promptText, String rawApiKey) throws Exception {
         String apiKey = (rawApiKey == null) ? "" : rawApiKey.trim();
         if (apiKey.isEmpty() || apiKey.startsWith("YOUR_")) {
             throw new IllegalStateException("Please paste your Gemini API Key at the top of AIHelper.java!");
         }
 
-        Set<String> modelsToTry = new LinkedHashSet<>();
+        String[] modelsToTry = new String[PREFERRED_MODELS.length];
+        int modelsToTryCount = 0;
         for (String m : PREFERRED_MODELS) {
-            modelsToTry.add(m);
+            if (!containsModel(modelsToTry, modelsToTryCount, m)) {
+                modelsToTry[modelsToTryCount] = m;
+                modelsToTryCount++;
+            }
         }
 
         String lastError = "Unknown error";
 
-        for (String model : modelsToTry) {
+        for (int i = 0; i < modelsToTryCount; i++) {
+            String model = modelsToTry[i];
             ApiResult result = trySendRequestWithFallbackConfig(promptText, apiKey, model);
             if (result.statusCode == 200) {
                 return extractTextFromResponse(result.body);
@@ -129,9 +130,12 @@ public class AIHelper {
             lastError = "Model " + model + " -> " + result.body;
         }
 
-        List<String> discoveredModels = fetchAvailableFlashModels(apiKey);
-        for (String model : discoveredModels) {
-            if (modelsToTry.contains(model)) continue;
+        String[] discoveredModels = new String[64];
+        int candidateCount = fetchAvailableFlashModels(apiKey, discoveredModels);
+
+        for (int i = 0; i < candidateCount; i++) {
+            String model = discoveredModels[i];
+            if (containsModel(modelsToTry, modelsToTryCount, model)) continue;
             ApiResult result = trySendRequestWithFallbackConfig(promptText, apiKey, model);
             if (result.statusCode == 200) {
                 return extractTextFromResponse(result.body);
@@ -144,7 +148,16 @@ public class AIHelper {
 
         throw new RuntimeException("All available Flash models are currently busy. Last error: " + lastError);
     }
-   
+
+    private static boolean containsModel(String[] arr, int count, String model) {
+        for (int i = 0; i < count; i++) {
+            if (arr[i].equals(model)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static ApiResult trySendRequestWithFallbackConfig(String promptText, String apiKey, String modelName) {
         ApiResult res = sendRawRequest(promptText, apiKey, modelName, true);
         if (res.statusCode == 400 && res.body.contains("thinking")) {
@@ -195,8 +208,8 @@ public class AIHelper {
         }
     }
 
-    private static List<String> fetchAvailableFlashModels(String apiKey) {
-        List<String> candidates = new ArrayList<>();
+    private static int fetchAvailableFlashModels(String apiKey, String[] candidates) {
+        int candidateCount = 0;
         try {
             URL url = URI.create("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey).toURL();
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -205,7 +218,7 @@ public class AIHelper {
             conn.setReadTimeout(20000);
 
             if (conn.getResponseCode() != 200) {
-                return candidates;
+                return 0;
             }
 
             StringBuilder sb = new StringBuilder();
@@ -241,17 +254,25 @@ public class AIHelper {
                         && !modelId.contains("tts")
                         && !modelId.contains("embedding")
                         && !modelId.contains("live")) {
-                    if (!modelId.contains("lite")) {
-                        candidates.add(0, modelId);
-                    } else {
-                        candidates.add(modelId);
+                    if (candidateCount < candidates.length) {
+                        if (!modelId.contains("lite")) {
+                            // Prioritize non-lite models at index 0 by shifting existing elements right.
+                            for (int j = candidateCount; j > 0; j--) {
+                                candidates[j] = candidates[j - 1];
+                            }
+                            candidates[0] = modelId;
+                            candidateCount++;
+                        } else {
+                            candidates[candidateCount] = modelId;
+                            candidateCount++;
+                        }
                     }
                 }
                 pos = end + 1;
             }
         } catch (Exception ignored) {
         }
-        return candidates;
+        return candidateCount;
     }
 
     private static class ApiResult {
@@ -399,8 +420,8 @@ public class AIHelper {
         System.out.println("--------------------------------------------------");
         System.out.println(getSalesAnalysis());
 
-        System.out.println("\nTesting Feature 2: Student Food Recommendation (RM2.00, Drink)...");
+        System.out.println("\nTesting Feature 2: Student Food Recommendation (RM5.00, Noodles)...");
         System.out.println("--------------------------------------------------");
-        System.out.println(getFoodRecommendation(2.00, "Drink"));
+        System.out.println(getFoodRecommendation(5.00, "Noodles"));
     }
-}  
+}
