@@ -4173,6 +4173,7 @@ window.addEventListener('smartbite:orders-updated', () => {
 
 (() => {
   const PROMO_KEY = 'smartbiteActivePromotions';
+  const API_BASE_URL = 'http://localhost:8080/api';
 
   const recommendationGrid = document.getElementById(
     'discount-recommendation-grid'
@@ -4259,15 +4260,44 @@ window.addEventListener('smartbite:orders-updated', () => {
   }
 }
 
-  function savePromotions(promotions) {
-    localStorage.setItem(
-      PROMO_KEY,
-      JSON.stringify(promotions)
-    );
+  function foodIdFromMenuId(id) {
+    const map = { 1: 'F002', 10: 'F009', 13: 'F012' };
+    return map[Number(id)] || String(id || '');
+  }
 
-    window.dispatchEvent(
-      new CustomEvent('smartbite:promotions-updated')
-    );
+  function menuIdFromFoodId(id) {
+    const map = { F002: 1, F009: 10, F012: 13 };
+    return map[String(id || '').toUpperCase()] || Number(String(id || '').replace('F', '')) || id;
+  }
+
+  function savePromotions(promotions) {
+    const normalized = promotions.map(promo => ({
+      ...promo,
+      type: promo.type === 'percentage' ? 'order' : promo.type,
+      itemId: promo.itemId !== undefined && promo.itemId !== null
+        ? foodIdFromMenuId(promo.itemId) : '',
+      itemIds: Array.isArray(promo.itemIds)
+        ? promo.itemIds.map(foodIdFromMenuId).join(',')
+        : (promo.itemIds || ''),
+      percent: Number(promo.percent ?? promo.value ?? 0),
+      bundlePrice: Number(promo.bundlePrice || 0),
+      minSpend: Number(promo.minSpend || 0),
+      maxDiscount: Number(promo.maxDiscount || 0),
+      active: promo.active === true
+    }));
+
+    fetch(`${API_BASE_URL}/promotions`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ promotions: normalized })
+    }).then(async response => {
+      if (!response.ok) throw new Error('Unable to save promotions to backend.');
+      localStorage.setItem(PROMO_KEY, JSON.stringify(promotions));
+      window.dispatchEvent(new CustomEvent('smartbite:promotions-updated'));
+    }).catch(error => {
+      console.error(error);
+      alert('Unable to save promotions to backend. Please check the Java server.');
+    });
   }
 
   function renderPromotions() {
@@ -4473,6 +4503,25 @@ window.addEventListener('smartbite:orders-updated', () => {
 
     alert('Promotion created successfully!');
   });
+  // Load the authoritative promotion list from the Java backend.
+  fetch(`${API_BASE_URL}/promotions`)
+    .then(response => {
+      if (!response.ok) throw new Error('Unable to load promotions.');
+      return response.json();
+    })
+    .then(promotions => {
+      const frontendPromotions = promotions.map(promo => ({
+        ...promo,
+        itemId: promo.itemId ? menuIdFromFoodId(promo.itemId) : undefined,
+        itemIds: promo.itemIds
+          ? promo.itemIds.split(',').filter(Boolean).map(menuIdFromFoodId)
+          : undefined
+      }));
+      localStorage.setItem(PROMO_KEY, JSON.stringify(frontendPromotions));
+      renderPromotions();
+    })
+    .catch(error => console.error('Unable to load backend promotions:', error));
+
   renderPromotions();
 })();
 // Staff Sidebar Toggle
