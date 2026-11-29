@@ -147,9 +147,9 @@ const addOns = Number.isFinite(Number(draft.addOns))
   ? Number(draft.addOns)
   : calculatedAddOns;
 
-const discountTotal = Number(draft.discountTotal || 0);
+let discountTotal = Number(draft.discountTotal || 0);
 
-const total = draft.total !== undefined
+let total = draft.total !== undefined
   ? Number(draft.total)
   : Math.max(0, subtotal + addOns - discountTotal);
 
@@ -158,7 +158,7 @@ const total = draft.total !== undefined
   Math.floor(Number(draft.redeemedPoints) || 0)
 );
 
-const pointsDiscount = Math.max(
+let pointsDiscount = Math.max(
   0,
   Number(draft.pointsDiscount) || 0
 );
@@ -184,8 +184,7 @@ const pointsDiscount = Math.max(
     quantity: item.quantity,
     customizations: item.customizations || {}
   })),
-  redeemedPoints,
-  discountTotal
+  redeemedPoints
 };
 
 
@@ -196,6 +195,7 @@ const previouslySavedOrder = readJSON(
 ).find(order => order.orderId === draft.orderId);
 
 // Save the order in the Java backend only once
+let backendOrderResult = null;
 if (!previouslySavedOrder) {
   try {
     const response = await fetch(`${API_BASE_URL}/orders`, {
@@ -212,6 +212,15 @@ if (!previouslySavedOrder) {
       alert(result.message || 'Unable to confirm your order.');
       return;
     }
+
+    backendOrderResult = result;
+    total = Number(result.total);
+    discountTotal = Number(result.promotionDiscount) || 0;
+    pointsDiscount = Number(result.pointsDiscount) || 0;
+    draft.total = total;
+    draft.discountTotal = discountTotal;
+    draft.pointsDiscount = pointsDiscount;
+    draft.earnedPoints = Number(result.earnedPoints) || 0;
 
   } catch (error) {
     alert('Cannot connect to the SmartBite server. Please try again.');
