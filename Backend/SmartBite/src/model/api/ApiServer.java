@@ -501,6 +501,97 @@ public class ApiServer {
         });
         
         
+        server.createContext("/api/promotions", exchange -> {
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if ("GET".equals(exchange.getRequestMethod())) {
+                StringBuilder response = new StringBuilder("[");
+                for (int i = 0; i < discountManager.getCount(); i++) {
+                    Discount d = discountManager.getDiscountByIndex(i);
+                    if (i > 0) response.append(",");
+                    response.append("{")
+                        .append("\\"id\\":\\"").append(d.getDiscountId()).append("\\",")
+                        .append("\\"name\\":\\"").append(d.getName()).append("\\",")
+                        .append("\\"type\\":\\"").append(d.getType().toLowerCase()).append("\\",")
+                        .append("\\"percent\\":").append(d.getDiscountValue()).append(",")
+                        .append("\\"itemId\\":\\"").append(d.getFoodId() == null ? "" : d.getFoodId()).append("\\",")
+                        .append("\\"itemIds\\":\\"").append(d.getItemIds()).append("\\",")
+                        .append("\\"bundlePrice\\":").append(d.getBundlePrice()).append(",")
+                        .append("\\"minSpend\\":").append(d.getMinimumSpend()).append(",")
+                        .append("\\"maxDiscount\\":").append(d.getMaxDiscount()).append(",")
+                        .append("\\"active\\":").append(d.isActive())
+                        .append("}");
+                }
+                response.append("]");
+                sendResponse(exchange, 200, response.toString());
+                return;
+            }
+
+            if ("PUT".equals(exchange.getRequestMethod())) {
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
+
+                try {
+                    String[] promotions = extractJsonObjects(body.toString(), "promotions");
+                    discountManager.clearDiscounts();
+
+                    for (String promotion : promotions) {
+                        String id = extractJsonValue(promotion, "id");
+                        String name = extractJsonValue(promotion, "name");
+                        String type = extractJsonValue(promotion, "type").toUpperCase();
+                        if ("PERCENTAGE".equals(type)) type = "ORDER";
+
+                        String percentText = extractJsonValue(promotion, "percent");
+                        if ("null".equals(percentText) || percentText.isEmpty()) percentText = "0";
+                        double percent = Double.parseDouble(percentText);
+
+                        String foodId = extractJsonValue(promotion, "itemId");
+                        if ("null".equals(foodId) || foodId.isEmpty()) foodId = null;
+
+                        String itemIds = extractJsonValue(promotion, "itemIds");
+                        if ("null".equals(itemIds)) itemIds = "";
+
+                        double bundlePrice = Double.parseDouble(
+                                extractJsonValue(promotion, "bundlePrice"));
+                        double minSpend = Double.parseDouble(
+                                extractJsonValue(promotion, "minSpend"));
+                        double maxDiscount = Double.parseDouble(
+                                extractJsonValue(promotion, "maxDiscount"));
+                        boolean active = Boolean.parseBoolean(
+                                extractJsonValue(promotion, "active"));
+
+                        Discount discount = new Discount(
+                                id, name, type, percent, foodId,
+                                itemIds, bundlePrice, minSpend,
+                                maxDiscount, active);
+                        discountManager.addDiscount(discount);
+                    }
+
+                    discountFileManager.saveDiscounts(discountManager);
+                    sendResponse(exchange, 200,
+                            "{\\"success\\":true,\\"message\\":\\"Promotions saved\\"}");
+                } catch (Exception e) {
+                    sendResponse(exchange, 400,
+                            "{\\"success\\":false,\\"message\\":\\"Invalid promotion data\\"}");
+                }
+                return;
+            }
+
+            sendResponse(exchange, 405, "{\\"error\\":\\"Method not allowed\\"}");
+        });
+
         server.createContext("/api/orders", exchange -> {
 
             exchange.getResponseHeaders().add(
