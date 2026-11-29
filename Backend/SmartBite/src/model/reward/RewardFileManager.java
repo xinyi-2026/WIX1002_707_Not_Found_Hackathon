@@ -23,7 +23,7 @@ public class RewardFileManager {
     }
 
     // Save reward accounts
-    public void saveRewards(RewardManager rewardManager) {
+    public void saveRewards(RewardManager rewardManager) throws IOException {
 
         if (rewardManager == null) {
             throw new IllegalArgumentException(
@@ -45,10 +45,6 @@ public class RewardFileManager {
 
             System.out.println("Rewards saved successfully!");
 
-        } catch (IOException e) {
-            System.out.println(
-                    "Error saving rewards: " + e.getMessage()
-            );
         }
     }
 
