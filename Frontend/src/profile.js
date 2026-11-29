@@ -329,10 +329,26 @@ function renderRewards() {
     currentUser.email?.toLowerCase()
   );
 
-  const totalPoints = userOrders.reduce(
-    (sum, order) => sum + (Number(order.earnedPoints) || 0),
-    0
-  );
+  const earnedPoints = userOrders.reduce(
+  (sum, order) => sum + Math.max(
+    0,
+    Number(order.earnedPoints) || 0
+  ),
+  0
+);
+
+const redeemedPoints = userOrders.reduce(
+  (sum, order) => sum + Math.max(
+    0,
+    Number(order.redeemedPoints) || 0
+  ),
+  0
+);
+
+const totalPoints = Math.max(
+  0,
+  earnedPoints - redeemedPoints
+);
 
   let membership = 'Bronze';
 

@@ -185,6 +185,101 @@ function calculateCheckoutTotals() {
 
   return calculateCartDiscounts(cart, addOns);
 }
+/* =========================
+   SmartBite Points Redemption
+========================= */
+
+const POINTS_PER_RM = 50;
+
+// Get the current student's remaining points
+function getAvailableRewardPoints() {
+  try {
+    const orders = JSON.parse(
+      localStorage.getItem('smartbiteOrders') || '[]'
+    );
+
+    if (!Array.isArray(orders)) return 0;
+
+    const studentEmail = currentUser.email?.toLowerCase();
+
+    const userOrders = orders.filter(order =>
+      order.customer?.email?.toLowerCase() === studentEmail
+    );
+
+    const earnedPoints = userOrders.reduce(
+      (sum, order) => sum + Math.max(0, Number(order.earnedPoints) || 0),
+      0
+    );
+
+    const redeemedPoints = userOrders.reduce(
+      (sum, order) => sum + Math.max(0, Number(order.redeemedPoints) || 0),
+      0
+    );
+
+    return Math.max(0, earnedPoints - redeemedPoints);
+
+  } catch (error) {
+    return 0;
+  }
+}
+
+// Calculate automatic points redemption
+function calculatePointsRedemption(totals) {
+  const toggle = document.getElementById('use-reward-points');
+
+  const availablePoints = getAvailableRewardPoints();
+
+  if (!toggle?.checked || availablePoints <= 0) {
+    return {
+      availablePoints,
+      redeemedPoints: 0,
+      discount: 0
+    };
+  }
+
+  // Do not allow points discount to exceed the order total
+  const maxRedeemablePoints = Math.floor(
+    Math.max(0, totals.total) * POINTS_PER_RM + 0.000001
+  );
+
+  const redeemedPoints = Math.min(
+    availablePoints,
+    maxRedeemablePoints
+  );
+
+  return {
+    availablePoints,
+    redeemedPoints,
+    discount: redeemedPoints / POINTS_PER_RM
+  };
+}
+
+// Display available points
+function displayAvailableRewardPoints() {
+  const balanceElement = document.getElementById(
+    'checkout-points-balance'
+  );
+
+  const toggle = document.getElementById('use-reward-points');
+
+  if (!balanceElement || !toggle) return;
+
+  const availablePoints = getAvailableRewardPoints();
+
+  balanceElement.textContent =
+    `${availablePoints} points available`;
+
+  toggle.disabled = availablePoints <= 0;
+
+  if (availablePoints <= 0) {
+    toggle.checked = false;
+  }
+}
+
+// Update points discount when the switch changes
+document
+  .getElementById('use-reward-points')
+  ?.addEventListener('change', updateCheckoutSummary);
 
 /* =========================
    Display Order Items
@@ -238,6 +333,7 @@ function renderCheckoutItems() {
 
 function updateCheckoutSummary() {
   const totals = calculateCheckoutTotals();
+  const points = calculatePointsRedemption(totals);
 
   document.getElementById('checkout-subtotal').textContent =
     formatRM(totals.subtotal);
@@ -245,8 +341,14 @@ function updateCheckoutSummary() {
   document.getElementById('checkout-addons').textContent =
     formatRM(totals.addOns);
 
+  document.getElementById('checkout-discounts').textContent =
+    `-${formatRM(totals.discountTotal)}`;
+
+  document.getElementById('checkout-points-discount').textContent =
+    `-${formatRM(points.discount)}`;
+
   document.getElementById('checkout-total').textContent =
-    formatRM(totals.total);
+    formatRM(Math.max(0, totals.total - points.discount));
 
   const button = document.getElementById(
     'continue-to-pickup'
@@ -255,28 +357,17 @@ function updateCheckoutSummary() {
   if (button) {
     button.disabled = cart.length === 0;
   }
-  document.getElementById('checkout-subtotal').textContent =
-  formatRM(totals.subtotal);
 
-document.getElementById('checkout-addons').textContent =
-  formatRM(totals.addOns);
+  const promotionContainer = document.getElementById(
+    'checkout-active-promotions'
+  );
 
-document.getElementById('checkout-discounts').textContent =
-  `-${formatRM(totals.discountTotal)}`;
-
-document.getElementById('checkout-total').textContent =
-  formatRM(totals.total);
-
-const promotionContainer = document.getElementById(
-  'checkout-active-promotions'
-);
-
-if (promotionContainer) {
-  promotionContainer.innerHTML =
-    totals.appliedPromotions.map((promotion) => `
-      <div class="cart-promotion-message">✓ ${promotion}</div>
-    `).join('');
-}
+  if (promotionContainer) {
+    promotionContainer.innerHTML =
+      totals.appliedPromotions.map(promotion => `
+        <div class="cart-promotion-message">✓ ${escapeHTML(promotion)}</div>
+      `).join('');
+  }
 }
 /* =========================
    Promotion Congratulations Popup
@@ -421,16 +512,27 @@ document
     )?.value;
 
     const totals = calculateCheckoutTotals();
+const points = calculatePointsRedemption(totals);
 
-    const orderDraft = {
+const finalTotal = Math.max(
+  0,
+  totals.total - points.discount
+);
+
+const orderDraft = {
   customer: currentUser,
   items: cart,
   paymentMethod,
   subtotal: totals.subtotal,
   addOns: totals.addOns,
   discountTotal: totals.discountTotal,
-  appliedPromotions: totals.appliedPromotions,
-  total: totals.total,
+appliedPromotions: totals.appliedPromotions,
+
+pointsEnabled: points.redeemedPoints > 0,
+redeemedPoints: points.redeemedPoints,
+pointsDiscount: points.discount,
+
+total: finalTotal,
   createdAt: new Date().toISOString()
 };
 
@@ -448,6 +550,7 @@ document
 
 displayCustomerInformation();
 renderCheckoutItems();
+displayAvailableRewardPoints();
 updateCheckoutSummary();
 
 // Show promotion congratulations if eligible

@@ -111,10 +111,33 @@
         </div>
 
         <div class="checkout-summary-row">
-            <span>Discounts</span>
-            <strong id="checkout-discounts">RM 0.00</strong>
-        </div>
-        <div class="checkout-summary-divider"></div>
+  <span>Discounts</span>
+  <strong id="checkout-discounts">RM 0.00</strong>
+</div>
+
+<!-- SmartBite Points Redemption -->
+<div class="checkout-points-section">
+  <label class="checkout-points-toggle">
+    <span>
+      <strong>Use SmartBite Points</strong>
+      <small id="checkout-points-balance">Loading points...</small>
+    </span>
+
+    <input
+      type="checkbox"
+      id="use-reward-points"
+    />
+
+    <span class="points-toggle-slider"></span>
+  </label>
+
+  <div class="checkout-summary-row">
+    <span>Points Discount</span>
+    <strong id="checkout-points-discount">RM 0.00</strong>
+  </div>
+</div>
+
+<div class="checkout-summary-divider"></div>
 
         <div class="checkout-total">
           <span>Total</span>

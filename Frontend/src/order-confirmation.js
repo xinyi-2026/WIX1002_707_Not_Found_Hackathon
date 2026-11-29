@@ -153,7 +153,15 @@ const total = draft.total !== undefined
   ? Number(draft.total)
   : Math.max(0, subtotal + addOns - discountTotal);
 
-  
+  const redeemedPoints = Math.max(
+  0,
+  Math.floor(Number(draft.redeemedPoints) || 0)
+);
+
+const pointsDiscount = Math.max(
+  0,
+  Number(draft.pointsDiscount) || 0
+);
 
   // Generate a stable order number
   if (!draft.orderId) {
@@ -169,7 +177,7 @@ const total = draft.total !== undefined
 
   const orderPayload = {
   orderId: draft.orderId,
-  userId: user.campusId,
+  userId: String(user.campusId || '').trim(),
   pickupSlotId: draft.pickup.slotId,
   items: draft.items.map(item => ({
     foodId: item.foodId,
@@ -179,7 +187,14 @@ const total = draft.total !== undefined
 };
 
 
-  // Save the order in the Java backend first
+  // Check whether this order has already been confirmed
+const previouslySavedOrder = readJSON(
+  'smartbiteOrders',
+  []
+).find(order => order.orderId === draft.orderId);
+
+// Save the order in the Java backend only once
+if (!previouslySavedOrder) {
   try {
     const response = await fetch(`${API_BASE_URL}/orders`, {
       method: 'POST',
@@ -196,28 +211,34 @@ const total = draft.total !== undefined
       return;
     }
 
-    console.log('Order saved in Java backend:', result);
-
   } catch (error) {
-    console.error('Order API error:', error);
     alert('Cannot connect to the SmartBite server. Please try again.');
     return;
   }
-
+}
   // Store the confirmed order only once
-// Store the confirmed order only once
-const savedOrders = readJSON('smartbiteOrders', []);32
+const savedOrders = readJSON('smartbiteOrders', []);
 
 const existingOrder = savedOrders.find(
-  (order) => order.orderId === draft.orderId
+  order => order.orderId === draft.orderId
 );
 
 // Generate a queue number for each pickup date
 if (existingOrder) {
-  // Reuse the existing queue number if this order was already saved
-  draft.queueNumber = existingOrder.queueNumber || draft.queueNumber;
-} else if (!draft.queueNumber) {
+  // Reuse existing order information to prevent duplicate redemption
+  draft.queueNumber =
+    existingOrder.queueNumber || draft.queueNumber;
 
+  draft.earnedPoints =
+    Number(existingOrder.earnedPoints) || 0;
+
+  draft.redeemedPoints =
+    Number(existingOrder.redeemedPoints) || 0;
+
+  draft.pointsDiscount =
+    Number(existingOrder.pointsDiscount) || 0;
+
+} else {
   const sameDayOrders = savedOrders.filter(
     order => order.pickup?.date === draft.pickup.date
   );
@@ -235,10 +256,19 @@ if (existingOrder) {
 
   draft.queueNumber =
     `Q${String(highestQueueNumber + 1).padStart(3, '0')}`;
-}
 
-if (!existingOrder) {
   draft.confirmedAt = new Date().toISOString();
+
+  // Save redeemed points only after backend confirmation succeeds
+  draft.redeemedPoints = Math.max(
+    0,
+    Math.floor(Number(draft.redeemedPoints) || 0)
+  );
+
+  draft.pointsDiscount = Math.max(
+    0,
+    Number(draft.pointsDiscount) || 0
+  );
 
   // Reward points: RM1 spent = 1 point
   draft.earnedPoints = Math.floor(Math.max(0, total));
@@ -249,9 +279,6 @@ if (!existingOrder) {
     'smartbiteOrders',
     JSON.stringify(savedOrders)
   );
-} else {
-  // Prevent duplicate reward points
-  draft.earnedPoints = Number(existingOrder.earnedPoints) || 0;
 }
 
   // Keep the order draft for this confirmation page
@@ -448,6 +475,10 @@ window.addEventListener('storage', (event) => {
     formatRM(addOns);
 document.getElementById('confirmation-discounts').textContent =
   `-${formatRM(discountTotal)}`;
-  document.getElementById('confirmation-total').textContent =
-    formatRM(total);
+
+document.getElementById('confirmation-points-discount').textContent =
+  `-${formatRM(pointsDiscount)}`;
+
+document.getElementById('confirmation-total').textContent =
+  formatRM(total);
 }
