@@ -1445,8 +1445,13 @@ public class ApiServer {
             try {
                 quantity = Integer.parseInt(quantityText);
             } catch (NumberFormatException e) {
-                throw new InvalidFoodException(
+                throw new InvalidCartException(
                         "Invalid item quantity!");
+            }
+
+            if (quantity <= 0) {
+                throw new InvalidCartException(
+                        "Quantity must be greater than zero!");
             }
 
             Food food = foodManager.searchFoodById(foodId);
