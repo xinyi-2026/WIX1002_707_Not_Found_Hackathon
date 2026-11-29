@@ -807,6 +807,7 @@ function loadVendorMenuItems() {
     return [...defaultVendorMenuItems];
   }
 }
+
 let vendorMenuItems = loadVendorMenuItems();
 window.smartbiteGetStaffMenu = () => vendorMenuItems;
 const vendorIngredients = [
@@ -1698,33 +1699,28 @@ const foodIngredientRequirements = {
 
 /* Automatically Update Food Availability */
 
+
 function getFoodIngredientIds(foodId) {
   const food = vendorMenuItems.find(
     item => Number(item.id) === Number(foodId)
   );
 
-  function normalizeIngredientId(id) {
-    const value = String(id);
+  // Get the actual backend food ID, e.g. F001
+  const backendFoodId = food?.foodId ||
+    (String(foodId).startsWith('F')
+      ? String(foodId)
+      : `F${String(foodId).padStart(3, '0')}`);
 
-    if (/^\d+$/.test(value)) {
-      return `I${value.padStart(3, '0')}`;
-    }
-
-    return value;
+  // Read ingredient relationships from the Java backend
+  if (Array.isArray(foodIngredientRelationships)) {
+    return foodIngredientRelationships
+      .filter(item => item.foodId === backendFoodId)
+      .map(item => item.ingredientId);
   }
 
-  // Newly added food items
-  if (food && Array.isArray(food.ingredients)) {
-    return food.ingredients.map(item =>
-      normalizeIngredientId(item.id)
-    );
-  }
-
-  // Existing food items
-  return (foodIngredientRequirements[foodId] || []).map(
-    normalizeIngredientId
-  );
+  return [];
 }
+
 
 
 function updateFoodAvailability() {
@@ -1776,11 +1772,13 @@ function updateFoodAvailability() {
 
 function updateIngredientUsedIn() {
   vendorIngredients.forEach(ingredient => {
+    const ingredientId = String(ingredient.id).startsWith('I')
+      ? String(ingredient.id)
+      : `I${String(ingredient.id).padStart(3, '0')}`;
+
     const usedFoods = vendorMenuItems
       .filter(food =>
-        getFoodIngredientIds(food.id).includes(
-          Number(ingredient.id)
-        )
+        getFoodIngredientIds(food.id).includes(ingredientId)
       )
       .map(food => food.name);
 
@@ -2024,6 +2022,7 @@ async function loadIngredientsFromBackend() {
 
     // Recalculate food availability
     updateFoodAvailability();
+    updateIngredientUsedIn();
 
     console.log('Ingredients loaded from Java backend');
 
@@ -2089,7 +2088,7 @@ function renderIngredientInventory() {
                           <span class="stock-edit-unit">${ingredient.unit}</span>
                         </div>
                       `
-                      : `${ingredient.quantity} ${ingredient.unit}`
+                      : `${Number(ingredient.quantity.toFixed(2))} ${ingredient.unit}`
                   }
                 </td>
 
@@ -3438,7 +3437,7 @@ function getFoodIngredientUsage(foodId) {
   if (food && Array.isArray(food.ingredients)) {
     return Object.fromEntries(
       food.ingredients.map(ingredient => [
-        Number(ingredient.id),
+        getNumericIngredientId(ingredient.id),
         Number(ingredient.amount)
       ])
     );
@@ -3449,6 +3448,11 @@ function getFoodIngredientUsage(foodId) {
 }
 const INVENTORY_KEY = 'smartbiteIngredients';
 const CAPACITY_KEY = 'smartbitePickupCapacity';
+
+function getNumericIngredientId(id) {
+  const match = String(id).trim().match(/^I?0*(\d+)$/i);
+  return match ? Number(match[1]) : Number(id);
+}
 
 function loadCurrentInventory() {
   let saved = [];
@@ -3463,18 +3467,25 @@ function loadCurrentInventory() {
 
   const savedMap = new Map(
     Array.isArray(saved)
-      ? saved.map(item => [Number(item.id), Number(item.quantity)])
+      ? saved.map(item => [
+          getNumericIngredientId(item.id),
+          Number(item.quantity)
+        ])
       : []
   );
 
-  return vendorIngredients.map(item => ({
-    ...item,
-    quantity: savedMap.has(item.id) &&
-  Number.isFinite(savedMap.get(item.id)) &&
-  savedMap.get(item.id) >= 0
-    ? savedMap.get(item.id)
-    : item.quantity
-  }));
+  return vendorIngredients.map(item => {
+    const numericId = getNumericIngredientId(item.id);
+
+    return {
+      ...item,
+      quantity: savedMap.has(numericId) &&
+        Number.isFinite(savedMap.get(numericId)) &&
+        savedMap.get(numericId) >= 0
+          ? savedMap.get(numericId)
+          : item.quantity
+    };
+  });
 }
 
 
@@ -3489,7 +3500,7 @@ async function saveCurrentInventory(inventory) {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            ingredientId: String(updated.id),
+            ingredientId: `I${String(getNumericIngredientId(updated.id)).padStart(3, '0')}`,
             quantity: Number(updated.quantity)
           })
         }
@@ -3555,7 +3566,7 @@ function deductOrderInventory(order) {
   // Check all ingredients before deducting anything
   for (const [id, amount] of Object.entries(usage)) {
     const ingredient = inventory.find(
-      item => item.id === Number(id)
+      item => getNumericIngredientId(item.id) === getNumericIngredientId(id)
     );
 
     if (!ingredient || ingredient.quantity < amount) {
@@ -3569,7 +3580,7 @@ function deductOrderInventory(order) {
   // Deduct after all checks pass
   Object.entries(usage).forEach(([id, amount]) => {
     const ingredient = inventory.find(
-      item => item.id === Number(id)
+      item => getNumericIngredientId(item.id) === getNumericIngredientId(id)
     );
 
     ingredient.quantity = Number(
@@ -3595,7 +3606,7 @@ function restoreOrderInventory(order) {
 
   Object.entries(order.inventoryUsage || {}).forEach(([id, amount]) => {
     const ingredient = inventory.find(
-      item => item.id === Number(id)
+      item => getNumericIngredientId(item.id) === getNumericIngredientId(id)
     );
 
     if (ingredient) {

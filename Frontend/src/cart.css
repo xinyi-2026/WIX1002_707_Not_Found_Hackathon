@@ -195,17 +195,21 @@ body {
 
 .remove-item-button {
   border: none;
-  background: transparent;
-  color: #B9A99D;
-  font-size: 19px;
+  background: #dc3545;
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: background 0.2s, transform 0.2s;
 }
 
 .remove-item-button:hover {
-  color: #C65D52;
+  background: #b02a37;
+  transform: scale(1.05);
 }
-
 /* Food Customization */
 
 .cart-item-options {

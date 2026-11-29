@@ -427,6 +427,10 @@ button.pickup-slot-card:disabled {
   cursor: pointer;
 }
 
+.show-more-slots-button[hidden] {
+  display: none !important;
+}
+
 .show-more-slots-button:hover {
   background: var(--orange-light);
 }

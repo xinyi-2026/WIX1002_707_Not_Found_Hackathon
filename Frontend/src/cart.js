@@ -296,12 +296,12 @@ const foodImage = item.image
               </div>
 
               <button
-                class="remove-item-button"
-                type="button"
-                data-cart-action="remove"
-                data-item-id="${item.id}"
-                aria-label="Remove ${escapeHTML(item.name)}"
-              >×</button>
+              class="remove-item-button"
+              type="button"
+              data-cart-action="remove"
+              data-item-id="${item.id}"
+              aria-label="Remove ${escapeHTML(item.name)}"
+            >×</button>
             </div>
 
             <div class="cart-item-options">
@@ -341,7 +341,6 @@ const foodImage = item.image
                   type="button"
                   data-cart-action="decrease"
                   data-item-id="${item.id}"
-                  ${item.quantity <= 1 ? 'disabled' : ''}
                 >−</button>
 
                 <span>${item.quantity}</span>
@@ -466,8 +465,12 @@ cartPageItems?.addEventListener('click', (event) => {
   }
 
   if (action === 'decrease') {
-    item.quantity = Math.max(1, item.quantity - 1);
+  item.quantity--;
+
+  if (item.quantity <= 0) {
+    cart = cart.filter((food) => food.id !== itemId);
   }
+}
 
   if (action === 'remove') {
     cart = cart.filter((food) => food.id !== itemId);

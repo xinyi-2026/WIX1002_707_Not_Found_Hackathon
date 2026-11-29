@@ -22,6 +22,7 @@ import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
 import model.exceptions.InvalidCartException;
 import model.user.UserManager;
+import model.user.User;
 
 public class ApiServer {
     
@@ -530,11 +531,16 @@ public class ApiServer {
                 orderId = extractJsonValue(json, "orderId");
                 String userId = extractJsonValue(json, "userId");
                 
-                // Validate that the customer exists.
-                if (userManager.getUserById(userId) == null) {
+               // Find the customer using their campus ID.
+                User customer = userManager.getUserByCampusId(userId);
+
+                if (customer == null) {
                     throw new IllegalArgumentException(
                             "Customer not found!");
                 }
+
+                // Use the customer's internal user ID for order creation.
+                userId = customer.getUserId();
 
                 String pickupSlotId =
                         extractJsonValue(json, "pickupSlotId");

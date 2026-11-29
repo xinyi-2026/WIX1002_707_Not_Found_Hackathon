@@ -5,3 +5,12 @@ SB68632787|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0
 SB72526850|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB74565056|F011|Spring Rolls|5.5|1|sauce=regular;portion=regular|0.0
 O_TEST_001|F002|Nasi Lemak|7.5|1||0.0
+O_TEST_002|F002|Nasi Lemak|7.5|1||0.0
+SB36247263|F012|Iced Milo|3.5|1|iceLevel=normal;sugarLevel=normal|0.0
+SB36247263|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB37723676|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB38141129|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB39951418|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB40924897|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB44071039|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addEgg=yes|1.0
+SB44071039|F013|Teh Tarik|3.0|1|iceLevel=normal;sugarLevel=normal|0.0

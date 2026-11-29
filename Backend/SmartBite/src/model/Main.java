@@ -10,6 +10,9 @@ import model.reward.*;
 import model.discount.*;
 import java.io.IOException;
 import model.api.ApiServer;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import model.exceptions.InvalidPickupException;
 
 public class Main {
 
@@ -31,7 +34,7 @@ public class Main {
                 );
 
         OrderManager orderManager = new OrderManager(200);
-        PickupManager pickupManager = new PickupManager(200);
+        PickupManager pickupManager = new PickupManager(300);
         RewardManager rewardManager = new RewardManager(100);
         DiscountManager discountManager = new DiscountManager(100);
 
@@ -79,6 +82,7 @@ public class Main {
         );
 
         pickupFileManager.loadPickupSlots(pickupManager);
+        generatePickupSlots(pickupManager, pickupFileManager);
 
         orderFileManager.loadOrders(
                 orderManager, foodManager
@@ -112,5 +116,92 @@ public class Main {
             pickupFileManager
         );
         apiServer.start();
+    }
+    
+        private static void generatePickupSlots(
+            PickupManager manager,
+            PickupFileManager fileManager) throws IOException {
+
+        LocalDate today = LocalDate.now();
+        boolean slotsGenerated = false;
+
+        // Generate slots for today and the next 6 days.
+        for (int day = 0; day < 7; day++) {
+
+            LocalDate date = today.plusDays(day);
+
+            String dateString = date.toString();
+            String dateId = date.format(
+                    DateTimeFormatter.BASIC_ISO_DATE
+            );
+
+            int slotNumber = 1;
+
+            // 9:00 AM to 5:00 PM, every 15 minutes.
+            for (int start = 9 * 60; start < 17 * 60; start += 15) {
+
+                int end = start + 15;
+
+                String time = String.format(
+                        "%02d:%02d-%02d:%02d",
+                        start / 60,
+                        start % 60,
+                        end / 60,
+                        end % 60
+                );
+
+                boolean exists = false;
+
+                // Preserve existing slots and bookings.
+                for (int i = 0; i < manager.getCount(); i++) {
+
+                    PickupSlot existing = manager.getSlot(i);
+
+                    if (existing.getDate().equals(dateString)
+                            && existing.getTime().equals(time)) {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (!exists) {
+
+                    String slotId = String.format(
+                            "P%s%02d",
+                            dateId,
+                            slotNumber
+                    );
+
+                    try {
+                        manager.addSlot(
+                                new PickupSlot(
+                                        slotId,
+                                        dateString,
+                                        time,
+                                        10
+                                )
+                        );
+
+                        slotsGenerated = true;
+
+                    } catch (InvalidPickupException e) {
+                        throw new IllegalStateException(
+                                "Unable to generate pickup slot: "
+                                + e.getMessage()
+                        );
+                    }
+                }
+
+                slotNumber++;
+            }
+        }
+
+        // Persist generated slots.
+        if (slotsGenerated) {
+            fileManager.savePickupSlots(manager);
+            System.out.println(
+                    "Pickup slots generated successfully!"
+            );
+        }
     }
 }

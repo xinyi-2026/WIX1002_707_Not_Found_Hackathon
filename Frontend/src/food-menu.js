@@ -208,6 +208,9 @@ async function loadBackendFoods() {
   }
 }
 
+
+
+
 function getMenuItems() {
   try {
     const saved = JSON.parse(
@@ -219,29 +222,43 @@ function getMenuItems() {
     );
 
     const savedItems = Array.isArray(saved) ? saved : [];
+
     const deletedIds = new Set(
       Array.isArray(deleted) ? deleted.map(Number) : []
-    );
-
-    const savedMap = new Map(
-      savedItems.map(item => [Number(item.id), item])
     );
 
     const sourceItems = Array.isArray(backendFoodItems)
       ? backendFoodItems
       : sampleFoodItems;
 
+    const matchesFood = (a, b) => {
+      if (a.foodId && b.foodId) {
+        return a.foodId === b.foodId;
+      }
+
+      return a.name?.trim().toLowerCase() ===
+        b.name?.trim().toLowerCase();
+    };
+
     const defaultItems = sourceItems
       .filter(item => !deletedIds.has(Number(item.id)))
-      .map(item => ({
-        ...item,
-        ...(savedMap.get(Number(item.id)) || {})
-      }));
+      .map(item => {
+        const savedItem = savedItems.find(saved =>
+          matchesFood(saved, item)
+        );
+
+        return {
+          ...item,
+          ...(savedItem || {}),
+          // Always preserve backend identity
+          id: item.id,
+          foodId: item.foodId,
+          name: item.name
+        };
+      });
 
     const newItems = savedItems.filter(item =>
-      !sourceItems.some(
-        defaultItem => Number(defaultItem.id) === Number(item.id)
-      ) &&
+      !sourceItems.some(source => matchesFood(item, source)) &&
       !deletedIds.has(Number(item.id))
     );
 
@@ -252,6 +269,8 @@ function getMenuItems() {
     return sampleFoodItems;
   }
 }
+
+
 
 /* =========================
    Shared Ingredient Availability

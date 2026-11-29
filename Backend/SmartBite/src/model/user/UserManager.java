@@ -170,4 +170,20 @@ public class UserManager {
 
         return null;
     }
+    
+    // Get user by campus ID
+    public User getUserByCampusId(String campusId) {
+
+        if (campusId == null) {
+            return null;
+        }
+
+        for (int i = 0; i < count; i++) {
+            if (users[i].getCampusId().equalsIgnoreCase(campusId)) {
+                return users[i];
+            }
+        }
+
+        return null;
+    }
 }

@@ -1,12 +1,12 @@
-I004|Yellow Noodles|11.64|kg|3.0
+I004|Yellow Noodles|11.82|kg|3.0
 I005|Potatoes|1.0|kg|2.0
-I006|Milo Powder|6.0|kg|2.0
-I007|Tea Leaves|4.0|kg|1.0
+I006|Milo Powder|5.97|kg|2.0
+I007|Tea Leaves|3.99|kg|1.0
 I008|Oranges|2.0|kg|2.0
-I009|Milk|5.0|bottle|5.0
-I010|Rice|9.600000000000001|kg|5.0
-I011|Chicken|0.1|kg|5.0
-I012|Eggs|3.0|trays|2.0
+I009|Milk|5.800000000000001|bottle|5.0
+I010|Rice|8.400000000000004|kg|5.0
+I011|Chicken|4.3999999999999995|kg|5.0
+I012|Eggs|0.0|trays|2.0
 I013|Spring Roll Wrappers|1.95|packs|1.0
 I014|Mixed Vegetables|1.92|kg|0.5
 I015|Cooking Oil|1.99|litres|0.5

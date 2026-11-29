@@ -98,18 +98,43 @@ const showMoreButton = document.getElementById('show-more-slots');
     const today = getTodayDate();
 
     backendPickupSlots = slots.filter(slot =>
-      slot.date >= today &&
-      slot.availableCapacity > 0
+      slot.date >= today
     );
 
-    if (!backendPickupSlots.some(slot => slot.date === selectedDate)) {
-      const availableDates = backendPickupSlots
-        .map(slot => slot.date)
-        .sort();
+    if (!alreadyConfirmed) {
+      const now = new Date();
 
-      if (availableDates.length > 0) {
-        selectedDate = availableDates[0];
-        dateInput.value = selectedDate;
+      const earliestAllowedStart =
+        now.getHours() * 60 +
+        now.getMinutes() +
+        PREPARATION_MINUTES;
+
+      const hasEligibleSlots = backendPickupSlots.some(slot => {
+        if (slot.date !== selectedDate) {
+          return false;
+        }
+
+        if (slot.date !== today) {
+          return true;
+        }
+
+        const startTime = slot.time.split('-')[0];
+        const [hours, minutes] = startTime.split(':').map(Number);
+
+        return hours * 60 + minutes >= earliestAllowedStart;
+      });
+
+      if (!hasEligibleSlots) {
+        const nextDate = [...new Set(
+          backendPickupSlots
+            .filter(slot => slot.date > today)
+            .map(slot => slot.date)
+        )].sort()[0];
+
+        if (nextDate) {
+          selectedDate = nextDate;
+          dateInput.value = nextDate;
+        }
       }
     }
 
@@ -219,16 +244,44 @@ const showMoreButton = document.getElementById('show-more-slots');
 
   // Generate the upcoming pickup windows
   function generateUpcomingSlots() {
-    return backendPickupSlots
-      .filter(slot => slot.date === selectedDate)
-      .map(slot => ({
-        slotId: slot.slotId,
-        window: slot.time,
-        maxOrders: slot.capacity,
-        bookedOrders: slot.bookedOrders,
-        remaining: slot.availableCapacity
-      }));
-  }
+  const now = new Date();
+
+  const earliestAllowedStart =
+    now.getHours() * 60 +
+    now.getMinutes() +
+    PREPARATION_MINUTES;
+
+  return backendPickupSlots
+    .filter(slot => {
+      if (slot.date !== selectedDate) {
+        return false;
+      }
+
+      // Future dates can show all available slots.
+      if (slot.date !== getTodayDate()) {
+        return true;
+      }
+
+      // Today's slots must allow 15 minutes of preparation.
+      const startTime = slot.time.split('-')[0];
+      const [hours, minutes] = startTime.split(':').map(Number);
+
+      const slotStartMinutes = hours * 60 + minutes;
+
+      return slotStartMinutes >= earliestAllowedStart;
+    })
+    .sort((a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.time.localeCompare(b.time)
+    )
+    .map(slot => ({
+      slotId: slot.slotId,
+      window: slot.time,
+      maxOrders: slot.capacity,
+      bookedOrders: slot.bookedOrders,
+      remaining: slot.availableCapacity
+    }));
+}
 
   function updateSelectionDisplay() {
     selectedTime.textContent =
@@ -247,9 +300,10 @@ const showMoreButton = document.getElementById('show-more-slots');
     const slots = generateUpcomingSlots();
 
     if (slots.length === 0) {
+      showMoreButton.hidden = true;
       slotsContainer.innerHTML = `
         <p class="no-pickup-slots">
-          No more pickup windows today.
+          No pickup windows are available for this date.
           Please choose another date.
         </p>
       `;
@@ -364,75 +418,72 @@ const showMoreButton = document.getElementById('show-more-slots');
     renderPickupSlots();
   });
 
-  // Confirm pickup time
-  
-  // Confirm pickup time
-  confirmButton.addEventListener('click', async () => {
+    
+// Confirm pickup time
+    confirmButton.addEventListener('click', async () => {
 
-    if (!selectedWindow || alreadyConfirmed) return;
+      if (!selectedWindow || alreadyConfirmed) return;
 
-    const selectedSlot = backendPickupSlots.find(slot =>
-      slot.date === selectedDate &&
-      slot.time === selectedWindow
-    );
-
-    if (!selectedSlot) {
-      statusMessage.textContent =
-        'Selected pickup slot is no longer available.';
-      return;
-    }
-
-    confirmButton.disabled = true;
-    statusMessage.textContent = 'Confirming your pickup reservation...';
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/pickup-reservations`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            slotId: selectedSlot.slotId
-          })
-        }
+      // Find the selected slot from backend data
+      const selectedSlot = backendPickupSlots.find(slot =>
+        slot.date === selectedDate &&
+        slot.time === selectedWindow
       );
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.error || 'Unable to reserve pickup slot.'
-        );
+      if (!selectedSlot) {
+        alert('Pickup slot not found. Please select another slot.');
+        return;
       }
 
-      orderDraft.pickup = {
-        date: selectedDate,
-        window: selectedWindow,
-        slotId: selectedSlot.slotId
-      };
+      confirmButton.disabled = true;
+      statusMessage.textContent = 'Reserving your pickup time...';
 
-      orderDraft.pickupConfirmed = true;
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/pickup-reservations`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              slotId: selectedSlot.slotId
+            })
+          }
+        );
 
-      localStorage.setItem(
-        ORDER_KEY,
-        JSON.stringify(orderDraft)
-      );
+        const result = await response.json();
 
-      window.location.href = 'order-confirmation.html';
+        if (!response.ok) {
+          throw new Error(result.error || 'Unable to reserve pickup slot.');
+        }
 
-    } catch (error) {
-      console.error('Pickup reservation failed:', error);
+        // Save the confirmed pickup information
+        orderDraft.pickup = {
+          date: selectedSlot.date,
+          window: selectedSlot.time,
+          slotId: selectedSlot.slotId
+        };
 
-      statusMessage.textContent = error.message;
+        orderDraft.pickupConfirmed = true;
 
-      await loadBackendPickupSlots();
+        localStorage.setItem(
+          ORDER_KEY,
+          JSON.stringify(orderDraft)
+        );
 
-      confirmButton.disabled = !selectedWindow;
-    }
-  });
+        // Continue to order confirmation
+        window.location.href = 'order-confirmation.html';
 
+      } catch (error) {
+        console.error('Pickup reservation failed:', error);
 
+        statusMessage.textContent = error.message;
+        alert(error.message);
+
+        confirmButton.disabled = false;
+      }
+    });
+    
   loadBackendPickupSlots();
 }
