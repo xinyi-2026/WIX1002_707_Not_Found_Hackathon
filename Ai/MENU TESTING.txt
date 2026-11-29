@@ -1,0 +1,17 @@
+FoodID | FoodItem            | Category | UnitPrice
+| :--- | :--- | :--- |:--- |
+F001   | Chicken Rice        | Rice     | 5.00
+F002   | Nasi Lemak          | Rice     | 4.00
+F003   | Economy Rice        | Rice     | 8.00
+F004   | Nasi Goreng Kampung | Rice     | 6.50
+F005   | Bihun Goreng        | Noodles  | 4.00
+F006   | Fried Noodles       | Noodles  | 4.50
+F007   | Mee Goreng          | Noodles  | 5.00
+F008   | Curry Mee           | Noodles  | 5.50
+F009   | Roti Canai          | Bread    | 1.50
+F010   | Roti Telur          | Bread    | 2.50
+F011   | Kaya Butter Toast   | Bread    | 2.50
+F012   | Teh O Ice           | Drink    | 2.00
+F013   | Kopi Ais            | Drink    | 2.50
+F014   | Sirap Bandung       | Drink    | 2.50
+F015   | Milo Ais            | Drink    | 3.00
