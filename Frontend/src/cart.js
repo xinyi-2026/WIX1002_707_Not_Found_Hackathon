@@ -1,4 +1,4 @@
-import { calculateCartDiscounts } from './discount-utils.js';
+import { calculateCartDiscounts, syncBackendPromotions } from './discount-utils.js';
 /* =========================
    SmartBite Cart Page
 ========================= */
@@ -502,7 +502,9 @@ proceedButton?.addEventListener('click', () => {
 });
 
 /* Initial Render */
-renderCartPage();
+syncBackendPromotions()
+  .catch(error => console.error('Using cached promotions:', error))
+  .finally(renderCartPage);
 // Refresh discounts when Staff activates or deactivates promotions
 window.addEventListener('storage', (event) => {
   if (event.key === 'smartbiteActivePromotions') {
