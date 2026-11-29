@@ -1,4 +1,4 @@
-import { calculateCartDiscounts } from './discount-utils.js';
+import { calculateCartDiscounts, syncBackendPromotions } from './discount-utils.js';
 /* =========================
    SmartBite Checkout
 ========================= */
@@ -546,13 +546,15 @@ total: finalTotal,
 
 /* Initial Display */
 
+syncBackendPromotions()
+  .catch(error => console.error('Using cached promotions:', error))
+  .finally(() => {
+    displayCustomerInformation();
+    renderCheckoutItems();
+    displayAvailableRewardPoints();
+    updateCheckoutSummary();
 
-
-displayCustomerInformation();
-renderCheckoutItems();
-displayAvailableRewardPoints();
-updateCheckoutSummary();
-
-// Show promotion congratulations if eligible
-const initialTotals = calculateCheckoutTotals();
-showPromotionCongratulations(initialTotals);
+    // Show promotion congratulations if eligible
+    const initialTotals = calculateCheckoutTotals();
+    showPromotionCongratulations(initialTotals);
+  });
