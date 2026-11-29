@@ -527,7 +527,7 @@ public class ApiServer {
                         .append("\"bundlePrice\":").append(d.getBundlePrice()).append(",")
                         .append("\"minSpend\":").append(d.getMinimumSpend()).append(",")
                         .append("\"maxDiscount\":").append(d.getMaxDiscount()).append(",")
-                        .append("\"active\":").append(d.isActive())
+                        .append("\"active\":").append(d.isActive() && (!"BUNDLE".equalsIgnoreCase(d.getType()) || (!d.getItemIds().isEmpty() && d.getBundlePrice() > 0)))
                         .append("}");
                 }
                 response.append("]");
