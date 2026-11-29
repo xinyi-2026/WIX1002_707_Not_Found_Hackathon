@@ -4249,7 +4249,7 @@ window.addEventListener('smartbite:orders-updated', () => {
     const data = JSON.parse(localStorage.getItem(PROMO_KEY) || '[]');
 
     return Array.isArray(data)
-      ? data.map((promo) => ({
+      ? data.filter(promo => promo.active === true).map((promo) => ({
           ...promo,
           id: String(promo.id)
         }))
@@ -4271,7 +4271,16 @@ window.addEventListener('smartbite:orders-updated', () => {
   }
 
   function savePromotions(promotions) {
-    const normalized = promotions.map(promo => ({
+    let inactivePromotions = [];
+    try {
+      inactivePromotions = JSON.parse(localStorage.getItem(PROMO_KEY) || '[]')
+        .filter(promo => promo.active === false);
+    } catch (error) {
+      inactivePromotions = [];
+    }
+
+    const allPromotions = [...promotions, ...inactivePromotions];
+    const normalized = allPromotions.map(promo => ({
       ...promo,
       type: promo.type === 'percentage' ? 'order' : promo.type,
       itemId: promo.itemId !== undefined && promo.itemId !== null
@@ -4292,7 +4301,7 @@ window.addEventListener('smartbite:orders-updated', () => {
       body: JSON.stringify({ promotions: normalized })
     }).then(async response => {
       if (!response.ok) throw new Error('Unable to save promotions to backend.');
-      localStorage.setItem(PROMO_KEY, JSON.stringify(promotions));
+      localStorage.setItem(PROMO_KEY, JSON.stringify(allPromotions));
       window.dispatchEvent(new CustomEvent('smartbite:promotions-updated'));
     }).catch(error => {
       console.error(error);
