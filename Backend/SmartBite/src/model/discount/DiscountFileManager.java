@@ -17,7 +17,7 @@ public class DiscountFileManager {
         this.fileName = fileName.trim();
     }
 
-    public void saveDiscounts(DiscountManager manager) throws IOException {
+    public void saveDiscounts(DiscountManager manager) {
         if (manager == null) throw new IllegalArgumentException("Discount manager cannot be null!");
 
         try (FileWriter writer = new FileWriter(fileName)) {
@@ -34,6 +34,8 @@ public class DiscountFileManager {
                         + d.getBundlePrice() + "|"
                         + d.getMaxDiscount() + "\n");
             }
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to save discounts: " + e.getMessage(), e);
         }
     }
 
