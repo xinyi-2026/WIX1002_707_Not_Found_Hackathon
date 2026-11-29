@@ -518,16 +518,16 @@ public class ApiServer {
                     Discount d = discountManager.getDiscountByIndex(i);
                     if (i > 0) response.append(",");
                     response.append("{")
-                        .append("\\"id\\":\\"").append(d.getDiscountId()).append("\\",")
-                        .append("\\"name\\":\\"").append(d.getName()).append("\\",")
-                        .append("\\"type\\":\\"").append(d.getType().toLowerCase()).append("\\",")
-                        .append("\\"percent\\":").append(d.getDiscountValue()).append(",")
-                        .append("\\"itemId\\":\\"").append(d.getFoodId() == null ? "" : d.getFoodId()).append("\\",")
-                        .append("\\"itemIds\\":\\"").append(d.getItemIds()).append("\\",")
-                        .append("\\"bundlePrice\\":").append(d.getBundlePrice()).append(",")
-                        .append("\\"minSpend\\":").append(d.getMinimumSpend()).append(",")
-                        .append("\\"maxDiscount\\":").append(d.getMaxDiscount()).append(",")
-                        .append("\\"active\\":").append(d.isActive())
+                        .append("\"id\":\"").append(d.getDiscountId()).append("\",")
+                        .append("\"name\":\"").append(d.getName()).append("\",")
+                        .append("\"type\":\"").append(d.getType().toLowerCase()).append("\",")
+                        .append("\"percent\":").append(d.getDiscountValue()).append(",")
+                        .append("\"itemId\":\"").append(d.getFoodId() == null ? "" : d.getFoodId()).append("\",")
+                        .append("\"itemIds\":\"").append(d.getItemIds()).append("\",")
+                        .append("\"bundlePrice\":").append(d.getBundlePrice()).append(",")
+                        .append("\"minSpend\":").append(d.getMinimumSpend()).append(",")
+                        .append("\"maxDiscount\":").append(d.getMaxDiscount()).append(",")
+                        .append("\"active\":").append(d.isActive())
                         .append("}");
                 }
                 response.append("]");
@@ -581,15 +581,15 @@ public class ApiServer {
 
                     discountFileManager.saveDiscounts(discountManager);
                     sendResponse(exchange, 200,
-                            "{\\"success\\":true,\\"message\\":\\"Promotions saved\\"}");
+                            "{\"success\":true,\"message\":\"Promotions saved\"}");
                 } catch (Exception e) {
                     sendResponse(exchange, 400,
-                            "{\\"success\\":false,\\"message\\":\\"Invalid promotion data\\"}");
+                            "{\"success\":false,\"message\":\"Invalid promotion data\"}");
                 }
                 return;
             }
 
-            sendResponse(exchange, 405, "{\\"error\\":\\"Method not allowed\\"}");
+            sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
         });
 
         server.createContext("/api/orders", exchange -> {
