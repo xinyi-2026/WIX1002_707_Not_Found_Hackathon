@@ -183,7 +183,9 @@ const pointsDiscount = Math.max(
     foodId: item.foodId,
     quantity: item.quantity,
     customizations: item.customizations || {}
-  }))
+  })),
+  redeemedPoints,
+  discountTotal
 };
 
 
