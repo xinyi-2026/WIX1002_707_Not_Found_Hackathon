@@ -28,6 +28,7 @@ export async function syncBackendPromotions() {
 
   const promotions = await response.json();
   const menuIdByFoodId = {
+    F001: 2,
     F002: 1,
     F009: 10,
     F012: 13
