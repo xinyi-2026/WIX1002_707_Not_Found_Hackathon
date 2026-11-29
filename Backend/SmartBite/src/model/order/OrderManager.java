@@ -35,6 +35,14 @@ public class OrderManager {
     public Order createOrder(String orderId, String userId,
                              Cart cart, String pickupSlotId)
             throws InvalidOrderException {
+        return createOrder(orderId, userId, cart, pickupSlotId,
+                cart == null ? 0 : cart.getTotal());
+    }
+
+    public Order createOrder(String orderId, String userId,
+                             Cart cart, String pickupSlotId,
+                             double finalTotal)
+            throws InvalidOrderException {
 
         if (orderId == null || orderId.trim().isEmpty()) {
             throw new InvalidOrderException("Invalid order ID!");
@@ -80,7 +88,7 @@ public class OrderManager {
                 items,
                 cart.getCount(),
                 pickupSlotId,
-                cart.getTotal()
+                finalTotal
         );
 
         orders[count] = order;
