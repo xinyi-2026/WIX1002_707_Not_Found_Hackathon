@@ -567,18 +567,10 @@ public class ApiServer {
                     throw new IllegalArgumentException("Only students can redeem reward points!");
                 }
 
-                rewardAccount = rewardManager.getAccount(userId);
-                if (redeemedPoints > 0) {
-                    if (rewardAccount == null || !rewardManager.redeemPoints(userId, redeemedPoints)) {
-                        throw new IllegalArgumentException("Insufficient reward points!");
-                    }
-                    rewardChanged = true;
-                }
-
                 String pickupSlotId =
                         extractJsonValue(json, "pickupSlotId");
 
-                // Prevent duplicate orders and duplicate stock deductions.
+                // Check duplicate order before changing reward points.
                 Order existingOrder = orderManager.getOrder(orderId);
 
                 if (existingOrder != null) {
@@ -586,6 +578,14 @@ public class ApiServer {
                             "{\"success\":false,\"orderId\":\""
                             + orderId + "\",\"message\":\"Order already exists\"}");
                     return;
+                }
+
+                rewardAccount = rewardManager.getAccount(userId);
+                if (redeemedPoints > 0) {
+                    if (rewardAccount == null || !rewardManager.redeemPoints(userId, redeemedPoints)) {
+                        throw new IllegalArgumentException("Insufficient reward points!");
+                    }
+                    rewardChanged = true;
                 }
 
                 // Check that the previously reserved pickup slot exists.
