@@ -26,3 +26,6 @@ SB04005194|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no
 SB07537687|F013|Teh Tarik|3.0|1|iceLevel=normal;sugarLevel=normal|0.0
 SB08030107|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB08508203|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB09407910|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB09447487|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB10210744|F010|Chicken Nuggets|6.5|1|sauce=regular;portion=regular|0.0

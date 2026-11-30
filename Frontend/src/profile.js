@@ -4,6 +4,8 @@
    SmartBite Profile
 ========================= */
 
+const API_BASE_URL = 'http://localhost:8080/api';
+
 // Load current user
 function loadCurrentUser() {
   try {
@@ -285,6 +287,7 @@ window.addEventListener('storage', event => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     renderOrderHistory();
+    renderRewards();
   }
 });
 
@@ -299,64 +302,69 @@ if (hasValidSession) {
   renderRewards();
   updateStudentCartCount();
 }
+
 /* =========================
    Membership & Rewards
 ========================= */
 
-function renderRewards() {
-  const pointsElement = document.getElementById('reward-points');
-  const membershipElement = document.getElementById('membership-level');
+async function renderRewards() {
+
+  const pointsElement =
+    document.getElementById('reward-points');
+
+  const membershipElement =
+    document.getElementById('membership-level');
 
   if (!pointsElement || !membershipElement || !currentUser) {
     return;
   }
 
-  let orders = [];
+  // Use the internal Java backend user ID (e.g. U001).
+  const userId = currentUser.userId;
+
+  if (!userId) {
+    console.error('Student backend user ID is missing.');
+
+    pointsElement.textContent = 'Unavailable';
+    membershipElement.textContent = 'Unavailable';
+
+    return;
+  }
+
+  pointsElement.textContent = 'Loading...';
+  membershipElement.textContent = 'Loading...';
 
   try {
-    orders = JSON.parse(
-      localStorage.getItem('smartbiteOrders') || '[]'
+
+    const response = await fetch(
+      `${API_BASE_URL}/rewards/${encodeURIComponent(userId)}`
     );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || 'Unable to retrieve reward points.'
+      );
+    }
+
+    const totalPoints = Math.max(
+      0,
+      Number(result.points) || 0
+    );
+
+    pointsElement.textContent = totalPoints;
+    membershipElement.textContent =
+      result.membership || 'Bronze';
+
   } catch (error) {
-    console.error('Unable to load reward orders:', error);
+
+    console.error(
+      'Backend reward retrieval failed:',
+      error
+    );
+
+    pointsElement.textContent = 'Unavailable';
+    membershipElement.textContent = 'Unavailable';
   }
-
-  const userOrders = orders.filter(order =>
-    order.customer?.email?.toLowerCase() ===
-    currentUser.email?.toLowerCase()
-  );
-
-  const earnedPoints = userOrders.reduce(
-  (sum, order) => sum + Math.max(
-    0,
-    Number(order.earnedPoints) || 0
-  ),
-  0
-);
-
-const redeemedPoints = userOrders.reduce(
-  (sum, order) => sum + Math.max(
-    0,
-    Number(order.redeemedPoints) || 0
-  ),
-  0
-);
-
-const totalPoints = Math.max(
-  0,
-  earnedPoints - redeemedPoints
-);
-
-  let membership = 'Bronze';
-
-  if (totalPoints >= 600) {
-    membership = 'Platinum';
-  } else if (totalPoints >= 300) {
-    membership = 'Gold';
-  } else if (totalPoints >= 100) {
-    membership = 'Silver';
-  }
-
-  pointsElement.textContent = totalPoints;
-  membershipElement.textContent = membership;
 }

@@ -4,10 +4,10 @@ I006|Milo Powder|5.97|kg|2.0
 I007|Tea Leaves|3.9800000000000004|kg|1.0
 I008|Oranges|2.0|kg|2.0
 I009|Milk|5.700000000000001|bottle|5.0
-I010|Rice|7.000000000000004|kg|5.0
-I011|Chicken|2.9499999999999993|kg|5.0
+I010|Rice|6.600000000000004|kg|5.0
+I011|Chicken|2.5299999999999994|kg|5.0
 I012|Eggs|0.0|trays|2.0
 I013|Spring Roll Wrappers|1.95|packs|1.0
 I014|Mixed Vegetables|1.92|kg|0.5
-I015|Cooking Oil|1.99|litres|0.5
-I016|Sweet Chilli Sauce|0.98|bottle|0.5
+I015|Cooking Oil|1.97|litres|0.5
+I016|Sweet Chilli Sauce|0.96|bottle|0.5

@@ -853,6 +853,88 @@ public class ApiServer {
 
             sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
         });
+        
+        
+        // Retrieve a student's backend reward balance.
+        server.createContext("/api/rewards", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "GET, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405,
+                        "{\"success\":false,"
+                        + "\"message\":\"Method not allowed\"}");
+                return;
+            }
+
+            try {
+
+                String path = exchange.getRequestURI().getPath();
+
+                String prefix = "/api/rewards/";
+
+                if (!path.startsWith(prefix)) {
+                    sendResponse(exchange, 400,
+                            "{\"success\":false,"
+                            + "\"message\":\"Student ID is required\"}");
+                    return;
+                }
+
+                String userId = path.substring(prefix.length()).trim();
+
+                if (userId.isEmpty()
+                        || !userId.matches("U\\d+")) {
+                    sendResponse(exchange, 400,
+                            "{\"success\":false,"
+                            + "\"message\":\"Invalid student ID\"}");
+                    return;
+                }
+
+                synchronized (rewardManager) {
+
+                    RewardAccount account =
+                            rewardManager.getAccount(userId);
+
+                    int points = 0;
+                    String membership = "Bronze";
+
+                    if (account != null) {
+                        points = account.getPoints();
+                        membership = account.getMembershipLevel();
+                    }
+
+                    String response =
+                            "{\"success\":true,"
+                            + "\"userId\":\"" + userId + "\","
+                            + "\"points\":" + points + ","
+                            + "\"membership\":\"" + membership + "\"}";
+
+                    sendResponse(exchange, 200, response);
+                }
+
+            } catch (Exception e) {
+
+                e.printStackTrace();
+
+                sendResponse(exchange, 500,
+                        "{\"success\":false,"
+                        + "\"message\":\"Unable to retrieve reward points\"}");
+            }
+        });
+
 
         server.createContext("/api/orders", exchange -> {
 
@@ -860,7 +942,7 @@ public class ApiServer {
                     "Access-Control-Allow-Origin", "*");
 
             exchange.getResponseHeaders().add(
-                    "Access-Control-Allow-Methods", "POST, OPTIONS");
+                    "Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
 
             exchange.getResponseHeaders().add(
                     "Access-Control-Allow-Headers", "Content-Type");
@@ -871,7 +953,20 @@ public class ApiServer {
                 return;
             }
 
-            if (!exchange.getRequestMethod().equals("POST")) {
+            // Retrieve all backend orders for the staff dashboard.
+            if ("GET".equals(exchange.getRequestMethod())) {
+                handleGetOrders(exchange);
+                return;
+            }
+
+            // Update an existing order's status.
+            if ("PUT".equals(exchange.getRequestMethod())) {
+                handleUpdateOrderStatus(exchange);
+                return;
+            }
+
+            // Keep the existing POST order-creation logic.
+            if (!"POST".equals(exchange.getRequestMethod())) {
                 sendResponse(exchange, 405,
                         "{\"success\":false,\"message\":\"Method not allowed\"}");
                 return;
@@ -1107,9 +1202,294 @@ public class ApiServer {
                         "{\"success\":false,\"message\":\"Order could not be processed\"}");
             }
         });
-
-
     }
+    
+    
+private void handleGetOrders(HttpExchange exchange)
+        throws IOException {
+
+    StringBuilder json = new StringBuilder("[");
+
+    for (int i = 0; i < orderManager.getCount(); i++) {
+
+        Order order = orderManager.getOrder(i);
+
+        if (i > 0) {
+            json.append(",");
+        }
+
+        User customer = userManager.getUserById(order.getUserId());
+
+        PickupSlot slot = pickupManager.getSlot(
+                order.getPickupSlotId());
+
+        json.append("{");
+
+        json.append("\"orderId\":\"")
+                .append(jsonEscape(order.getOrderId())).append("\",");
+
+        json.append("\"userId\":\"")
+                .append(jsonEscape(order.getUserId())).append("\",");
+
+        json.append("\"status\":\"")
+                .append(jsonEscape(order.getStatus())).append("\",");
+
+        json.append("\"total\":")
+                .append(order.getTotalAmount()).append(",");
+
+        json.append("\"pickupSlotId\":\"")
+                .append(jsonEscape(order.getPickupSlotId())).append("\",");
+
+        // Customer information
+        json.append("\"customer\":{");
+
+        json.append("\"fullName\":\"")
+                .append(jsonEscape(
+                        customer == null ? "Student" : customer.getFullName()))
+                .append("\",");
+
+        json.append("\"campusId\":\"")
+                .append(jsonEscape(
+                        customer == null ? "" : customer.getCampusId()))
+                .append("\",");
+
+        json.append("\"email\":\"")
+                .append(jsonEscape(
+                        customer == null ? "" : customer.getEmail()))
+                .append("\"},");
+
+        // Pickup information
+        json.append("\"pickup\":{");
+
+        json.append("\"date\":\"")
+                .append(jsonEscape(
+                        slot == null ? "" : slot.getDate()))
+                .append("\",");
+
+        json.append("\"window\":\"")
+                .append(jsonEscape(
+                        slot == null ? "" : slot.getTime()))
+                .append("\"},");
+
+        // Ordered items
+        json.append("\"items\":[");
+
+        OrderItem[] items = order.getItems();
+
+        for (int j = 0; j < order.getItemCount(); j++) {
+
+            if (j > 0) {
+                json.append(",");
+            }
+
+            OrderItem item = items[j];
+            Food food = item.getFood();
+
+            json.append("{");
+
+            json.append("\"id\":\"")
+                    .append(jsonEscape(food.getFoodId())).append("\",");
+
+            json.append("\"foodId\":\"")
+                    .append(jsonEscape(food.getFoodId())).append("\",");
+
+            json.append("\"name\":\"")
+                    .append(jsonEscape(item.getOriginalFoodName())).append("\",");
+
+            json.append("\"category\":\"")
+                    .append(jsonEscape(food.getCategory())).append("\",");
+
+            json.append("\"price\":")
+                    .append(item.getOriginalFoodPrice()).append(",");
+
+            json.append("\"quantity\":")
+                    .append(item.getQuantity()).append(",");
+
+            json.append("\"addOnPrice\":")
+                    .append(item.getAddOnPrice()).append(",");
+
+            json.append("\"lineTotal\":")
+                    .append(item.getSubtotal()).append(",");
+
+            json.append("\"customizations\":")
+                    .append(customizationToJson(item.getCustomization()));
+
+            json.append("}");
+        }
+
+        json.append("]}");
+    }
+
+    json.append("]");
+
+    sendResponse(exchange, 200, json.toString());
+}
+
+
+private void handleUpdateOrderStatus(HttpExchange exchange)
+        throws IOException {
+
+    StringBuilder body = new StringBuilder();
+
+    try (BufferedReader reader = new BufferedReader(
+            new InputStreamReader(
+                    exchange.getRequestBody(),
+                    StandardCharsets.UTF_8))) {
+
+        String line;
+
+        while ((line = reader.readLine()) != null) {
+            body.append(line);
+        }
+    }
+
+    String orderId = null;
+    Order order = null;
+    String previousStatus = null;
+
+    try {
+
+        orderId = extractJsonValue(body.toString(), "orderId");
+        String newStatus = extractJsonValue(body.toString(), "status");
+
+        if (orderId == null || orderId.trim().isEmpty()) {
+            sendResponse(exchange, 400,
+                    "{\"success\":false,\"message\":\"Order ID is required\"}");
+            return;
+        }
+
+        if ("Cancelled".equalsIgnoreCase(newStatus)) {
+            sendResponse(exchange, 400,
+                    "{\"success\":false,\"message\":\"Use the cancellation endpoint to cancel an order\"}");
+            return;
+        }
+
+        synchronized (orderManager) {
+
+            order = orderManager.getOrder(orderId);
+
+            if (order == null) {
+                sendResponse(exchange, 404,
+                        "{\"success\":false,\"message\":\"Order not found\"}");
+                return;
+            }
+
+            previousStatus = order.getStatus();
+
+            // Validate and update the status.
+            orderManager.updateOrderStatus(orderId, newStatus);
+
+            try {
+                orderFileManager.saveOrders(orderManager);
+
+            } catch (IOException saveError) {
+
+                // Restore the previous status if saving fails.
+                order.setStatus(previousStatus);
+
+                sendResponse(exchange, 500,
+                        "{\"success\":false,\"message\":\"Unable to save order status\"}");
+                return;
+            }
+        }
+
+        sendResponse(exchange, 200,
+                "{\"success\":true,"
+                + "\"orderId\":\"" + jsonEscape(orderId) + "\","
+                + "\"status\":\"" + jsonEscape(order.getStatus()) + "\","
+                + "\"message\":\"Order status updated successfully\"}");
+
+    } catch (Exception e) {
+
+        e.printStackTrace();
+
+        sendResponse(exchange, 400,
+                "{\"success\":false,\"message\":\"Invalid order status update\"}");
+    }
+}
+
+
+        // Convert stored customization data into a JSON object.
+        private String customizationToJson(String customization) {
+
+            StringBuilder json = new StringBuilder("{");
+
+            if (customization == null || customization.trim().isEmpty()) {
+                return "{}";
+            }
+
+            String[] options = customization.split(";");
+
+            boolean first = true;
+
+            for (String option : options) {
+
+                String[] parts = option.split("=", 2);
+
+                if (parts.length != 2) {
+                    continue;
+                }
+
+                if (!first) {
+                    json.append(",");
+                }
+
+                json.append("\"")
+                        .append(jsonEscape(parts[0].trim()))
+                        .append("\":\"")
+                        .append(jsonEscape(parts[1].trim()))
+                        .append("\"");
+
+                first = false;
+            }
+
+            json.append("}");
+
+            return json.toString();
+        }
+
+
+        // Escape strings before placing them inside JSON responses.
+        private String jsonEscape(String value) {
+
+            if (value == null) {
+                return "";
+            }
+
+            StringBuilder escaped = new StringBuilder();
+
+            for (int i = 0; i < value.length(); i++) {
+
+                char c = value.charAt(i);
+
+                switch (c) {
+                    case '"':
+                        escaped.append("\\\"");
+                        break;
+                    case '\\':
+                        escaped.append("\\\\");
+                        break;
+                    case '\n':
+                        escaped.append("\\n");
+                        break;
+                    case '\r':
+                        escaped.append("\\r");
+                        break;
+                    case '\t':
+                        escaped.append("\\t");
+                        break;
+                    default:
+                        if (c < 32) {
+                            escaped.append(' ');
+                        } else {
+                            escaped.append(c);
+                        }
+                }
+            }
+
+            return escaped.toString();
+        }
+
 
     public void start() {
 
