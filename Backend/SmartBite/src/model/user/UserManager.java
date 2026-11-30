@@ -194,4 +194,62 @@ public class UserManager {
 
         return null;
     }
+    
+    // Update an existing user's profile
+    public boolean updateUserProfile(
+            String userId,
+            String fullName,
+            String email,
+            String campusId)
+            throws InvalidUserException, DuplicateUserException {
+
+        User user = getUserById(userId);
+
+        if (user == null) {
+            throw new InvalidUserException("User not found!");
+        }
+
+        if (fullName == null || fullName.trim().isEmpty()
+                || email == null || email.trim().isEmpty()
+                || campusId == null || campusId.trim().isEmpty()) {
+
+            throw new InvalidUserException(
+                    "All profile fields are required!");
+        }
+
+        String cleanName = fullName.trim();
+        String cleanEmail = email.trim();
+        String cleanCampusId = campusId.trim();
+
+        if (!cleanEmail.contains("@")) {
+            throw new InvalidUserException(
+                    "Invalid email address!");
+        }
+
+        // Check whether another user already uses these details
+        for (int i = 0; i < count; i++) {
+
+            User existing = users[i];
+
+            if (existing == user) {
+                continue;
+            }
+
+            if (existing.getEmail().equalsIgnoreCase(cleanEmail)) {
+                throw new DuplicateUserException(
+                        "Email already registered!");
+            }
+
+            if (existing.getCampusId().equalsIgnoreCase(cleanCampusId)) {
+                throw new DuplicateUserException(
+                        "Campus ID already registered!");
+            }
+        }
+
+        user.setFullName(cleanName);
+        user.setEmail(cleanEmail);
+        user.setCampusId(cleanCampusId);
+
+        return true;
+    }
 }

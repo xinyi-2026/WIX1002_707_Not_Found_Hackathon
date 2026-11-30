@@ -934,7 +934,106 @@ public class ApiServer {
                         + "\"message\":\"Unable to retrieve reward points\"}");
             }
         });
+        
+        // Update Student or Staff Profile
+        server.createContext("/api/users", exchange -> {
 
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods",
+                    "GET, PUT, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers",
+                    "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!"PUT".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405,
+                        "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            try {
+                String path = exchange.getRequestURI().getPath();
+                String[] parts = path.split("/");
+
+                if (parts.length != 4 || parts[3].trim().isEmpty()) {
+                    sendResponse(exchange, 400,
+                            "{\"error\":\"Invalid user ID\"}");
+                    return;
+                }
+
+                String userId = parts[3];
+
+                StringBuilder body = new StringBuilder();
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(
+                                exchange.getRequestBody(),
+                                StandardCharsets.UTF_8))) {
+
+                    String line;
+
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+
+                String json = body.toString();
+
+                String fullName = extractJsonValue(json, "fullName");
+                String email = extractJsonValue(json, "email");
+                String campusId = extractJsonValue(json, "campusId");
+
+                synchronized (userManager) {
+
+                    userManager.updateUserProfile(
+                            userId,
+                            fullName,
+                            email,
+                            campusId
+                    );
+
+                    // Save updated details to users.txt
+                    userFileManager.saveUsers(userManager);
+
+                    User updatedUser = userManager.getUserById(userId);
+
+                    String response =
+                            "{"
+                            + "\"success\":true,"
+                            + "\"userId\":\"" + jsonEscape(updatedUser.getUserId()) + "\","
+                            + "\"fullName\":\"" + jsonEscape(updatedUser.getFullName()) + "\","
+                            + "\"email\":\"" + jsonEscape(updatedUser.getEmail()) + "\","
+                            + "\"campusId\":\"" + jsonEscape(updatedUser.getCampusId()) + "\","
+                            + "\"role\":\""
+                            + (updatedUser instanceof Student ? "student" : "owner")
+                            + "\""
+                            + "}";
+
+                    sendResponse(exchange, 200, response);
+                }
+
+            } catch (Exception e) {
+
+                String message = e.getMessage();
+
+                if (message == null) {
+                    message = "Unable to update profile.";
+                }
+
+                sendResponse(exchange, 400,
+                        "{\"error\":\"" + jsonEscape(message) + "\"}");
+            }
+        });
 
         server.createContext("/api/orders", exchange -> {
 

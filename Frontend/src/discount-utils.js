@@ -20,13 +20,16 @@ export function loadActivePromotions() {
   }
 }
 
+
 export async function syncBackendPromotions() {
   const response = await fetch('http://localhost:8080/api/promotions');
+
   if (!response.ok) {
     throw new Error('Unable to load promotions from backend.');
   }
 
   const promotions = await response.json();
+
   const menuIdByFoodId = {
     F001: 2,
     F002: 1,
@@ -34,21 +37,38 @@ export async function syncBackendPromotions() {
     F012: 13
   };
 
-  const normalized = promotions.map(promo => ({
-    ...promo,
-    itemId: promo.itemId
-      ? (menuIdByFoodId[promo.itemId] || Number(String(promo.itemId).replace('F', '')))
-      : undefined,
-    itemIds: promo.itemIds
-      ? promo.itemIds.split(',').filter(Boolean).map(id =>
-          menuIdByFoodId[id] || Number(String(id).replace('F', ''))
-        )
-      : undefined
-  }));
+  const normalized = promotions.map(promo => {
+    const rawItemId = String(promo.itemId || '').toUpperCase();
+
+    let itemId;
+
+    if (rawItemId === 'ALL') {
+      itemId = 'ALL';
+    } else if (rawItemId) {
+      itemId =
+        menuIdByFoodId[rawItemId] ||
+        Number(rawItemId.replace('F', ''));
+    }
+
+    return {
+      ...promo,
+      itemId,
+      itemIds: promo.itemIds
+        ? promo.itemIds.split(',').filter(Boolean).map(id => {
+            const foodId = id.toUpperCase();
+
+            return menuIdByFoodId[foodId] ||
+              Number(foodId.replace('F', ''));
+          })
+        : undefined
+    };
+  });
 
   localStorage.setItem(PROMO_KEY, JSON.stringify(normalized));
+
   return normalized.filter(promo => promo.active === true);
 }
+
 
 function roundMoney(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -138,53 +158,60 @@ if (
       );
     });
 
-  // 2. Apply the best eligible item discount to
-  // the remaining quantity of each item.
+  
+  // 2. Apply the best eligible item discount.
+  // ALL promotions apply to every eligible food item.
   const itemPromotions = promotions.filter(
-    (promo) => promo.type === 'item'
+    promo =>
+      promo.type === 'item' &&
+      Number(promo.percent) > 0
   );
 
-  const itemIds = [...new Set(
-    itemPromotions.map((promo) => Number(promo.itemId))
-  )];
+  const itemIds = [...remainingQuantities.keys()];
 
-  itemIds.forEach((itemId) => {
-
+  itemIds.forEach(itemId => {
     const quantity = remainingQuantities.get(itemId) || 0;
     const item = itemById.get(itemId);
 
     if (!item || quantity <= 0) return;
 
-    const candidates = itemPromotions.filter(
-      (promo) => Number(promo.itemId) === itemId
+    const candidates = itemPromotions.filter(promo => {
+      const promoItemId = String(promo.itemId || '').toUpperCase();
+
+      return (
+        promoItemId === 'ALL' ||
+        Number(promo.itemId) === itemId
+      );
+    });
+
+    if (candidates.length === 0) return;
+
+    // Use the highest percentage discount.
+    const bestPromotion = candidates.sort(
+      (a, b) => Number(b.percent) - Number(a.percent)
+    )[0];
+
+    const unitDiscount = Math.min(
+      Math.max(0, Number(item.price)),
+      Math.max(
+        0,
+        Number(item.price) * Number(bestPromotion.percent) / 100
+      )
     );
 
-    const bestPromotion = candidates.sort((a, b) => {
-      const discountA =
-        Number(item.price) * Number(a.percent || 0) / 100;
-
-      const discountB =
-        Number(item.price) * Number(b.percent || 0) / 100;
-
-      return discountB - discountA;
-    })[0];
-
-   const unitDiscount = Math.min(
-  Math.max(0, Number(item.price)),
-  Math.max(0, Number(item.price) * Number(bestPromotion.percent || 0) / 100)
-);
-
-    const saving = unitDiscount * quantity;
+    const saving = roundMoney(unitDiscount * quantity);
 
     if (saving <= 0) return;
 
     itemDiscount += saving;
+
     remainingQuantities.set(itemId, 0);
 
     appliedPromotions.push(
-      `${bestPromotion.name} (save RM ${roundMoney(saving).toFixed(2)})`
+      `${bestPromotion.name} (save RM ${saving.toFixed(2)})`
     );
   });
+
 
   // 3. Apply at most one order-level discount.
   // The minimum spend is checked before discounts.

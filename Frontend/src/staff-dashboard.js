@@ -772,13 +772,23 @@ function loadVendorMenuItems() {
 
     // Restore original items, except deleted ones.
     const originalFoods = defaultVendorMenuItems
-      .filter(item => !deletedSet.has(Number(item.id)))
-      .map(item => ({
-      ...item,
-      ...(savedMap.get(Number(item.id)) || {}),
-      foodId: item.foodId
-    }));
+  .filter(item => !deletedSet.has(Number(item.id)))
+  .map(item => {
+    const savedItem = savedMap.get(Number(item.id)) || {};
 
+    return {
+      ...item,
+      ...savedItem,
+
+      // Always use the latest default image mapping
+      sheet: item.sheet,
+      position: item.position,
+
+      // Preserve the original backend food ID
+      foodId: item.foodId
+    };
+  });
+  
     // Keep newly added items, except deleted ones.
     const newFoods = savedItems.filter(item =>
       !defaultIds.has(Number(item.id)) &&

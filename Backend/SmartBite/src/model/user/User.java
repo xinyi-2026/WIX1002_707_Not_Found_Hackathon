@@ -48,5 +48,13 @@ public abstract class User {
         this.fullName = fullName;
     }
 
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public void setCampusId(String campusId) {
+        this.campusId = campusId;
+    }
+
     public abstract String getRole();
 }
