@@ -82,6 +82,14 @@ public class UserManager {
                         "Email already registered!"
                 );
             }
+            
+            if (users[i].getCampusId().equalsIgnoreCase(
+                    user.getCampusId())) {
+
+                throw new DuplicateUserException(
+                        "Campus ID already registered!"
+                );
+            }
         }
     }
 

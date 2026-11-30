@@ -1,5 +1,7 @@
 import './index.css'
 
+const API_BASE_URL = 'http://localhost:8080/api';
+
 const icons = {
   arrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
   eye: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>`,
@@ -492,97 +494,108 @@ try {
 })
 
 
-authForm.addEventListener('submit', (event) => {
-  event.preventDefault()
-  status.textContent = ''
+authForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  status.textContent = '';
 
-  if (!validateForm()) return
+  if (!validateForm()) return;
 
-  const email = emailInput.value.trim().toLowerCase()
+  const email = emailInput.value.trim().toLowerCase();
+  const role = isStudentSelected() ? 'student' : 'owner';
 
-  
-if (state.mode === 'register') {
-
-  const demoProfile = {
-    fullName: document.querySelector('#full-name').value.trim(),
-    campusId: document.querySelector('#campus-id').value.trim(),
+  const payload = {
     email,
-    role: isStudentSelected() ? 'student' : 'owner'
+    password: passwordInput.value,
+    role
+  };
+
+  if (state.mode === 'register') {
+    payload.fullName =
+      document.querySelector('#full-name').value.trim();
+
+    payload.campusId =
+      document.querySelector('#campus-id').value.trim();
   }
 
-  const storageKeys = getAccountStorageKeys(demoProfile.role)
-
-  localStorage.setItem(
-    storageKeys.user,
-    JSON.stringify(demoProfile)
-  )
-
-  localStorage.setItem(storageKeys.login, 'true')
-
-  status.textContent = 'Demo account created successfully!'
-  status.className = 'form-status is-info'
-
-  window.location.href =
-    demoProfile.role === 'owner'
-      ? 'staff-dashboard.html'
-      : 'food-menu.html'
-
-} else {
-
-  const selectedRole = isStudentSelected() ? 'student' : 'owner'
-  const storageKeys = getAccountStorageKeys(selectedRole)
-
-  let savedProfile = null
+  submitButton.disabled = true;
+  status.textContent = 'Please wait...';
+  status.className = 'form-status is-info';
 
   try {
-    savedProfile = JSON.parse(
-      localStorage.getItem(storageKeys.user) || 'null'
-    )
+    const endpoint = state.mode === 'register'
+      ? '/register'
+      : '/login';
 
-    // 舊帳號相容：如果新 Key 沒有資料，就檢查舊 Key
-    if (!savedProfile) {
-      const oldProfile = JSON.parse(
-        localStorage.getItem('smartbiteUser') || 'null'
-      )
-
-      if (oldProfile && oldProfile.role === selectedRole) {
-        savedProfile = oldProfile
-
-        localStorage.setItem(
-          storageKeys.user,
-          JSON.stringify(oldProfile)
-        )
+    const response = await fetch(
+      `${API_BASE_URL}${endpoint}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
       }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || 'Unable to process account.'
+      );
     }
 
-  } catch (error) {
-    console.error('Unable to read demo profile:', error)
-  }
+    let profile;
 
-  if (
-    !savedProfile ||
-    savedProfile.email !== email ||
-    savedProfile.role !== selectedRole
-  ) {
-    status.textContent =
-      'No matching account for this role. Please create an account first.'
+    if (state.mode === 'register') {
+      profile = {
+        userId: result.userId,
+        fullName: payload.fullName,
+        campusId: payload.campusId,
+        email,
+        role
+      };
+    } else {
+      profile = {
+        userId: result.userId,
+        fullName: result.fullName,
+        campusId: result.campusId,
+        email: result.email,
+        role: result.role
+      };
+    }
 
-    status.className = 'form-status is-error'
-    return
-  }
+    const storageKeys = getAccountStorageKeys(role);
 
-  localStorage.setItem(storageKeys.login, 'true')
+    localStorage.setItem(
+      storageKeys.user,
+      JSON.stringify(profile)
+    );
 
-  status.textContent = 'Demo login successful!'
-  status.className = 'form-status is-info'
+    localStorage.setItem(storageKeys.login, 'true');
 
-  window.location.href =
-    savedProfile.role === 'owner'
+    status.textContent = state.mode === 'register'
+      ? 'Account created successfully!'
+      : 'Login successful!';
+
+    status.className = 'form-status is-info';
+
+    window.location.href = role === 'owner'
       ? 'staff-dashboard.html'
-      : 'food-menu.html'
-}
+      : 'food-menu.html';
 
-})
+  } catch (error) {
+    console.error('Account request failed:', error);
+
+    status.textContent =
+      error.message || 'Unable to connect to the Java server.';
+
+    status.className = 'form-status is-error';
+
+  } finally {
+    submitButton.disabled = false;
+  }
+});
 
 const initialMode = new URLSearchParams(window.location.search).get('mode')
 

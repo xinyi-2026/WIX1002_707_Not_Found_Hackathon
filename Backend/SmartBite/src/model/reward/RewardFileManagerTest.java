@@ -2,10 +2,11 @@
 package model.reward;
 
 import model.exceptions.InvalidRewardException;
+import java.io.IOException;
 
 public class RewardFileManagerTest {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException{
 
         RewardManager manager1 = new RewardManager(10);
 

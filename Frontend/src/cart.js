@@ -20,11 +20,13 @@ if (
   window.location.replace('index.html');
 }
 
+const CART_KEY = `smartbiteCart_${currentStudent.userId}`;
+
 // Load saved cart
 function loadCart() {
   try {
     const savedCart = JSON.parse(
-      localStorage.getItem('smartbiteCart') || '[]'
+      localStorage.getItem(CART_KEY) || '[]'
     );
 
     return Array.isArray(savedCart) ? savedCart : [];
@@ -38,7 +40,7 @@ let cart = loadCart();
 
 // Save cart
 function saveCart() {
-  localStorage.setItem('smartbiteCart', JSON.stringify(cart));
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
   updateCartNavCount();
 }
 /* =========================
@@ -511,7 +513,7 @@ window.addEventListener('storage', (event) => {
     renderCartPage();
   }
 
-  if (event.key === 'smartbiteCart') {
+  if (event.key === CART_KEY) {
     cart = loadCart();
     cart.forEach(initializeCustomizations);
     renderCartPage();

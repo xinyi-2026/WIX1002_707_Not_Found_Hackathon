@@ -23,6 +23,9 @@ import model.exceptions.InsufficientStockException;
 import model.exceptions.InvalidCartException;
 import model.user.UserManager;
 import model.user.User;
+import model.user.UserFileManager;
+import model.user.Student;
+import model.user.StallOwner;
 import model.reward.RewardManager;
 import model.reward.RewardAccount;
 import model.reward.RewardFileManager;
@@ -33,6 +36,7 @@ import model.discount.DiscountFileManager;
 public class ApiServer {
     
     private UserManager userManager;
+    private UserFileManager userFileManager;
 
     private HttpServer server;
     private FoodManager foodManager;
@@ -69,6 +73,7 @@ public class ApiServer {
         throws IOException {
         
             this.userManager = userManager;
+            this.userFileManager = new UserFileManager("users.txt");
 
             this.foodManager = foodManager;
             this.foodFileManager = new FoodFileManager("foods.txt");
@@ -94,6 +99,192 @@ public class ApiServer {
 
             server = HttpServer.create(
                     new InetSocketAddress("0.0.0.0", port), 0);
+            
+        server.createContext("/api/register", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "POST, OPTIONS");
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405,
+                        "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            try {
+                StringBuilder body = new StringBuilder();
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(
+                                exchange.getRequestBody(),
+                                StandardCharsets.UTF_8))) {
+
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+
+                String json = body.toString();
+
+                String fullName = extractJsonValue(json, "fullName");
+                String email = extractJsonValue(json, "email");
+                String password = extractJsonValue(json, "password");
+                String campusId = extractJsonValue(json, "campusId");
+                String role = extractJsonValue(json, "role");
+
+                if (fullName.trim().isEmpty()
+                        || email.trim().isEmpty()
+                        || password.isEmpty()
+                        || campusId.trim().isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "All fields are required.");
+                }
+
+                if (!"student".equalsIgnoreCase(role)
+                        && !"owner".equalsIgnoreCase(role)) {
+                    throw new IllegalArgumentException(
+                            "Invalid account role.");
+                }
+
+                synchronized (userManager) {
+
+                    if (userManager.getUserByEmail(email) != null) {
+                        sendResponse(exchange, 409,
+                                "{\"error\":\"Email already registered.\"}");
+                        return;
+                    }
+
+                    if (userManager.getUserByCampusId(campusId) != null) {
+                        sendResponse(exchange, 409,
+                                "{\"error\":\"Campus ID already registered.\"}");
+                        return;
+                    }
+
+                    int nextNumber = 1;
+
+                    for (int i = 0; i < userManager.getCount(); i++) {
+                        String existingId =
+                                userManager.getUser(i).getUserId();
+
+                        if (existingId.matches("U\\d+")) {
+                            int number = Integer.parseInt(
+                                    existingId.substring(1));
+                            nextNumber = Math.max(nextNumber, number + 1);
+                        }
+                    }
+
+                    String userId = String.format("U%03d", nextNumber);
+
+                    User newUser;
+
+                    if ("student".equalsIgnoreCase(role)) {
+                        newUser = new Student(
+                                userId, fullName, email,
+                                password, campusId);
+                    } else {
+                        newUser = new StallOwner(
+                                userId, fullName, email,
+                                password, campusId);
+                    }
+
+                    userManager.registerUser(newUser);
+                    userFileManager.saveUsers(userManager);
+
+                    sendResponse(exchange, 201,
+                            "{\"success\":true,"
+                            + "\"userId\":\"" + userId + "\","
+                            + "\"message\":\"Account registered successfully\"}");
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+
+                sendResponse(exchange, 400,
+                        "{\"error\":\"Registration failed. Check your information.\"}");
+            }
+        });
+        
+        server.createContext("/api/login", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "POST, OPTIONS");
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405,
+                        "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            try {
+                StringBuilder body = new StringBuilder();
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(
+                                exchange.getRequestBody(),
+                                StandardCharsets.UTF_8))) {
+
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+
+                String json = body.toString();
+
+                String email = extractJsonValue(json, "email");
+                String password = extractJsonValue(json, "password");
+                String role = extractJsonValue(json, "role");
+
+                synchronized (userManager) {
+
+                    User user = userManager.login(email, password);
+
+                    boolean isStudent =
+                            user instanceof Student;
+
+                    if (("student".equalsIgnoreCase(role) && !isStudent)
+                            || ("owner".equalsIgnoreCase(role) && isStudent)) {
+                        sendResponse(exchange, 401,
+                                "{\"error\":\"Incorrect account role.\"}");
+                        return;
+                    }
+
+                    sendResponse(exchange, 200,
+                            "{\"success\":true,"
+                            + "\"userId\":\"" + user.getUserId() + "\","
+                            + "\"fullName\":\"" + user.getFullName() + "\","
+                            + "\"email\":\"" + user.getEmail() + "\","
+                            + "\"campusId\":\"" + user.getCampusId() + "\","
+                            + "\"role\":\""
+                            + (isStudent ? "student" : "owner") + "\"}");
+                }
+
+            } catch (Exception e) {
+                sendResponse(exchange, 401,
+                        "{\"error\":\"Incorrect email or password.\"}");
+            }
+        });
 
         server.createContext("/api/foods", exchange -> {
 

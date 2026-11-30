@@ -299,7 +299,7 @@ if (existingOrder) {
   );
 
   // Clear the active shopping cart after successful order confirmation
-  localStorage.removeItem('smartbiteCart');
+  localStorage.removeItem(`smartbiteCart_${user.userId}`);
 
   // Customer information
   document.getElementById('customer-name').textContent =
