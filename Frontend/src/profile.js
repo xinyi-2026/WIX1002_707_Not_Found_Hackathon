@@ -291,385 +291,128 @@ if (hasValidSession) {
   updateStudentCartCount();
 }
 
+
 /* =========================
-   Membership & Rewards
-========================= */
+    Membership & Rewards
+  ========================= */
 
-async function renderRewards() {
+  async function renderRewards() {
+    const pointsElement = document.getElementById('reward-points');
+    const membershipElement = document.getElementById('membership-level');
 
-  const pointsElement =
-    document.getElementById('reward-points');
-
-  const membershipElement =
-    document.getElementById('membership-level');
-
-  if (!pointsElement || !membershipElement || !currentUser) {
-    return;
-  }
-
-  // Use the internal Java backend user ID (e.g. U001).
-  const userId = currentUser.userId;
-
-  if (!userId) {
-    console.error('Student backend user ID is missing.');
-
-    pointsElement.textContent = 'Unavailable';
-    membershipElement.textContent = 'Unavailable';
-
-    return;
-  }
-
-  pointsElement.textContent = 'Loading...';
-  membershipElement.textContent = 'Loading...';
-
-  try {
-
-    const response = await fetch(
-      `${API_BASE_URL}/rewards/${encodeURIComponent(userId)}`
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message || 'Unable to retrieve reward points.'
-      );
+    if (!pointsElement || !membershipElement || !currentUser?.userId) {
+      return;
     }
 
-    const totalPoints = Math.max(
-      0,
-      Number(result.points) || 0
-    );
+    pointsElement.textContent = 'Loading...';
+    membershipElement.textContent = 'Loading...';
 
-    pointsElement.textContent = totalPoints;
-    membershipElement.textContent =
-      result.membership || 'Bronze';
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/rewards/${encodeURIComponent(currentUser.userId)}`
+      );
 
-  } catch (error) {
+      const result = await response.json();
 
-    console.error(
-      'Backend reward retrieval failed:',
-      error
-    );
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to retrieve reward points.');
+      }
 
-    pointsElement.textContent = 'Unavailable';
-    membershipElement.textContent = 'Unavailable';
+      pointsElement.textContent = Math.max(0, Number(result.points) || 0);
+      membershipElement.textContent = result.membership || 'Bronze';
+
+    } catch (error) {
+      console.error('Backend reward retrieval failed:', error);
+      pointsElement.textContent = 'Unavailable';
+      membershipElement.textContent = 'Unavailable';
+    }
   }
 
   /* =========================
-    Update Student Profile
-  ========================= */
-
-  document
-    .getElementById('student-profile-form')
-    ?.addEventListener('submit', async event => {
-
-      event.preventDefault();
-
-      const button = document.getElementById(
-        'student-save-profile'
-      );
-
-      const message = document.getElementById(
-        'student-profile-message'
-      );
-
-      const updatedProfile = {
-        fullName: document.getElementById('student-edit-name').value.trim(),
-        email: document.getElementById('student-edit-email').value.trim(),
-        campusId: document.getElementById('student-edit-campus').value.trim()
-      };
-
-      if (
-        !updatedProfile.fullName ||
-        !updatedProfile.email ||
-        !updatedProfile.campusId
-      ) {
-        message.textContent = 'Please complete all fields.';
-        return;
-      }
-
-      button.disabled = true;
-      button.textContent = 'Saving...';
-      message.textContent = '';
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/users/${encodeURIComponent(currentUser.userId)}`,
-          {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(updatedProfile)
-          }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(result.error || 'Unable to update profile.');
-        }
-
-        // Update the local student session
-        currentUser.fullName = result.fullName;
-        currentUser.email = result.email;
-        currentUser.campusId = result.campusId;
-
-        localStorage.setItem(
-          'smartbiteStudentUser',
-          JSON.stringify(currentUser)
-        );
-
-        displayProfileInformation();
-
-        message.textContent = 'Profile updated successfully!';
-
-      } catch (error) {
-        console.error('Student profile update failed:', error);
-        message.textContent = error.message;
-
-      } finally {
-        button.disabled = false;
-        button.textContent = 'Save Changes';
-      }
-    });
-
-    /* =========================
-      Edit Student Profile
-    ========================= */
-
-    const editProfileButton =
-      document.getElementById('edit-profile-button');
-
-    const editActions =
-      document.getElementById('profile-edit-actions');
-
-    const saveProfileButton =
-      document.getElementById('save-profile-button');
-
-    const cancelProfileButton =
-      document.getElementById('cancel-profile-button');
-
-    const profileMessage =
-      document.getElementById('student-profile-message');
-
-    function enableStudentProfileEditing() {
-
-      const fields = [
-        { id: 'detail-name', value: currentUser.fullName || '' },
-        { id: 'detail-campus-id', value: currentUser.campusId || '' },
-        { id: 'detail-email', value: currentUser.email || '' }
-      ];
-
-      fields.forEach(field => {
-
-        const element = document.getElementById(field.id);
-
-        element.innerHTML = '';
-
-        const input = document.createElement('input');
-
-        input.type = field.id === 'detail-email' ? 'email' : 'text';
-        input.value = field.value;
-        input.className = 'profile-card-input';
-        input.dataset.field = field.id;
-
-        element.appendChild(input);
-      });
-
-      editActions.hidden = false;
-      editProfileButton.hidden = true;
-
-      document.getElementById('personal-information')
-        .scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    function cancelStudentProfileEditing() {
-
-      displayProfileInformation();
-
-      editActions.hidden = true;
-      editProfileButton.hidden = false;
-
-      profileMessage.textContent = '';
-    }
-
-    async function saveStudentProfile() {
-
-      const fullName = document.querySelector(
-        '[data-field="detail-name"]'
-      ).value.trim();
-
-      const campusId = document.querySelector(
-        '[data-field="detail-campus-id"]'
-      ).value.trim();
-
-      const email = document.querySelector(
-        '[data-field="detail-email"]'
-      ).value.trim();
-
-      if (!fullName || !campusId || !email) {
-        profileMessage.textContent = 'Please complete all fields.';
-        return;
-      }
-
-      saveProfileButton.disabled = true;
-      saveProfileButton.textContent = 'Saving...';
-
-      try {
-
-        const response = await fetch(
-          `${API_BASE_URL}/users/${encodeURIComponent(currentUser.userId)}`,
-          {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              fullName,
-              campusId,
-              email
-            })
-          }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(result.error || 'Unable to update profile.');
-        }
-
-        currentUser.fullName = result.fullName;
-        currentUser.campusId = result.campusId;
-        currentUser.email = result.email;
-
-        localStorage.setItem(
-          'smartbiteStudentUser',
-          JSON.stringify(currentUser)
-        );
-
-        displayProfileInformation();
-
-        editActions.hidden = true;
-        editProfileButton.hidden = false;
-
-        profileMessage.textContent = 'Profile updated successfully!';
-
-      } catch (error) {
-
-        profileMessage.textContent = error.message;
-        console.error('Student profile update failed:', error);
-
-      } finally {
-        studentEditButton.disabled = false;
-
-        if (!studentProfileEditing) {
-          studentEditButton.textContent = 'Edit Profile';
-        }
-      }
-    }
-
-    editProfileButton?.addEventListener(
-      'click',
-      enableStudentProfileEditing
-    );
-
-    cancelProfileButton?.addEventListener(
-      'click',
-      cancelStudentProfileEditing
-    );
-
-    saveProfileButton?.addEventListener(
-      'click',
-      saveStudentProfile
-    );
-
-    /* =========================
     Student Profile Editing
   ========================= */
 
+  const editProfileButton = document.getElementById('edit-profile-button');
+  const profileMessage = document.getElementById('student-profile-message');
+
   let studentProfileEditing = false;
 
-  const studentEditButton =
-    document.getElementById('edit-profile-button');
-
-  const studentProfileMessage =
-    document.getElementById('student-profile-message');
-
   function setStudentProfileEditMode(editing) {
-
     studentProfileEditing = editing;
 
     const fields = [
       {
         id: 'detail-name',
-        value: currentUser.fullName || '',
         key: 'fullName',
+        value: currentUser.fullName || '',
         type: 'text'
       },
       {
         id: 'detail-campus-id',
-        value: currentUser.campusId || '',
         key: 'campusId',
+        value: currentUser.campusId || '',
         type: 'text'
       },
       {
         id: 'detail-email',
-        value: currentUser.email || '',
         key: 'email',
+        value: currentUser.email || '',
         type: 'email'
       }
     ];
 
     fields.forEach(field => {
-
       const element = document.getElementById(field.id);
       element.replaceChildren();
 
       if (editing) {
-
         const input = document.createElement('input');
-
         input.type = field.type;
         input.value = field.value;
         input.className = 'profile-card-input';
         input.dataset.profileField = field.key;
         input.required = true;
-
         element.appendChild(input);
-
       } else {
-
         element.textContent = field.value || 'Not available';
       }
     });
 
-    studentEditButton.textContent =
-      editing ? 'Save Changes' : 'Edit Profile';
+    // Account Type remains read-only.
+    editProfileButton.textContent = editing ? 'Save Changes' : 'Edit Profile';
+
+    if (editing) {
+      document.querySelector('.profile-section')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
-  
-  async function saveStudentProfile() {
+  async function saveStudentProfileChanges() {
     const fullName = document.querySelector(
-      '[data-field="detail-name"]'
-    ).value.trim();
+      '[data-profile-field="fullName"]'
+    )?.value.trim();
 
     const campusId = document.querySelector(
-      '[data-field="detail-campus-id"]'
-    ).value.trim();
+      '[data-profile-field="campusId"]'
+    )?.value.trim();
 
     const email = document.querySelector(
-      '[data-field="detail-email"]'
-    ).value.trim();
+      '[data-profile-field="email"]'
+    )?.value.trim();
 
     if (!fullName || !campusId || !email) {
       profileMessage.textContent = 'Please complete all fields.';
       return;
     }
 
-    saveProfileButton.disabled = true;
-    saveProfileButton.textContent = 'Saving...';
+    if (!email.includes('@')) {
+      profileMessage.textContent = 'Please enter a valid email address.';
+      return;
+    }
+
+    editProfileButton.disabled = true;
+    editProfileButton.textContent = 'Saving...';
+    profileMessage.textContent = '';
 
     try {
       const response = await fetch(
@@ -679,65 +422,47 @@ async function renderRewards() {
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({
-            fullName,
-            campusId,
-            email
-          })
+          body: JSON.stringify({ fullName, campusId, email })
         }
       );
 
       const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(
-          result.error || 'Unable to update profile.'
-        );
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Unable to update profile.');
       }
 
-      // Update the current user using the server response.
-      currentUser.fullName = result.fullName || fullName;
-      currentUser.campusId = result.campusId || campusId;
-      currentUser.email = result.email || email;
+      currentUser.fullName = result.fullName;
+      currentUser.campusId = result.campusId;
+      currentUser.email = result.email;
 
-      // Save the updated information locally.
       localStorage.setItem(
         'smartbiteStudentUser',
         JSON.stringify(currentUser)
       );
 
-      // Refresh the information cards.
       displayProfileInformation();
+      setStudentProfileEditMode(false);
 
-      // Close edit mode and show Edit Profile again.
-      editActions.hidden = true;
-      editProfileButton.hidden = false;
-
-      profileMessage.textContent =
-        'Profile updated successfully!';
+      profileMessage.textContent = 'Profile updated successfully!';
 
     } catch (error) {
-      profileMessage.textContent = error.message;
       console.error('Student profile update failed:', error);
+      profileMessage.textContent = error.message;
+      editProfileButton.textContent = 'Save Changes';
 
     } finally {
-      saveProfileButton.disabled = false;
-      saveProfileButton.textContent = 'Save Changes';
+      editProfileButton.disabled = false;
     }
   }
 
-
-  studentEditButton?.addEventListener('click', async () => {
-
-    studentProfileMessage.textContent = '';
+  editProfileButton?.addEventListener('click', async () => {
+    profileMessage.textContent = '';
 
     if (!studentProfileEditing) {
-
       setStudentProfileEditMode(true);
-
-    } else {
-
-      await saveStudentProfileChanges();
+      return;
     }
+
+    await saveStudentProfileChanges();
   });
-}
