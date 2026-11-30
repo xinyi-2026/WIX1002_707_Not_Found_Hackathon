@@ -180,14 +180,16 @@ function escapeHTML(value) {
    Display Order History
 ========================= */
 
-function renderOrderHistory() {
+async function renderOrderHistory() {
   const container = document.getElementById(
     'profile-order-history'
   );
 
   if (!container) return;
 
-  const orders = loadStudentOrders();
+  container.innerHTML = '<p>Loading order history...</p>';
+
+  const orders = await loadStudentOrders();
 
   if (orders.length === 0) {
     container.innerHTML = `

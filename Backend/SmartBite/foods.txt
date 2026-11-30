@@ -1,8 +1,8 @@
-F001|Chicken Rice|Tender roasted chicken, fragrant rice and crisp cucumber.|Rice|8.9|true|true|true
-F002|Nasi Lemak|Coconut rice with sambal, egg, anchovies and crunchy peanuts.|Rice|7.5|false|true|false
+F001|Chicken Rice|Tender roasted chicken, fragrant rice and crisp cucumber.|Rice|8.9|false|false|true
+F002|Nasi Lemak|Coconut rice with sambal, egg, anchovies and crunchy peanuts.|Rice|7.5|true|true|true
 F003|Nasi Ayam Penyet|Crispy smashed chicken with steamed rice and fiery sambal.|Rice|10.9|true|true|true
-F004|Mee Goreng|Wok-fried yellow noodles with tofu, egg and vegetables.|Noodles|8.0|false|true|false
-F005|Char Kuey Teow|Smoky flat rice noodles with prawns, egg and bean sprouts.|Noodles|9.5|false|true|false
+F004|Mee Goreng|Wok-fried yellow noodles with tofu, egg and vegetables.|Noodles|8.0|true|true|true
+F005|Char Kuey Teow|Smoky flat rice noodles with prawns, egg and bean sprouts.|Noodles|9.5|true|true|true
 F006|Curry Mee|Rich coconut curry broth with noodles, tofu and fresh herbs.|Noodles|9.9|true|true|true
 F007|Chicken Noodle Soup|Clear comforting broth with chicken, noodles and spring onion.|Noodles|8.9|true|true|true
 F008|Curry Puff|Flaky golden pastry filled with fragrant potato curry.|Snacks|2.5|true|true|true

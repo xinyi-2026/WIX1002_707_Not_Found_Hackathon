@@ -263,10 +263,20 @@ function getMenuItems() {
         return {
           ...item,
           ...(savedItem || {}),
+
           // Always preserve backend identity
           id: item.id,
           foodId: item.foodId,
-          name: item.name
+          name: item.name,
+
+          // Backend is the source of truth for availability
+          ...(typeof item.manualAvailable === 'boolean'
+            ? {
+                manualAvailable: item.manualAvailable,
+                stockAvailable: item.stockAvailable,
+                available: item.available
+              }
+            : {})
         };
       });
 
@@ -388,6 +398,18 @@ function isFoodAvailable(item) {
 ========================= */
 
 function getItemPromotion(itemId) {
+  const foods = getMenuItems();
+
+  // Find the food associated with this promotion
+  const food = foods.find(item =>
+    Number(item.id) === Number(itemId)
+  );
+
+  // Do not show promotions for unavailable food
+  if (!food || !isFoodAvailable(food)) {
+    return null;
+  }
+
   const promotions = loadActivePromotions();
 
   const eligiblePromotions = promotions.filter(promo =>
@@ -1018,4 +1040,17 @@ window.addEventListener(
   renderMenu
 );
 
+// Initial food loading from Java backend
 loadBackendFoods();
+
+// Refresh food availability when returning to the menu
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    loadBackendFoods();
+  }
+});
+
+// Refresh when the browser window receives focus
+window.addEventListener('focus', () => {
+  loadBackendFoods();
+});

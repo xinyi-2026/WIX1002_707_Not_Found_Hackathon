@@ -1,5 +1,5 @@
 import { loadActivePromotions } from './discount-utils.js';
-const INVENTORY_KEY = 'smartbiteIngredients';
+const API_BASE_URL = 'http://localhost:8080/api';
 const PROMO_KEY = 'smartbiteActivePromotions';
 
 const container = document.getElementById('homepage-promotions');
@@ -23,29 +23,24 @@ const foodIngredientRequirements = {
   16: [8]
 };
 
-function loadInventory() {
-  try {
-    const inventory = JSON.parse(
-      localStorage.getItem(INVENTORY_KEY) || '[]'
+function isFoodAvailable(foodId, foods) {
+  const food = foods.find(item => {
+    const backendId = String(item.foodId || '');
+    const targetId = String(foodId);
+
+    return (
+      backendId === targetId ||
+      Number(backendId.replace(/^F/i, '')) ===
+        Number(targetId.replace(/^F/i, ''))
     );
-
-    return Array.isArray(inventory) ? inventory : [];
-  } catch (error) {
-    console.error('Unable to load inventory:', error);
-    return [];
-  }
-}
-
-function isFoodAvailable(foodId, inventory) {
-  const required = foodIngredientRequirements[foodId] || [];
-
-  return required.every(ingredientId => {
-    const ingredient = inventory.find(
-      item => Number(item.id) === Number(ingredientId)
-    );
-
-    return ingredient && Number(ingredient.quantity) > 0;
   });
+
+  return Boolean(
+    food &&
+    food.available === true &&
+    food.manualAvailable === true &&
+    food.stockAvailable === true
+  );
 }
 
 function getPromotionCategory(type) {
@@ -58,97 +53,128 @@ function getPromotionCategory(type) {
   return categories[type] || 'Special Promotion';
 }
 
-function renderPromotions() {
+async function renderPromotions() {
   if (!container) return;
 
-  const promotions = loadActivePromotions();
-  const inventory = loadInventory();
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/foods`,
+      { cache: 'no-store' }
+    );
 
-  const availablePromotions = promotions.filter(promo => {
-    if (promo.type === 'item') {
-      return isFoodAvailable(promo.itemId, inventory);
+    if (!response.ok) {
+      throw new Error('Unable to load food availability.');
     }
 
-    if (promo.type === 'bundle') {
-      return Array.isArray(promo.itemIds) &&
-        promo.itemIds.every(id => isFoodAvailable(id, inventory));
+    const foods = await response.json();
+
+    if (!Array.isArray(foods)) {
+      throw new Error('Invalid food response from backend.');
     }
 
-    return true;
-  });
+    const promotions = loadActivePromotions();
 
-  if (availablePromotions.length === 0) {
+    const availablePromotions = promotions.filter(promo => {
+      if (promo.type === 'item') {
+        return isFoodAvailable(promo.itemId, foods);
+      }
+
+      if (promo.type === 'bundle') {
+        return Array.isArray(promo.itemIds) &&
+          promo.itemIds.every(id =>
+            isFoodAvailable(id, foods)
+          );
+      }
+
+      return true;
+    });
+
+    if (availablePromotions.length === 0) {
+      container.innerHTML = `
+        <p class="no-promotions">
+          No active promotions at the moment. Check back soon!
+        </p>
+      `;
+      return;
+    }
+
+    container.innerHTML = availablePromotions.map(promo => {
+      let description = '';
+
+      if (promo.type === 'bundle') {
+        description = `Special bundle price: RM ${Number(
+          promo.bundlePrice
+        ).toFixed(2)}`;
+      } else if (promo.type === 'item') {
+        description = `${promo.percent}% OFF on selected food`;
+      } else if (promo.type === 'order') {
+        description = `${promo.percent}% OFF your order`;
+
+        if (Number(promo.minSpend) > 0) {
+          description += ` · Min. spend RM ${Number(
+            promo.minSpend
+          ).toFixed(2)}`;
+        }
+      }
+
+      const destination = promo.type === 'item'
+        ? `food-menu.html?item=${promo.itemId}`
+        : promo.type === 'bundle'
+          ? `food-menu.html?items=${promo.itemIds.join(',')}`
+          : 'food-menu.html';
+
+      return `
+        <div class="promotion-card">
+
+          <span class="promotion-category-label">
+            ${getPromotionCategory(promo.type)}
+          </span>
+
+          <span class="promotion-badge">
+            SPECIAL OFFER
+          </span>
+
+          <h3>${promo.name}</h3>
+
+          <p>${description}</p>
+
+          <a
+            href="${destination}"
+            class="promotion-button"
+          >
+            Order Now →
+          </a>
+
+        </div>
+      `;
+    }).join('');
+
+  } catch (error) {
+    console.error('Unable to load homepage promotions:', error);
+
     container.innerHTML = `
       <p class="no-promotions">
-        No active promotions at the moment. Check back soon!
+        Unable to load promotions. Please try again later.
       </p>
     `;
-    return;
   }
-
-  container.innerHTML = availablePromotions.map(promo => {
-    let description = '';
-
-    if (promo.type === 'bundle') {
-      description = `Special bundle price: RM ${Number(
-        promo.bundlePrice
-      ).toFixed(2)}`;
-    } else if (promo.type === 'item') {
-      description = `${promo.percent}% OFF on selected food`;
-    } else if (promo.type === 'order') {
-      description = `${promo.percent}% OFF your order`;
-
-      if (Number(promo.minSpend) > 0) {
-        description += ` · Min. spend RM ${Number(
-          promo.minSpend
-        ).toFixed(2)}`;
-      }
-    }
-
-    const destination = promo.type === 'item'
-      ? `food-menu.html?item=${promo.itemId}`
-      : promo.type === 'bundle'
-        ? `food-menu.html?items=${promo.itemIds.join(',')}`
-        : 'food-menu.html';
-
-    return `
-      <div class="promotion-card">
-
-        <span class="promotion-category-label">
-          ${getPromotionCategory(promo.type)}
-        </span>
-
-        <span class="promotion-badge">
-          SPECIAL OFFER
-        </span>
-
-        <h3>${promo.name}</h3>
-
-        <p>${description}</p>
-
-        <a
-          href="${destination}"
-          class="promotion-button"
-        >
-          Order Now →
-        </a>
-
-      </div>
-    `;
-  }).join('');
 }
 
-renderPromotions();
-
-// Update when promotions or inventory change in another tab
 window.addEventListener('storage', event => {
-  if (
-    event.key === PROMO_KEY ||
-    event.key === INVENTORY_KEY
-  ) {
+  if (event.key === PROMO_KEY) {
     renderPromotions();
   }
 });
+
+// Refresh when returning to the homepage
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    renderPromotions();
+  }
+});
+
+// Refresh when the browser window receives focus
+window.addEventListener('focus', renderPromotions);
 
 // Update when promotions change in the same tab
 window.addEventListener('smartbite:promotions-updated', renderPromotions);
