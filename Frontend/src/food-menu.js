@@ -397,6 +397,7 @@ function isFoodAvailable(item) {
    Item Promotion Pricing
 ========================= */
 
+
 function getItemPromotion(itemId) {
   const foods = getMenuItems();
 
@@ -412,11 +413,19 @@ function getItemPromotion(itemId) {
 
   const promotions = loadActivePromotions();
 
+  console.log('Active promotions:', promotions);
+  console.log('Checking food ID:', itemId);
+
   const eligiblePromotions = promotions.filter(promo =>
     promo.type === 'item' &&
-    Number(promo.itemId) === Number(itemId) &&
+    (
+      String(promo.itemId).toUpperCase() === 'ALL' ||
+      Number(promo.itemId) === Number(itemId)
+    ) &&
     Number(promo.percent) > 0
   );
+
+  console.log('Eligible promotions:', eligiblePromotions);
 
   if (eligiblePromotions.length === 0) {
     return null;
@@ -427,21 +436,24 @@ function getItemPromotion(itemId) {
   )[0];
 }
 
+
 function getDiscountedPrice(price, percent) {
   return Math.round(
     (price * (1 - percent / 100) + Number.EPSILON) * 100
   ) / 100;
 }
- const params = new URLSearchParams(window.location.search)
-const requestedCategory = params.get('category')
 
-const allowedCategories = [
-  ...new Set(
-    getMenuItems()
-      .map(item => item.category)
-      .filter(Boolean)
-  )
-];
+ const params = new URLSearchParams(window.location.search)
+
+ const requestedCategory = params.get('category')
+
+  const allowedCategories = [
+    ...new Set(
+      getMenuItems()
+        .map(item => item.category)
+        .filter(Boolean)
+    )
+  ];
 
  
 // Load saved cart from localStorage

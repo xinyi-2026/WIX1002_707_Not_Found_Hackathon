@@ -1302,8 +1302,8 @@ if (editingFoodId !== null) {
 }
 
   renderVendorMenuItems();
-updateFoodAvailability();
-updateIngredientUsedIn();
+  updateFoodAvailability();
+  updateIngredientUsedIn();
 
 const wasEditing = editingFoodId !== null;
 
@@ -1953,6 +1953,10 @@ async function loadFoodsFromBackend() {
     );
 
     renderVendorMenuItems();
+
+    window.dispatchEvent(
+      new CustomEvent('smartbite:foods-loaded')
+    );
 
     console.log('Foods loaded from Java backend');
 
@@ -4458,8 +4462,12 @@ function savePromotions(promotions) {
       : promo.type,
 
     itemId: promo.itemId !== undefined &&
-            promo.itemId !== null
-      ? foodIdFromMenuId(promo.itemId)
+        promo.itemId !== null
+      ? (
+          String(promo.itemId).toUpperCase() === 'ALL'
+            ? 'ALL'
+            : foodIdFromMenuId(promo.itemId)
+        )
       : '',
 
     itemIds: Array.isArray(promo.itemIds)
@@ -4882,6 +4890,77 @@ activeList.addEventListener('submit', event => {
   window.addEventListener('smartbite:promotions-updated', () => {
   renderPromotions();
 });
+
+
+function populateCustomPromotionFoodOptions() {
+  const foodSelect = document.getElementById('custom-promo-food');
+
+  if (!foodSelect) return;
+
+  const previousValue = foodSelect.value;
+
+  foodSelect.innerHTML = `
+    <option value="">Select a food item</option>
+    <option value="ALL">All Foods</option>
+  `;
+
+  if (!Array.isArray(vendorMenuItems) || vendorMenuItems.length === 0) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'No food items loaded';
+    option.disabled = true;
+    foodSelect.appendChild(option);
+    return;
+  }
+
+  vendorMenuItems.forEach(food => {
+    if (!food.foodId || !food.name) return;
+
+    const option = document.createElement('option');
+    option.value = food.foodId;
+    option.textContent = `${food.name} (${food.foodId})`;
+
+    foodSelect.appendChild(option);
+  });
+
+  if (previousValue) {
+    foodSelect.value = previousValue;
+  }
+}
+
+window.addEventListener('smartbite:foods-loaded', () => {
+  populateCustomPromotionFoodOptions();
+});
+
+
+const customPromoType = document.getElementById(
+  'custom-promo-type'
+);
+
+const customPromoFoodGroup = document.getElementById(
+  'custom-promo-food-group'
+);
+
+const customPromoFood = document.getElementById(
+  'custom-promo-food'
+);
+
+customPromoType?.addEventListener('change', () => {
+  const isFoodPromotion = customPromoType.value === 'item';
+
+  customPromoFoodGroup.hidden = !isFoodPromotion;
+  customPromoFood.required = isFoodPromotion;
+
+  if (isFoodPromotion) {
+    populateCustomPromotionFoodOptions();
+  }
+});
+
+customPromoFood?.addEventListener(
+  'focus',
+  populateCustomPromotionFoodOptions
+);
+
   // Create Custom Promotion
   const customPromotionForm = document.getElementById(
     'custom-promotion-form'
@@ -4906,8 +4985,8 @@ activeList.addEventListener('submit', event => {
       document.getElementById('custom-promo-value').value
     );
 
-    if (type !== 'percentage') {
-      alert('Backend promotions currently support percentage discounts only. Please choose Percentage Discount.');
+    if (!['percentage', 'item'].includes(type)) {
+      alert('Please choose Order Percentage Discount or Specific Food Discount.');
       return;
     }
 
@@ -4949,18 +5028,33 @@ activeList.addEventListener('submit', event => {
       return;
     }
 
+    const selectedFoodId = document.getElementById(
+      'custom-promo-food'
+    ).value;
+
+    if (type === 'item' && !selectedFoodId) {
+      alert('Please select a food item.');
+      return;
+    }
+
     const promotion = {
-      id: `custom-${Date.now()}`,
-      name,
-      category,
-      type,
-      value,
-      minSpend: minimum,
-      startDate,
-      endDate,
-      active: true,
-      custom: true
-    };
+    id: `custom-${Date.now()}`,
+    name,
+    category,
+    type,
+    value,
+    percent: value,
+
+    ...(type === 'item' && {
+      itemId: selectedFoodId
+    }),
+
+    minSpend: minimum,
+    startDate,
+    endDate,
+    active: true,
+    custom: true
+  };
 
     const promotions = getAllPromotions();
     promotions.push(promotion);

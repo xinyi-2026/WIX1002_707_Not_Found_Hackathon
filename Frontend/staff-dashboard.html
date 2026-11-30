@@ -787,9 +787,18 @@
       <label for="custom-promo-type">Discount Rule</label>
       <select id="custom-promo-type" required>
         <option value="">Select discount rule</option>
-        <option value="percentage">Percentage Discount</option>
+        <option value="percentage">Order Percentage Discount</option>
+        <option value="item">Specific Food Discount</option>
         <option value="fixed">Fixed Amount Discount</option>
         <option value="minimum">Minimum Spending</option>
+      </select>
+    </div>
+
+    <div class="form-group" id="custom-promo-food-group" hidden>
+      <label for="custom-promo-food">Select Food</label>
+      <select id="custom-promo-food">
+        <option value="">Select a food item</option>
+        <option value="ALL">All Foods</option>
       </select>
     </div>
 
