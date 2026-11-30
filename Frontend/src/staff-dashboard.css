@@ -2020,6 +2020,8 @@ body {
 }
 
 .discount-recommendation-card button,
+.promotion-edit-button,
+.promotion-save-button,
 .promotion-disable-button {
   padding: 10px 13px;
   border: 0;
@@ -2080,6 +2082,75 @@ body {
 
 .promotion-disable-button:hover {
   background: #F8D7D2;
+}
+
+/* Promotion Action Buttons */
+
+.promotion-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.promotion-edit-button:hover,
+.promotion-save-button:hover {
+  background: #D87532;
+}
+
+/* Inline Promotion Editor */
+
+.promotion-inline-editor {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 15px;
+  padding: 16px;
+  background: #fffaf5;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.promotion-inline-editor label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.promotion-inline-editor input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.promotion-editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.promotion-cancel-button {
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.promotion-cancel-button:hover {
+  background: #f3f3f3;
+}
+
+.active-promotion-row {
+  flex-wrap: wrap;
 }
 
 @media (max-width: 900px) {

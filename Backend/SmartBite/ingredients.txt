@@ -4,8 +4,8 @@ I006|Milo Powder|5.97|kg|2.0
 I007|Tea Leaves|3.9800000000000004|kg|1.0
 I008|Oranges|2.0|kg|2.0
 I009|Milk|5.700000000000001|bottle|5.0
-I010|Rice|6.600000000000004|kg|5.0
-I011|Chicken|2.5299999999999994|kg|5.0
+I010|Rice|6.400000000000004|kg|5.0
+I011|Chicken|2.329999999999999|kg|5.0
 I012|Eggs|8.0|trays|2.0
 I013|Spring Roll Wrappers|1.95|packs|1.0
 I014|Mixed Vegetables|1.92|kg|0.5

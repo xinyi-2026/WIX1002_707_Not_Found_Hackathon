@@ -1,4 +1,6 @@
 import { calculateCartDiscounts, syncBackendPromotions } from './discount-utils.js';
+const API_BASE_URL = 'http://localhost:8080/api';
+
 /* =========================
    SmartBite Checkout
 ========================= */
@@ -506,52 +508,132 @@ function showPromotionCongratulations(totals) {
    Continue to Pickup
 ========================= */
 
+/* =========================
+   Continue to Pickup
+========================= */
+
 document
   .getElementById('continue-to-pickup')
-  ?.addEventListener('click', () => {
+  ?.addEventListener('click', async () => {
 
     if (cart.length === 0) {
       alert('Your cart is empty.');
       return;
     }
 
-    const paymentMethod = document.querySelector(
-      'input[name="payment-method"]:checked'
-    )?.value;
-
-    const totals = calculateCheckoutTotals();
-const points = calculatePointsRedemption(totals);
-
-const finalTotal = Math.max(
-  0,
-  totals.total - points.discount
-);
-
-const orderDraft = {
-  customer: currentUser,
-  items: cart,
-  paymentMethod,
-  subtotal: totals.subtotal,
-  addOns: totals.addOns,
-  discountTotal: totals.discountTotal,
-appliedPromotions: totals.appliedPromotions,
-
-pointsEnabled: points.redeemedPoints > 0,
-redeemedPoints: points.redeemedPoints,
-pointsDiscount: points.discount,
-
-total: finalTotal,
-  createdAt: new Date().toISOString()
-};
-
-    localStorage.setItem(
-      'smartbiteOrderDraft',
-      JSON.stringify(orderDraft)
+    const button = document.getElementById(
+      'continue-to-pickup'
     );
 
-    window.location.href = 'pickup-time.html';
-  });
+    button.disabled = true;
+    button.textContent = 'Checking food availability...';
 
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/foods`,
+        { cache: 'no-store' }
+      );
+
+      if (!response.ok) {
+        throw new Error('Unable to check food availability.');
+      }
+
+      const backendFoods = await response.json();
+
+      if (!Array.isArray(backendFoods)) {
+        throw new Error('Invalid food data from backend.');
+      }
+
+      const unavailableItems = [];
+
+      cart.forEach(item => {
+        const food = backendFoods.find(food => {
+          return String(food.foodId) === String(item.foodId);
+        });
+
+        if (
+          !food ||
+          food.available !== true ||
+          food.manualAvailable !== true ||
+          food.stockAvailable !== true
+        ) {
+          unavailableItems.push(item.name);
+        } else {
+          // Refresh cart information using backend data
+          item.name = food.name;
+          item.price = Number(food.price);
+          item.category = food.category;
+        }
+      });
+
+      if (unavailableItems.length > 0) {
+        localStorage.setItem(
+          CART_KEY,
+          JSON.stringify(cart)
+        );
+
+        alert(
+          'These food items are no longer available:\n\n' +
+          unavailableItems.join('\n') +
+          '\n\nPlease remove them from your cart before continuing.'
+        );
+
+        window.location.reload();
+        return;
+      }
+
+      // Save refreshed cart information
+      localStorage.setItem(
+        CART_KEY,
+        JSON.stringify(cart)
+      );
+
+      const paymentMethod = document.querySelector(
+        'input[name="payment-method"]:checked'
+      )?.value;
+
+      const totals = calculateCheckoutTotals();
+      const points = calculatePointsRedemption(totals);
+
+      const finalTotal = Math.max(
+        0,
+        totals.total - points.discount
+      );
+
+      const orderDraft = {
+        customer: currentUser,
+        items: cart,
+        paymentMethod,
+        subtotal: totals.subtotal,
+        addOns: totals.addOns,
+        discountTotal: totals.discountTotal,
+        appliedPromotions: totals.appliedPromotions,
+        pointsEnabled: points.redeemedPoints > 0,
+        redeemedPoints: points.redeemedPoints,
+        pointsDiscount: points.discount,
+        total: finalTotal,
+        createdAt: new Date().toISOString()
+      };
+
+      localStorage.setItem(
+        'smartbiteOrderDraft',
+        JSON.stringify(orderDraft)
+      );
+
+      window.location.href = 'pickup-time.html';
+
+    } catch (error) {
+      console.error('Checkout validation failed:', error);
+
+      alert(
+        'Unable to check food availability. Please try again.'
+      );
+
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Continue to Pickup';
+    }
+  });
 /* Initial Display */
 
 syncBackendPromotions()

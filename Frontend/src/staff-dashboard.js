@@ -2877,6 +2877,7 @@ renderDailyFoodSalesTable();
 (() => {
   const STORAGE_KEY = 'smartbitePickupCapacity';
   const API_BASE_URL = 'http://localhost:8080/api';
+  let editingPromotionId = null;
 
   const table = document.querySelector('.pickup-capacity-table');
   const dateInput = document.getElementById('staff-capacity-date');
@@ -4343,6 +4344,8 @@ window.addEventListener('smartbite:orders-updated', () => {
   const PROMO_KEY = 'smartbiteActivePromotions';
   const API_BASE_URL = 'http://localhost:8080/api';
 
+  let editingPromotionId = null;
+
   const recommendationGrid = document.getElementById(
     'discount-recommendation-grid'
   );
@@ -4412,12 +4415,14 @@ window.addEventListener('smartbite:orders-updated', () => {
     return categories[type] || 'Other Promotion';
   }
 
-  function getActivePromotions() {
+  function getAllPromotions() {
   try {
-    const data = JSON.parse(localStorage.getItem(PROMO_KEY) || '[]');
+    const data = JSON.parse(
+      localStorage.getItem(PROMO_KEY) || '[]'
+    );
 
     return Array.isArray(data)
-      ? data.filter(promo => promo.active === true).map((promo) => ({
+      ? data.map(promo => ({
           ...promo,
           id: String(promo.id)
         }))
@@ -4426,6 +4431,12 @@ window.addEventListener('smartbite:orders-updated', () => {
     console.error('Unable to load promotions:', error);
     return [];
   }
+}
+
+function getActivePromotions() {
+  return getAllPromotions().filter(
+    promo => promo.active === true
+  );
 }
 
   function foodIdFromMenuId(id) {
@@ -4438,47 +4449,176 @@ window.addEventListener('smartbite:orders-updated', () => {
     return map[String(id || '').toUpperCase()] || Number(String(id || '').replace('F', '')) || id;
   }
 
-  function savePromotions(promotions) {
-    let inactivePromotions = [];
-    try {
-      inactivePromotions = JSON.parse(localStorage.getItem(PROMO_KEY) || '[]')
-        .filter(promo => promo.active === false);
-    } catch (error) {
-      inactivePromotions = [];
-    }
+function savePromotions(promotions) {
+  const normalized = promotions.map(promo => ({
+    ...promo,
 
-    const allPromotions = [...promotions, ...inactivePromotions];
-    const normalized = allPromotions.map(promo => ({
-      ...promo,
-      type: promo.type === 'percentage' ? 'order' : promo.type,
-      itemId: promo.itemId !== undefined && promo.itemId !== null
-        ? foodIdFromMenuId(promo.itemId) : '',
-      itemIds: Array.isArray(promo.itemIds)
-        ? promo.itemIds.map(foodIdFromMenuId).join(',')
-        : (promo.itemIds || ''),
-      percent: Number(promo.percent ?? promo.value ?? 0),
-      bundlePrice: Number(promo.bundlePrice || 0),
-      minSpend: Number(promo.minSpend || 0),
-      maxDiscount: Number(promo.maxDiscount || 0),
-      active: promo.active === true
-    }));
+    type: promo.type === 'percentage'
+      ? 'order'
+      : promo.type,
 
-    fetch(`${API_BASE_URL}/promotions`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ promotions: normalized })
-    }).then(async response => {
-      if (!response.ok) throw new Error('Unable to save promotions to backend.');
-      localStorage.setItem(PROMO_KEY, JSON.stringify(allPromotions));
-      window.dispatchEvent(new CustomEvent('smartbite:promotions-updated'));
-    }).catch(error => {
+    itemId: promo.itemId !== undefined &&
+            promo.itemId !== null
+      ? foodIdFromMenuId(promo.itemId)
+      : '',
+
+    itemIds: Array.isArray(promo.itemIds)
+      ? promo.itemIds.map(foodIdFromMenuId).join(',')
+      : (promo.itemIds || ''),
+
+    percent: Number(promo.percent ?? promo.value ?? 0),
+    bundlePrice: Number(promo.bundlePrice || 0),
+    minSpend: Number(promo.minSpend || 0),
+    maxDiscount: Number(promo.maxDiscount || 0),
+
+    active: promo.active === true
+  }));
+
+  fetch(`${API_BASE_URL}/promotions`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      promotions: normalized
+    })
+  })
+    .then(async response => {
+      if (!response.ok) {
+        throw new Error(
+          'Unable to save promotions to backend.'
+        );
+      }
+
+      localStorage.setItem(
+        PROMO_KEY,
+        JSON.stringify(promotions)
+      );
+
+      window.dispatchEvent(
+        new CustomEvent('smartbite:promotions-updated')
+      );
+    })
+    .catch(error => {
       console.error(error);
-      alert('Unable to save promotions to backend. Please check the Java server.');
+      alert(
+        'Unable to save promotions to backend. Please check the Java server.'
+      );
     });
+}
+
+  function renderPromotionEditor(promo) {
+  const itemId = promo.itemId
+    ? foodIdFromMenuId(promo.itemId)
+    : '';
+
+  const itemIds = Array.isArray(promo.itemIds)
+    ? promo.itemIds.map(foodIdFromMenuId).join(', ')
+    : String(promo.itemIds || '');
+
+  let fields = '';
+
+  if (promo.type === 'item') {
+    fields = `
+      <label>Food ID</label>
+      <input
+        name="itemId"
+        value="${itemId}"
+        placeholder="F001"
+        required
+      >
+
+      <label>Discount Percentage (%)</label>
+      <input
+        name="percent"
+        type="number"
+        min="1"
+        max="100"
+        value="${promo.percent || 0}"
+        required
+      >
+    `;
+  } else if (promo.type === 'bundle') {
+    fields = `
+      <label>Food IDs (comma separated)</label>
+      <input
+        name="itemIds"
+        value="${itemIds}"
+        placeholder="F001, F002"
+        required
+      >
+
+      <label>Bundle Price (RM)</label>
+      <input
+        name="bundlePrice"
+        type="number"
+        min="0.01"
+        step="0.01"
+        value="${promo.bundlePrice || 0}"
+        required
+      >
+    `;
+  } else {
+    fields = `
+      <label>Discount Percentage (%)</label>
+      <input
+        name="percent"
+        type="number"
+        min="1"
+        max="100"
+        value="${promo.percent || promo.value || 0}"
+        required
+      >
+
+      <label>Minimum Spending (RM)</label>
+      <input
+        name="minSpend"
+        type="number"
+        min="0"
+        step="0.01"
+        value="${promo.minSpend || 0}"
+        required
+      >
+    `;
   }
 
+  return `
+    <form class="promotion-inline-editor"
+          data-promotion-form="${promo.id}">
+
+      <label>Promotion Name</label>
+      <input
+        name="name"
+        value="${promo.name || ''}"
+        required
+      >
+
+      ${fields}
+
+      <div class="promotion-editor-actions">
+        <button type="submit" class="promotion-save-button">
+          Save Changes
+        </button>
+
+        <button
+          type="button"
+          class="promotion-cancel-button"
+          data-cancel-edit
+        >
+          Cancel
+        </button>
+      </div>
+
+    </form>
+  `;
+}
+
   function renderPromotions() {
-    const activePromotions = getActivePromotions();
+    const allPromotions = getAllPromotions();
+
+    const activePromotions = allPromotions.filter(
+      promo => promo.active === true
+    );
 
     // Recommendation Cards
     recommendationGrid.innerHTML = recommendations.map((item) => {
@@ -4513,84 +4653,225 @@ window.addEventListener('smartbite:orders-updated', () => {
       `;
     }).join('');
 
-    // Active Promotions
+    // Display Active Promotions Only
     activeList.innerHTML = activePromotions.length
       ? activePromotions.map(promo => `
+
           <div class="active-promotion-row">
 
             <div class="active-promotion-info">
+
               <span class="promotion-category-label">
-  ${promo.category || getPromotionCategory(promo.type)}
-</span>
+                ${promo.category || getPromotionCategory(promo.type)}
+              </span>
 
               <strong>${promo.name}</strong>
+
+              <small>
+                ${promo.active ? 'Active' : 'Deactivated'}
+              </small>
+
             </div>
 
-            <button
-              class="promotion-disable-button"
-              type="button"
-              data-remove-promo="${promo.id}"
-            >
-              Deactivate
-            </button>
+            <div class="promotion-action-buttons">
+
+              <button
+                type="button"
+                class="promotion-edit-button"
+                data-edit-promo="${promo.id}"
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                class="promotion-disable-button"
+                data-toggle-active-promo="${promo.id}"
+              >
+                ${promo.active ? 'Deactivate' : 'Activate'}
+              </button>
+
+            </div>
+
+            ${
+              editingPromotionId === promo.id
+                ? renderPromotionEditor(promo)
+                : ''
+            }
 
           </div>
+
         `).join('')
-      : '<p>No active promotions yet.</p>';
-  }
+            : '<p>No active promotions available.</p>';
+  } // End of renderPromotions()
 
   // Activate / Deactivate Recommended Promotions
   recommendationGrid.addEventListener('click', event => {
+
     const button = event.target.closest('[data-toggle-promo]');
 
     if (!button) return;
 
     const promoId = button.dataset.togglePromo;
-    const promotions = getActivePromotions();
+    const promotions = getAllPromotions();
 
-    const existingIndex = promotions.findIndex(
+    const existing = promotions.find(
       promo => promo.id === promoId
     );
 
-    if (existingIndex >= 0) {
-      promotions.splice(existingIndex, 1);
+    if (existing) {
+      existing.active = !existing.active;
+
     } else {
       const recommendation = recommendations.find(
         item => item.id === promoId
       );
 
       if (recommendation) {
-  promotions.push({
-    ...recommendation.promotion,
-    id: String(recommendation.promotion.id),
-    itemIds: recommendation.promotion.itemIds
-      ? recommendation.promotion.itemIds.map(Number)
-      : undefined,
-    itemId: recommendation.promotion.itemId !== undefined
-      ? Number(recommendation.promotion.itemId)
-      : undefined,
-    active: true
-  });
-}
+        promotions.push({
+          ...recommendation.promotion,
+          id: String(recommendation.promotion.id),
+          active: true
+        });
+      }
     }
 
     savePromotions(promotions);
     renderPromotions();
+
   });
 
-  // Deactivate Active Promotions
-  activeList.addEventListener('click', event => {
-    const button = event.target.closest('[data-remove-promo]');
+  // Edit / Activate / Deactivate Promotions
+// Inline Edit / Activate / Deactivate Promotions
+activeList.addEventListener('click', event => {
 
-    if (!button) return;
+  const editButton = event.target.closest('[data-edit-promo]');
+  const cancelButton = event.target.closest('[data-cancel-edit]');
+  const toggleButton = event.target.closest('[data-toggle-active-promo]');
 
-    const promotions = getActivePromotions().filter(
-      promo => promo.id !== button.dataset.removePromo
+  const promotions = getAllPromotions();
+
+  // Open inline editor
+  if (editButton) {
+    editingPromotionId = editButton.dataset.editPromo;
+    renderPromotions();
+    return;
+  }
+
+  // Cancel editing
+  if (cancelButton) {
+    editingPromotionId = null;
+    renderPromotions();
+    return;
+  }
+
+  // Activate / Deactivate
+  if (toggleButton) {
+    const promoId = toggleButton.dataset.toggleActivePromo;
+
+    const promotion = promotions.find(
+      promo => promo.id === promoId
     );
+
+    if (!promotion) return;
+
+    promotion.active = !promotion.active;
 
     savePromotions(promotions);
     renderPromotions();
-  });
+  }
+});
+
+// Save inline promotion form
+activeList.addEventListener('submit', event => {
+
+  const form = event.target.closest('[data-promotion-form]');
+
+  if (!form) return;
+
+  event.preventDefault();
+
+  const promoId = form.dataset.promotionForm;
+
+  const promotions = getAllPromotions();
+
+  const promotion = promotions.find(
+    promo => promo.id === promoId
+  );
+
+  if (!promotion) return;
+
+  const formData = new FormData(form);
+
+  const name = formData.get('name').trim();
+
+  if (!name) {
+    return;
+  }
+
+  promotion.name = name;
+
+  if (promotion.type === 'item') {
+
+    const itemId = formData.get('itemId').trim().toUpperCase();
+    const percent = Number(formData.get('percent'));
+
+    if (!/^F\d+$/.test(itemId) ||
+        !Number.isFinite(percent) ||
+        percent <= 0 ||
+        percent > 100) {
+      return;
+    }
+
+    promotion.itemId = menuIdFromFoodId(itemId);
+    promotion.percent = percent;
+
+  } else if (promotion.type === 'bundle') {
+
+    const itemIds = formData.get('itemIds')
+      .split(',')
+      .map(id => id.trim().toUpperCase())
+      .filter(Boolean);
+
+    const bundlePrice = Number(formData.get('bundlePrice'));
+
+    if (
+      itemIds.length === 0 ||
+      itemIds.some(id => !/^F\d+$/.test(id)) ||
+      !Number.isFinite(bundlePrice) ||
+      bundlePrice <= 0
+    ) {
+      return;
+    }
+
+    promotion.itemIds = itemIds.map(menuIdFromFoodId);
+    promotion.bundlePrice = bundlePrice;
+
+  } else {
+
+    const percent = Number(formData.get('percent'));
+    const minSpend = Number(formData.get('minSpend'));
+
+    if (
+      !Number.isFinite(percent) ||
+      percent <= 0 ||
+      percent > 100 ||
+      !Number.isFinite(minSpend) ||
+      minSpend < 0
+    ) {
+      return;
+    }
+
+    promotion.percent = percent;
+    promotion.minSpend = minSpend;
+  }
+
+  savePromotions(promotions);
+
+  editingPromotionId = null;
+  renderPromotions();
+
+});
 
   // Refresh when promotions change in another tab
   window.addEventListener('storage', event => {
@@ -4681,7 +4962,7 @@ window.addEventListener('smartbite:orders-updated', () => {
       custom: true
     };
 
-    const promotions = getActivePromotions();
+    const promotions = getAllPromotions();
     promotions.push(promotion);
 
     savePromotions(promotions);
@@ -4712,6 +4993,7 @@ window.addEventListener('smartbite:orders-updated', () => {
 
   renderPromotions();
 })();
+
 // Staff Sidebar Toggle
 const sidebar = document.getElementById('staff-sidebar');
 const sidebarToggle = document.getElementById('sidebar-toggle');
