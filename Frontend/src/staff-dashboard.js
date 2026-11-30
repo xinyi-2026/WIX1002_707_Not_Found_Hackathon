@@ -581,7 +581,11 @@ function renderSalesDashboard() {
   renderPopularFoods();
 }
 
-renderSalesDashboard();
+try {
+  renderSalesDashboard();
+} catch (error) {
+  console.error('Dashboard rendering error:', error);
+}
 
 
 
@@ -4515,112 +4519,6 @@ function savePromotions(promotions) {
     });
 }
 
-  function renderPromotionEditor(promo) {
-  const itemId = promo.itemId
-    ? foodIdFromMenuId(promo.itemId)
-    : '';
-
-  const itemIds = Array.isArray(promo.itemIds)
-    ? promo.itemIds.map(foodIdFromMenuId).join(', ')
-    : String(promo.itemIds || '');
-
-  let fields = '';
-
-  if (promo.type === 'item') {
-    fields = `
-      <label>Food ID</label>
-      <input
-        name="itemId"
-        value="${itemId}"
-        placeholder="F001"
-        required
-      >
-
-      <label>Discount Percentage (%)</label>
-      <input
-        name="percent"
-        type="number"
-        min="1"
-        max="100"
-        value="${promo.percent || 0}"
-        required
-      >
-    `;
-  } else if (promo.type === 'bundle') {
-    fields = `
-      <label>Food IDs (comma separated)</label>
-      <input
-        name="itemIds"
-        value="${itemIds}"
-        placeholder="F001, F002"
-        required
-      >
-
-      <label>Bundle Price (RM)</label>
-      <input
-        name="bundlePrice"
-        type="number"
-        min="0.01"
-        step="0.01"
-        value="${promo.bundlePrice || 0}"
-        required
-      >
-    `;
-  } else {
-    fields = `
-      <label>Discount Percentage (%)</label>
-      <input
-        name="percent"
-        type="number"
-        min="1"
-        max="100"
-        value="${promo.percent || promo.value || 0}"
-        required
-      >
-
-      <label>Minimum Spending (RM)</label>
-      <input
-        name="minSpend"
-        type="number"
-        min="0"
-        step="0.01"
-        value="${promo.minSpend || 0}"
-        required
-      >
-    `;
-  }
-
-  return `
-    <form class="promotion-inline-editor"
-          data-promotion-form="${promo.id}">
-
-      <label>Promotion Name</label>
-      <input
-        name="name"
-        value="${promo.name || ''}"
-        required
-      >
-
-      ${fields}
-
-      <div class="promotion-editor-actions">
-        <button type="submit" class="promotion-save-button">
-          Save Changes
-        </button>
-
-        <button
-          type="button"
-          class="promotion-cancel-button"
-          data-cancel-edit
-        >
-          Cancel
-        </button>
-      </div>
-
-    </form>
-  `;
-}
-
   function renderPromotions() {
     const allPromotions = getAllPromotions();
 
@@ -4701,12 +4599,6 @@ function savePromotions(promotions) {
 
             </div>
 
-            ${
-              editingPromotionId === promo.id
-                ? renderPromotionEditor(promo)
-                : ''
-            }
-
           </div>
 
         `).join('')
@@ -4749,27 +4641,76 @@ function savePromotions(promotions) {
 
   });
 
-  // Edit / Activate / Deactivate Promotions
-// Inline Edit / Activate / Deactivate Promotions
+ // Edit / Activate / Deactivate Promotions
 activeList.addEventListener('click', event => {
-
   const editButton = event.target.closest('[data-edit-promo]');
-  const cancelButton = event.target.closest('[data-cancel-edit]');
   const toggleButton = event.target.closest('[data-toggle-active-promo]');
 
   const promotions = getAllPromotions();
 
-  // Open inline editor
+  // Load an existing promotion into the custom promotion form
   if (editButton) {
-    editingPromotionId = editButton.dataset.editPromo;
-    renderPromotions();
-    return;
-  }
+    const promoId = editButton.dataset.editPromo;
 
-  // Cancel editing
-  if (cancelButton) {
-    editingPromotionId = null;
-    renderPromotions();
+    const promotion = promotions.find(
+      promo => String(promo.id) === String(promoId)
+    );
+
+    if (!promotion) return;
+
+    editingPromotionId = String(promotion.id);
+
+    const type = promotion.type === 'order'
+      ? 'percentage'
+      : promotion.type;
+
+    document.getElementById('custom-promo-category').value =
+      promotion.category || getPromotionCategory(promotion.type);
+
+    document.getElementById('custom-promo-name').value =
+      promotion.name || '';
+
+    customPromoType.value = type;
+
+    document.getElementById('custom-promo-value').value =
+      promotion.percent ?? promotion.value ?? '';
+
+    document.getElementById('custom-promo-minimum').value =
+      promotion.minSpend || '';
+
+    customPromoFoodGroup.hidden = type !== 'item';
+    customPromoFood.required = type === 'item';
+
+    if (type === 'item') {
+      populateCustomPromotionFoodOptions();
+
+      const foodId = String(promotion.itemId || '').toUpperCase();
+
+      customPromoFood.value =
+        foodId === 'ALL'
+          ? 'ALL'
+          : foodIdFromMenuId(promotion.itemId);
+    } else {
+      customPromoFood.value = '';
+    }
+
+    document.getElementById('custom-promo-start').value =
+      promotion.startDate || '';
+
+    document.getElementById('custom-promo-end').value =
+      promotion.endDate || '';
+
+    document.getElementById('custom-promo-submit').textContent =
+      'Save Changes';
+
+    document.getElementById('custom-promo-cancel').hidden = false;
+
+    document.querySelector('.custom-promotion-section')
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+
     return;
   }
 
@@ -4778,7 +4719,7 @@ activeList.addEventListener('click', event => {
     const promoId = toggleButton.dataset.toggleActivePromo;
 
     const promotion = promotions.find(
-      promo => promo.id === promoId
+      promo => String(promo.id) === String(promoId)
     );
 
     if (!promotion) return;
@@ -4977,24 +4918,11 @@ customPromoFood?.addEventListener(
       'custom-promo-name'
     ).value.trim();
 
-    const type = document.getElementById(
-      'custom-promo-type'
-    ).value;
+    const type = customPromoType.value;
 
     const value = Number(
       document.getElementById('custom-promo-value').value
     );
-
-    if (!['percentage', 'item'].includes(type)) {
-      alert('Please choose Order Percentage Discount or Specific Food Discount.');
-      return;
-    }
-
-    if (document.getElementById('custom-promo-start').value ||
-        document.getElementById('custom-promo-end').value) {
-      alert('Scheduled promotion dates are not supported by the backend yet. Please leave both date fields empty.');
-      return;
-    }
 
     const minimum = Number(
       document.getElementById('custom-promo-minimum').value || 0
@@ -5008,64 +4936,184 @@ customPromoFood?.addEventListener(
       'custom-promo-end'
     ).value;
 
-    if (!category || !name || !type || value <= 0) {
+    const selectedFoodId = customPromoFood.value;
+
+    if (!['percentage', 'item'].includes(type)) {
+      alert('Please choose Order Percentage Discount or Specific Food Discount.');
+      return;
+    }
+
+    if (!category || !name || !Number.isFinite(value) || value <= 0) {
       alert('Please complete all required promotion details.');
       return;
     }
 
-    if (type === 'percentage' && value > 100) {
+    if (value > 100) {
       alert('Percentage discount cannot exceed 100%.');
       return;
     }
 
-    if (minimum < 0) {
+    if (!Number.isFinite(minimum) || minimum < 0) {
       alert('Minimum spending cannot be negative.');
       return;
     }
 
-    if (startDate && endDate && endDate < startDate) {
-      alert('End date cannot be earlier than start date.');
+    if (startDate || endDate) {
+      alert('Scheduled promotion dates are not supported by the backend yet. Please leave both date fields empty.');
       return;
     }
-
-    const selectedFoodId = document.getElementById(
-      'custom-promo-food'
-    ).value;
 
     if (type === 'item' && !selectedFoodId) {
       alert('Please select a food item.');
       return;
     }
 
+    const promotions = getAllPromotions();
+
+    const existingPromotion = editingPromotionId
+      ? promotions.find(
+          promo => String(promo.id) === String(editingPromotionId)
+        )
+      : null;
+
     const promotion = {
-    id: `custom-${Date.now()}`,
+      ...(existingPromotion || {}),
+      id: existingPromotion
+        ? existingPromotion.id
+        : `custom-${Date.now()}`,
+      name,
+      category,
+      type: type === 'percentage' ? 'order' : 'item',
+      value,
+      percent: value,
+      itemId: type === 'item' ? selectedFoodId : '',
+      minSpend: minimum,
+      startDate: '',
+      endDate: '',
+      active: existingPromotion
+        ? existingPromotion.active
+        : true,
+      custom: true
+    };
+
+    if (existingPromotion) {
+      Object.assign(existingPromotion, promotion);
+    } else {
+      promotions.push(promotion);
+    }
+
+    savePromotions(promotions);
+
+    editingPromotionId = null;
+
+    customPromotionForm.reset();
+
+    customPromoFoodGroup.hidden = true;
+    customPromoFood.required = false;
+
+    document.getElementById('custom-promo-submit').textContent =
+      '+ Create Promotion';
+
+    document.getElementById('custom-promo-cancel').hidden = true;
+
+    renderPromotions();
+
+    alert(
+      existingPromotion
+        ? 'Promotion updated successfully!'
+        : 'Promotion created successfully!'
+    );
+  });
+
+  customPromotionForm?.addEventListener('submit', event => {
+  event.preventDefault();
+
+  const name = document.getElementById('custom-promo-name').value.trim();
+  const type = customPromoType.value;
+  const percent = Number(
+    document.getElementById('custom-promo-value').value
+  );
+  const minimum = Number(
+    document.getElementById('custom-promo-minimum').value
+  );
+  const startDate = document.getElementById('custom-promo-start').value;
+  const endDate = document.getElementById('custom-promo-end').value;
+
+  if (!name || !['percentage', 'item'].includes(type)) {
+    alert('Please enter a valid promotion name and discount type.');
+    return;
+  }
+
+  if (percent <= 0 || percent > 100) {
+    alert('Discount percentage must be between 1 and 100.');
+    return;
+  }
+
+  if (startDate || endDate) {
+    alert('Scheduled promotion dates are not supported yet. Please leave both date fields empty.');
+    return;
+  }
+
+  const promotion = {
+    id: editingPromotionId || `PROMO-${Date.now()}`,
     name,
-    category,
     type,
-    value,
-    percent: value,
-
-    ...(type === 'item' && {
-      itemId: selectedFoodId
-    }),
-
+    percent,
+    itemId: type === 'item' ? customPromoFood.value : '',
     minSpend: minimum,
-    startDate,
-    endDate,
+    startDate: '',
+    endDate: '',
     active: true,
     custom: true
   };
 
-    const promotions = getAllPromotions();
-    promotions.push(promotion);
+  const promotions = getAllPromotions();
 
-    savePromotions(promotions);
-    renderPromotions();
+  if (editingPromotionId) {
+    const index = promotions.findIndex(
+      promo => String(promo.id) === String(editingPromotionId)
+    );
+
+    if (index !== -1) {
+      promotion.active = promotions[index].active;
+      promotions[index] = promotion;
+    }
+  } else {
+    promotions.push(promotion);
+  }
+
+  savePromotions(promotions);
+  renderPromotions();
+
+  editingPromotionId = null;
+  customPromotionForm.reset();
+
+  customPromoFoodGroup.hidden = true;
+  customPromoFood.required = false;
+
+  document.getElementById('custom-promo-submit').textContent =
+    '+ Create Promotion';
+
+  document.getElementById('custom-promo-cancel').hidden = true;
+
+  alert('Promotion saved successfully!');
+});
+
+document.getElementById('custom-promo-cancel')
+  ?.addEventListener('click', () => {
+    editingPromotionId = null;
 
     customPromotionForm.reset();
 
-    alert('Promotion created successfully!');
+    customPromoFoodGroup.hidden = true;
+    customPromoFood.required = false;
+
+    document.getElementById('custom-promo-submit').textContent =
+      '+ Create Promotion';
+
+    document.getElementById('custom-promo-cancel').hidden = true;
   });
+
   // Load the authoritative promotion list from the Java backend.
   fetch(`${API_BASE_URL}/promotions`)
     .then(response => {

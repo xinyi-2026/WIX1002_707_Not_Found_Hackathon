@@ -2406,8 +2406,15 @@ body {
   }
 }
 
+/* Add spacing between Active Promotions and AI Assistant */
+.active-promotions-section {
+  margin-bottom: 40px;
+}
 
-
+#staff-ai-chat {
+  margin-top: 40px;
+  width: 100%;
+}
 
 .new-food-ingredient-row {
   display: grid;

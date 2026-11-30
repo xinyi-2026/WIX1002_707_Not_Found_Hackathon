@@ -1,4 +1,4 @@
-order-10|10% OFF Orders Above RM 20|ORDER|10.0||20.0|false||0.0|5.0
+order-10|10% OFF Orders Above RM 20|ORDER|10.0||20.0|true||0.0|5.0
 D002|Lunch Bundle|BUNDLE|15.0||20.0|false||0.0|0.0
 D003|Special Promotion|ORDER|5.0||30.0|false||0.0|0.0
-custom-1796033056003|Merdeka Discount|ORDER|10.0||0.0|true||0.0|0.0
+custom-1796033056003|Merdeka Discount|ORDER|10.0||0.0|false||0.0|0.0

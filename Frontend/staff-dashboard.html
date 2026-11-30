@@ -835,38 +835,41 @@
       <input type="date" id="custom-promo-end">
     </div>
 
-    <button type="submit" class="create-promotion-button">
-      + Create Promotion
-    </button>
+    <div class="custom-promotion-actions">
+      <button
+        type="submit"
+        id="custom-promo-submit"
+        class="create-promotion-button"
+      >
+        + Create Promotion
+      </button>
+
+      <button
+        type="button"
+        id="custom-promo-cancel"
+        class="promotion-cancel-button"
+        hidden
+      >
+        Cancel Editing
+      </button>
+    </div>
 
   </form>
 
 </div>
 
-<!-- Active Promotions -->
-<div class="active-promotions-section">
-  <h3>Active Promotions</h3>
-  <div id="active-promotions-list"></div>
-</div>
+<!-- Promotions and AI Assistant -->
+<div class="promotion-ai-layout">
 
-
-</div>
-
-<!-- Staff AI Chat Assistant -->
-<div id="staff-ai-chat"></div>
-
-</section>
-</div>
-
-    </main>
-
+  <!-- Active Promotions -->
+  <div class="active-promotions-section">
+    <h3>Active Promotions</h3>
+    <div id="active-promotions-list"></div>
   </div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<!-- ExcelJS Library -->
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <!-- Staff AI Chat Assistant -->
+  <div class="staff-ai-assistant-section">
+    <div id="staff-ai-chat"></div>
+  </div>
 
-<script type="module" src="/src/staff-dashboard.js"></script>
-<script type="module" src="/src/ai-staff-init.js"></script>
-</body>
-</html>
+</div>
