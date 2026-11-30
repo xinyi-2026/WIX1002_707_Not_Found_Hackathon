@@ -103,36 +103,32 @@ function updateStudentCartCount() {
    Load Order History
 ========================= */
 
-function loadStudentOrders() {
+async function loadStudentOrders() {
+  if (!currentUser?.userId) {
+    console.error('Student backend user ID is missing.');
+    return [];
+  }
+
   try {
-    const orders = JSON.parse(
-      localStorage.getItem('smartbiteOrders') || '[]'
+    const response = await fetch(
+      `${API_BASE_URL}/orders?userId=${encodeURIComponent(currentUser.userId)}`,
+      { cache: 'no-store' }
     );
 
-    if (!Array.isArray(orders)) return [];
+    if (!response.ok) {
+      throw new Error('Unable to load student orders.');
+    }
 
-    const studentEmail = currentUser.email?.toLowerCase();
+    const orders = await response.json();
 
-    if (!studentEmail) return [];
+    if (!Array.isArray(orders)) {
+      throw new Error('Invalid backend orders response.');
+    }
 
-    return orders
-      .filter(order =>
-        order.customer?.email?.toLowerCase() === studentEmail
-      )
-      .sort((a, b) => {
-        const dateA = new Date(
-          a.confirmedAt || a.createdAt || 0
-        );
-
-        const dateB = new Date(
-          b.confirmedAt || b.createdAt || 0
-        );
-
-        return dateB - dateA;
-      });
+    return orders;
 
   } catch (error) {
-    console.error('Unable to load order history:', error);
+    console.error('Unable to load profile order history:', error);
     return [];
   }
 }

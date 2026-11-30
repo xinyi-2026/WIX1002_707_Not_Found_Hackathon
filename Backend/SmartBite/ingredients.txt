@@ -1,4 +1,4 @@
-I004|Yellow Noodles|11.16|kg|3.0
+I004|Yellow Noodles|12.0|kg|3.0
 I005|Potatoes|1.0|kg|2.0
 I006|Milo Powder|5.97|kg|2.0
 I007|Tea Leaves|3.9800000000000004|kg|1.0

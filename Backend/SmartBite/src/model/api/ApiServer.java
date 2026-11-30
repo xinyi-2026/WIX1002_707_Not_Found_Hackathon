@@ -1209,12 +1209,31 @@ private void handleGetOrders(HttpExchange exchange)
         throws IOException {
 
     StringBuilder json = new StringBuilder("[");
+    
+    // Optional student filter. Without userId, return all orders for staff.
+    String requestedUserId = null;
+    String query = exchange.getRequestURI().getQuery();
+
+    if (query != null) {
+        for (String parameter : query.split("&")) {
+            if (parameter.startsWith("userId=")) {
+                requestedUserId = parameter.substring("userId=".length());
+                break;
+            }
+        }
+    }
 
     for (int i = 0; i < orderManager.getCount(); i++) {
 
         Order order = orderManager.getOrder(i);
 
-        if (i > 0) {
+        // Return only the requested student's orders when userId is supplied.
+        if (requestedUserId != null
+                && !requestedUserId.equals(order.getUserId())) {
+            continue;
+        }
+
+        if (json.length() > 1) {
             json.append(",");
         }
 

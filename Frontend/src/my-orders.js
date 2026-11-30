@@ -16,6 +16,7 @@ function readJSON(key, fallback) {
 }
 
 const currentUser = readJSON('smartbiteStudentUser', null);
+const API_BASE_URL = 'http://localhost:8080/api';
 const savedOrders = readJSON('smartbiteOrders', []);
 
 const ordersList = document.querySelector('#orders-list');
@@ -560,35 +561,88 @@ ordersList?.addEventListener('click', (event) => {
 // Initial display
 renderOrders();
 // Automatically refresh orders when Staff updates their status
-function refreshOrders() {
-  const latestOrders = readJSON('smartbiteOrders', []);
+async function refreshOrders() {
+  if (!currentUser?.userId) {
+    console.error('Student user ID is missing.');
+    return;
+  }
 
-  const refreshedOrders = latestOrders
-    .filter((order) =>
-      order.customer?.email?.toLowerCase() ===
-      currentUser?.email?.toLowerCase()
-    )
-    .map(normalizeOrder)
-    .sort((a, b) =>
-      new Date(b.confirmedAt || b.createdAt) -
-      new Date(a.confirmedAt || a.createdAt)
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/orders?userId=${encodeURIComponent(currentUser.userId)}`,
+      { cache: 'no-store' }
     );
 
-  orders.splice(0, orders.length, ...refreshedOrders);
+    if (!response.ok) {
+      throw new Error('Unable to load orders from backend.');
+    }
 
-  if (viewingOrderId) {
-    const updatedOrder = orders.find(
-      (order) => order.id === viewingOrderId
+    const backendOrders = await response.json();
+
+    if (!Array.isArray(backendOrders)) {
+      throw new Error('Invalid orders response from backend.');
+    }
+
+    // Keep extra display information from existing local orders.
+    const localOrders = readJSON('smartbiteOrders', []);
+
+    const localOrderMap = new Map(
+      localOrders.map(order => [
+        String(order.orderId || order.id),
+        order
+      ])
     );
 
-    if (updatedOrder) {
-      showOrderDetails(viewingOrderId);
+    const refreshedOrders = backendOrders.map(backendOrder => {
+      const localOrder = localOrderMap.get(
+        String(backendOrder.orderId)
+      ) || {};
+
+      const localItems = localOrder.items || [];
+
+      return normalizeOrder({
+        ...localOrder,
+        ...backendOrder,
+
+        // Backend data takes priority for actual order contents.
+        items: (backendOrder.items || []).map((item, index) => ({
+          ...(localItems[index] || {}),
+          ...item
+        }))
+      });
+    });
+
+    refreshedOrders.sort((a, b) => {
+      const dateA = new Date(
+        a.confirmedAt || a.createdAt || 0
+      ).getTime();
+
+      const dateB = new Date(
+        b.confirmedAt || b.createdAt || 0
+      ).getTime();
+
+      return dateB - dateA;
+    });
+
+    orders.splice(0, orders.length, ...refreshedOrders);
+
+    if (viewingOrderId) {
+      const updatedOrder = orders.find(
+        order => order.id === viewingOrderId
+      );
+
+      if (updatedOrder) {
+        showOrderDetails(viewingOrderId);
+      } else {
+        viewingOrderId = null;
+        renderOrders();
+      }
     } else {
-      viewingOrderId = null;
       renderOrders();
     }
-  } else {
-    renderOrders();
+
+  } catch (error) {
+    console.error('Unable to refresh student orders:', error);
   }
 }
 
@@ -606,3 +660,6 @@ document.addEventListener('visibilitychange', () => {
     refreshOrders();
   }
 });
+
+// Load the student's latest orders from the backend.
+refreshOrders();
