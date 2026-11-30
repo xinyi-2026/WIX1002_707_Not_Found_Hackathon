@@ -14,3 +14,13 @@ SB39951418|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addE
 SB40924897|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB44071039|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addEgg=yes|1.0
 SB44071039|F013|Teh Tarik|3.0|1|iceLevel=normal;sugarLevel=normal|0.0
+SB03110039|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB03235672|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB03401218|F007|Chicken Noodle Soup|8.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB03477529|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB03716605|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB03723673|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB03772270|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB03942267|F007|Chicken Noodle Soup|8.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB04005194|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB07537687|F013|Teh Tarik|3.0|1|iceLevel=normal;sugarLevel=normal|0.0

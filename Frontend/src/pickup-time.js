@@ -436,54 +436,29 @@ const showMoreButton = document.getElementById('show-more-slots');
       }
 
       confirmButton.disabled = true;
-      statusMessage.textContent = 'Reserving your pickup time...';
+      
+statusMessage.textContent = 'Confirming your pickup time...';
 
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/pickup-reservations`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              slotId: selectedSlot.slotId
-            })
-          }
-        );
+// Save the selected pickup information.
+// The backend will reserve the slot when the order is created.
+orderDraft.pickup = {
+  date: selectedSlot.date,
+  window: selectedSlot.time,
+  slotId: selectedSlot.slotId
+};
 
-        const result = await response.json();
+orderDraft.pickupConfirmed = true;
 
-        if (!response.ok) {
-          throw new Error(result.error || 'Unable to reserve pickup slot.');
-        }
+localStorage.setItem(
+  ORDER_KEY,
+  JSON.stringify(orderDraft)
+);
 
-        // Save the confirmed pickup information
-        orderDraft.pickup = {
-          date: selectedSlot.date,
-          window: selectedSlot.time,
-          slotId: selectedSlot.slotId
-        };
+// Continue to order confirmation
+window.location.href = 'order-confirmation.html';
 
-        orderDraft.pickupConfirmed = true;
+});
 
-        localStorage.setItem(
-          ORDER_KEY,
-          JSON.stringify(orderDraft)
-        );
+loadBackendPickupSlots();
 
-        // Continue to order confirmation
-        window.location.href = 'order-confirmation.html';
-
-      } catch (error) {
-        console.error('Pickup reservation failed:', error);
-
-        statusMessage.textContent = error.message;
-        alert(error.message);
-
-        confirmButton.disabled = false;
-      }
-    });
-    
-  loadBackendPickupSlots();
 }

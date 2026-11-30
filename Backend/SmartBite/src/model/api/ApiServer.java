@@ -597,19 +597,15 @@ public class ApiServer {
         
         
         server.createContext("/api/pickup-reservations", exchange -> {
-            
-            System.out.println("Pickup reservation endpoint called!");
 
             exchange.getResponseHeaders().add(
                     "Access-Control-Allow-Origin", "*");
 
             exchange.getResponseHeaders().add(
-                    "Access-Control-Allow-Methods",
-                    "POST, OPTIONS");
+                    "Access-Control-Allow-Methods", "POST, OPTIONS");
 
             exchange.getResponseHeaders().add(
-                    "Access-Control-Allow-Headers",
-                    "Content-Type");
+                    "Access-Control-Allow-Headers", "Content-Type");
 
             if (exchange.getRequestMethod().equals("OPTIONS")) {
                 exchange.sendResponseHeaders(204, -1);
@@ -617,78 +613,8 @@ public class ApiServer {
                 return;
             }
 
-            if (!exchange.getRequestMethod().equals("POST")) {
-                sendResponse(exchange, 405,
-                        "{\"error\":\"Method not allowed\"}");
-                return;
-            }
-
-            StringBuilder body = new StringBuilder();
-
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(exchange.getRequestBody()))) {
-
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    body.append(line);
-                }
-            }
-
-           
-            String slotId;
-
-            try {
-                slotId = extractJsonString(body.toString(), "slotId");
-
-                if (slotId == null || slotId.trim().isEmpty()) {
-                    throw new IllegalArgumentException();
-                }
-
-            } catch (IllegalArgumentException e) {
-                sendResponse(exchange, 400,
-                        "{\"error\":\"Pickup slot ID is required\"}");
-                return;
-            }
-
-            synchronized (pickupManager) {
-
-                PickupSlot slot = pickupManager.getSlot(slotId);
-
-                if (slot == null) {
-                    sendResponse(exchange, 404,
-                            "{\"error\":\"Pickup slot not found\"}");
-                    return;
-                }
-
-                try {
-                    System.out.println("Booking pickup slot: " + slotId);
-                    pickupManager.bookPickup(slotId);
-
-                    try {
-                        pickupFileManager.savePickupSlots(pickupManager);
-                    } catch (IOException e) {
-                        pickupManager.cancelPickup(slotId);
-
-                        sendResponse(exchange, 500,
-                                "{\"error\":\"Unable to save pickup reservation\"}");
-                        return;
-                    }
-
-                    String response =
-                            "{\"message\":\"Pickup reserved successfully\","
-                            + "\"slotId\":\"" + slot.getSlotId() + "\","
-                            + "\"bookedOrders\":" + slot.getBookedOrders() + ","
-                            + "\"availableCapacity\":" + slot.getAvailableCapacity()
-                            + "}";
-
-                    sendResponse(exchange, 200, response);
-
-                } catch (InvalidPickupException e) {
-                    sendResponse(exchange, 409,
-                            "{\"error\":\"" + e.getMessage() + "\"}");
-                }
-            }
+            sendResponse(exchange, 410,
+                    "{\"error\":\"Use the order endpoint to reserve pickup slots\"}");
         });
         
         
@@ -814,6 +740,8 @@ public class ApiServer {
             double[] originalStock = null;
             String orderId = null;
             boolean orderCreated = false;
+            boolean pickupBooked = false;
+            String pickupSlotId = null;
             RewardAccount rewardAccount = null;
             int redeemedPoints = 0;
             int earnedPoints = 0;
@@ -863,7 +791,7 @@ public class ApiServer {
                     throw new IllegalArgumentException("Only students can redeem reward points!");
                 }
 
-                String pickupSlotId =
+                pickupSlotId =
                         extractJsonValue(json, "pickupSlotId");
 
                 // Check duplicate order before changing reward points.
@@ -883,10 +811,17 @@ public class ApiServer {
                     throw new IllegalArgumentException("Insufficient reward points!");
                 }
 
-                // Check that the previously reserved pickup slot exists.
-                if (pickupManager.getSlot(pickupSlotId) == null) {
-                    throw new IllegalArgumentException(
-                            "Pickup slot not found!");
+                // Reserve pickup slot as part of order creation.
+                synchronized (pickupManager) {
+                    if (pickupManager.getSlot(pickupSlotId) == null) {
+                        throw new IllegalArgumentException(
+                                "Pickup slot not found!");
+                    }
+
+                    pickupManager.bookPickup(pickupSlotId);
+                    pickupBooked = true;
+
+                    pickupFileManager.savePickupSlots(pickupManager);
                 }
 
                 // Extract items and build the Java cart.
@@ -958,6 +893,21 @@ public class ApiServer {
                         + ",\"message\":\"Order saved successfully\"}");
 
             } catch (Exception e) {
+                
+                // Roll back pickup booking if order creation fails.
+                if (pickupBooked && pickupSlotId != null) {
+                    synchronized (pickupManager) {
+                        try {
+                            pickupManager.cancelPickup(pickupSlotId);
+                            pickupFileManager.savePickupSlots(pickupManager);
+                        } catch (Exception pickupRollbackError) {
+                            System.err.println(
+                                    "Pickup rollback failed: "
+                                    + pickupRollbackError.getMessage()
+                            );
+                        }
+                    }
+                }
 
                 // Roll back reward changes as well as inventory and order.
                 if (rewardChanged && rewardAccount != null) {
