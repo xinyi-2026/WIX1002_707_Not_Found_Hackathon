@@ -722,42 +722,23 @@ menuTabs.forEach((tab) => {
 ========================= */
 
 const defaultVendorMenuItems = [
- {
-  id: 1,
-  foodId: 'F002',
-  name: 'Nasi Lemak',
-  description: 'Coconut rice with sambal, egg, anchovies and crunchy peanuts.',
-  price: 7.5,
-  category: 'Rice',
-  sheet: 'expanded',
-  position: '0% 0%',
-  available: true
-},
-{
-  id: 2,
-  foodId: 'F001',
-  name: 'Chicken Rice',
-  description: 'Tender roasted chicken, fragrant rice and crisp cucumber.',
-  price: 8.9,
-  category: 'Rice',
-  sheet: 'classic',
-  position: '0% 0%',
-  available: true
-},
-  { id: 4, foodId: 'F003',name: 'Nasi Ayam Penyet', description: 'Crispy smashed chicken with steamed rice and fiery sambal.', price: 10.9, category: 'Rice', sheet: 'expanded', position: '33.333% 0%', available: true },
-  { id: 5, foodId:'F004', name: 'Mee Goreng', description: 'Wok-fried yellow noodles with tofu, egg and vegetables.', price: 8.0, category: 'Noodles', sheet: 'expanded', position: '66.666% 0%', available: true },
-  { id: 6, foodId: 'F005', name: 'Char Kuey Teow', description: 'Smoky flat rice noodles with prawns, egg and bean sprouts.', price: 9.5, category: 'Noodles', sheet: 'expanded', position: '100% 0%', available: true },
-  { id: 7, foodId: 'F006', name: 'Curry Mee', description: 'Rich coconut curry broth with noodles, tofu and fresh herbs.', price: 9.9, category: 'Noodles', sheet: 'classic', position: '100% 0%', available: true },
-  { id: 8, foodId: 'F007', name: 'Chicken Noodle Soup', description: 'Clear comforting broth with chicken, noodles and spring onion.', price: 8.9, category: 'Noodles', sheet: 'expanded', position: '0% 50%', available: true },
-  { id: 9, foodId: 'F008', name: 'Curry Puff', description: 'Flaky golden pastry filled with fragrant potato curry.', price: 2.5, category: 'Snacks', sheet: 'expanded', position: '33.333% 50%', available: true },
-  { id: 10, foodId: 'F009', name: 'French Fries', description: 'Crispy golden fries seasoned lightly and served hot.', price: 4.5, category: 'Snacks', sheet: 'expanded', position: '66.666% 50%', available: true },
-  { id: 11, foodId: 'F010', name: 'Chicken Nuggets', description: 'Crunchy bite-sized chicken pieces with chilli dipping sauce.', price: 6.5, category: 'Snacks', sheet: 'expanded', position: '100% 50%', available: true },
-  { id: 12, foodId: 'F011', name: 'Spring Rolls', description: 'Golden vegetable rolls served with sweet chilli dip.', price: 5.5, category: 'Snacks', sheet: 'classic', position: '0% 100%', available: true },
-  { id: 13, foodId: 'F012', name: 'Iced Milo', description: 'Chilled chocolate malt drink poured over plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'expanded', position: '0% 100%', available: true },
-  { id: 14, foodId: 'F013', name: 'Teh Tarik', description: 'Creamy pulled milk tea with a light frothy top.', price: 3.0, category: 'Drinks', sheet: 'classic', position: '50% 100%', available: true },
-  { id: 15, foodId: 'F014', name: 'Lemon Tea', description: 'Refreshing black tea with bright lemon and plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'classic', position: '100% 100%', available: true },
-  { id: 16, foodId: 'F015', name: 'Orange Juice', description: 'Fresh and vibrant orange juice served perfectly chilled.', price: 4.5, category: 'Drinks', sheet: 'expanded', position: '33.333% 100%', available: true }
-];
+  { id: 1, foodId: 'F001', name: 'Chicken Rice', description: 'Tender roasted chicken, fragrant rice and crisp cucumber.', price: 8.9, category: 'Rice', sheet: 'classic', position: '0% 0%', available: true },
+  { id: 2, foodId: 'F002', name: 'Nasi Lemak', description: 'Coconut rice with sambal, egg, anchovies and crunchy peanuts.', price: 7.5, category: 'Rice', sheet: 'expanded', position: '0% 0%', available: true },
+  { id: 3, foodId: 'F003', name: 'Nasi Ayam Penyet', description: 'Crispy smashed chicken with steamed rice and fiery sambal.', price: 10.9, category: 'Rice', sheet: 'expanded', position: '33.333% 0%', available: true },
+  { id: 4, foodId: 'F004', name: 'Mee Goreng', description: 'Wok-fried yellow noodles with tofu, egg and vegetables.', price: 8.0, category: 'Noodles', sheet: 'expanded', position: '66.666% 0%', available: true },
+  { id: 5, foodId: 'F005', name: 'Char Kuey Teow', description: 'Smoky flat rice noodles with prawns, egg and bean sprouts.', price: 9.5, category: 'Noodles', sheet: 'expanded', position: '100% 0%', available: true },
+  { id: 6, foodId: 'F006', name: 'Curry Mee', description: 'Rich coconut curry broth with noodles, tofu and fresh herbs.', price: 9.9, category: 'Noodles', sheet: 'classic', position: '100% 0%', available: true },
+  { id: 7, foodId: 'F007', name: 'Chicken Noodle Soup', description: 'Clear comforting broth with chicken, noodles and spring onion.', price: 8.9, category: 'Noodles', sheet: 'expanded', position: '0% 50%', available: true },
+  { id: 8, foodId: 'F008', name: 'Curry Puff', description: 'Flaky golden pastry filled with fragrant potato curry.', price: 2.5, category: 'Snacks', sheet: 'expanded', position: '33.333% 50%', available: true },
+  { id: 9, foodId: 'F009', name: 'French Fries', description: 'Crispy golden fries seasoned lightly and served hot.', price: 4.5, category: 'Snacks', sheet: 'expanded', position: '66.666% 50%', available: true },
+  { id: 10, foodId: 'F010', name: 'Chicken Nuggets', description: 'Crunchy bite-sized chicken pieces with chilli dipping sauce.', price: 6.5, category: 'Snacks', sheet: 'expanded', position: '100% 50%', available: true },
+  { id: 11, foodId: 'F011', name: 'Spring Rolls', description: 'Golden vegetable rolls served with sweet chilli dip.', price: 5.5, category: 'Snacks', sheet: 'classic', position: '0% 100%', available: true },
+  { id: 12, foodId: 'F012', name: 'Iced Milo', description: 'Chilled chocolate malt drink poured over plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'expanded', position: '0% 100%', available: true },
+  { id: 13, foodId: 'F013', name: 'Teh Tarik', description: 'Creamy pulled milk tea with a light frothy top.', price: 3.0, category: 'Drinks', sheet: 'classic', position: '50% 100%', available: true },
+  { id: 14, foodId: 'F014', name: 'Lemon Tea', description: 'Refreshing black tea with bright lemon and plenty of ice.', price: 3.5, category: 'Drinks', sheet: 'classic', position: '100% 100%', available: true },
+  { id: 15, foodId: 'F015', name: 'Orange Juice', description: 'Fresh and vibrant orange juice served perfectly chilled.', price: 4.5, category: 'Drinks', sheet: 'expanded', position: '33.333% 100%', available: true }
+]
+
 /* =========================
    Add New Food Item
 ========================= */
@@ -4448,13 +4429,21 @@ function getActivePromotions() {
 }
 
   function foodIdFromMenuId(id) {
-    const map = { 1: 'F002', 2: 'F001', 10: 'F009', 13: 'F012' };
-    return map[Number(id)] || String(id || '');
+    const food = vendorMenuItems.find(item =>
+      String(item.id) === String(id) ||
+      String(item.foodId).toUpperCase() === String(id).toUpperCase()
+    );
+
+    return food ? food.foodId : String(id || '');
   }
 
   function menuIdFromFoodId(id) {
-    const map = { F001: 2, F002: 1, F009: 10, F012: 13 };
-    return map[String(id || '').toUpperCase()] || Number(String(id || '').replace('F', '')) || id;
+    const food = vendorMenuItems.find(item =>
+      String(item.foodId).toUpperCase() === String(id).toUpperCase() ||
+      String(item.id) === String(id)
+    );
+
+    return food ? food.id : id;
   }
 
 function savePromotions(promotions) {

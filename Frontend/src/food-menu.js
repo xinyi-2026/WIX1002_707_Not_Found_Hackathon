@@ -1,4 +1,7 @@
-import { loadActivePromotions } from './discount-utils.js';
+import {
+  loadActivePromotions,
+  syncBackendPromotions
+} from './discount-utils.js';
 
 const currentStudent = JSON.parse(
   localStorage.getItem('smartbiteStudentUser') || 'null'
@@ -31,18 +34,11 @@ const icons = {
 }
 
 // Temporary sample data. Replace this array with a Fetch API result once endpoints are provided.
+
+
 const sampleFoodItems = [
   {
     id: 1,
-    name: 'Nasi Lemak',
-    description: 'Coconut rice with sambal, egg, anchovies and crunchy peanuts.',
-    price: 7.5,
-    category: 'Rice',
-    sheet: 'expanded',
-    position: '0% 0%',
-  },
-  {
-    id: 2,
     name: 'Chicken Rice',
     description: 'Tender roasted chicken, fragrant rice and crisp cucumber.',
     price: 8.9,
@@ -51,16 +47,16 @@ const sampleFoodItems = [
     position: '0% 0%',
   },
   {
-    id: 3,
-    name: 'Nasi Goreng',
-    description: 'Smoky fried rice with egg, vegetables and a touch of sambal.',
-    price: 8.5,
+    id: 2,
+    name: 'Nasi Lemak',
+    description: 'Coconut rice with sambal, egg, anchovies and crunchy peanuts.',
+    price: 7.5,
     category: 'Rice',
-    sheet: 'classic',
-    position: '50% 0%',
+    sheet: 'expanded',
+    position: '0% 0%',
   },
   {
-    id: 4,
+    id: 3,
     name: 'Nasi Ayam Penyet',
     description: 'Crispy smashed chicken with steamed rice and fiery sambal.',
     price: 10.9,
@@ -69,7 +65,7 @@ const sampleFoodItems = [
     position: '33.333% 0%',
   },
   {
-    id: 5,
+    id: 4,
     name: 'Mee Goreng',
     description: 'Wok-fried yellow noodles with tofu, egg and vegetables.',
     price: 8.0,
@@ -78,7 +74,7 @@ const sampleFoodItems = [
     position: '66.666% 0%',
   },
   {
-    id: 6,
+    id: 5,
     name: 'Char Kuey Teow',
     description: 'Smoky flat rice noodles with prawns, egg and bean sprouts.',
     price: 9.5,
@@ -87,16 +83,16 @@ const sampleFoodItems = [
     position: '100% 0%',
   },
   {
-    id: 7,
+    id: 6,
     name: 'Curry Mee',
     description: 'Rich coconut curry broth with noodles, tofu and fresh herbs.',
     price: 9.9,
     category: 'Noodles',
-    sheet: 'classic',
-    position: '100% 0%',
+    sheet: 'expanded',
+    position: '100% 100%',
   },
   {
-    id: 8,
+    id: 7,
     name: 'Chicken Noodle Soup',
     description: 'Clear comforting broth with chicken, noodles and spring onion.',
     price: 8.9,
@@ -105,7 +101,7 @@ const sampleFoodItems = [
     position: '0% 50%',
   },
   {
-    id: 9,
+    id: 8,
     name: 'Curry Puff',
     description: 'Flaky golden pastry filled with fragrant potato curry.',
     price: 2.5,
@@ -114,7 +110,7 @@ const sampleFoodItems = [
     position: '33.333% 50%',
   },
   {
-    id: 10,
+    id: 9,
     name: 'French Fries',
     description: 'Crispy golden fries seasoned lightly and served hot.',
     price: 4.5,
@@ -123,7 +119,7 @@ const sampleFoodItems = [
     position: '66.666% 50%',
   },
   {
-    id: 11,
+    id: 10,
     name: 'Chicken Nuggets',
     description: 'Crunchy bite-sized chicken pieces with chilli dipping sauce.',
     price: 6.5,
@@ -132,7 +128,7 @@ const sampleFoodItems = [
     position: '100% 50%',
   },
   {
-    id: 12,
+    id: 11,
     name: 'Spring Rolls',
     description: 'Golden vegetable rolls served with sweet chilli dip.',
     price: 5.5,
@@ -141,7 +137,7 @@ const sampleFoodItems = [
     position: '0% 100%',
   },
   {
-    id: 13,
+    id: 12,
     name: 'Iced Milo',
     description: 'Chilled chocolate malt drink poured over plenty of ice.',
     price: 3.5,
@@ -150,7 +146,7 @@ const sampleFoodItems = [
     position: '0% 100%',
   },
   {
-    id: 14,
+    id: 13,
     name: 'Teh Tarik',
     description: 'Creamy pulled milk tea with a light frothy top.',
     price: 3.0,
@@ -159,7 +155,7 @@ const sampleFoodItems = [
     position: '50% 100%',
   },
   {
-    id: 15,
+    id: 14,
     name: 'Lemon Tea',
     description: 'Refreshing black tea with bright lemon and plenty of ice.',
     price: 3.5,
@@ -168,7 +164,7 @@ const sampleFoodItems = [
     position: '100% 100%',
   },
   {
-    id: 16,
+    id: 15,
     name: 'Orange Juice',
     description: 'Fresh and vibrant orange juice served perfectly chilled.',
     price: 4.5,
@@ -176,7 +172,9 @@ const sampleFoodItems = [
     sheet: 'expanded',
     position: '33.333% 100%',
   },
-]
+];
+
+
 /* =========================
    Shared Staff Menu
 ========================= */
@@ -259,10 +257,15 @@ function getMenuItems() {
         const savedItem = savedItems.find(saved =>
           matchesFood(saved, item)
         );
-
+          
         return {
           ...item,
           ...(savedItem || {}),
+
+          // Always use the image mapping from the current source item
+          sheet: item.sheet,
+          position: item.position,
+          image: item.image || null,
 
           // Always preserve backend identity
           id: item.id,
@@ -278,6 +281,7 @@ function getMenuItems() {
               }
             : {})
         };
+
       });
 
     const newItems = savedItems.filter(item =>
@@ -413,9 +417,6 @@ function getItemPromotion(itemId) {
 
   const promotions = loadActivePromotions();
 
-  console.log('Active promotions:', promotions);
-  console.log('Checking food ID:', itemId);
-
   const eligiblePromotions = promotions.filter(promo =>
     promo.type === 'item' &&
     (
@@ -425,7 +426,6 @@ function getItemPromotion(itemId) {
     Number(promo.percent) > 0
   );
 
-  console.log('Eligible promotions:', eligiblePromotions);
 
   if (eligiblePromotions.length === 0) {
     return null;
@@ -989,11 +989,17 @@ checkoutButton?.addEventListener('click', () => {
   window.location.href = 'cart.html';
 });
 
-
-
-
-renderMenu()
-renderCart()
+syncBackendPromotions()
+  .catch(error => {
+    console.error(
+      'Unable to sync promotions. Using cached promotions:',
+      error
+    );
+  })
+  .finally(() => {
+    renderMenu();
+    renderCart();
+  });
 
 // Refresh menu when Staff updates ingredient stock
 window.addEventListener('storage', (event) => {

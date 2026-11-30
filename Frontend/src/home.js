@@ -1,4 +1,7 @@
-import { loadActivePromotions } from './discount-utils.js';
+import {
+  loadActivePromotions,
+  syncBackendPromotions
+} from './discount-utils.js';
 const API_BASE_URL = 'http://localhost:8080/api';
 const PROMO_KEY = 'smartbiteActivePromotions';
 
@@ -71,6 +74,8 @@ async function renderPromotions() {
     if (!Array.isArray(foods)) {
       throw new Error('Invalid food response from backend.');
     }
+
+    await syncBackendPromotions();
 
     const promotions = loadActivePromotions();
 
