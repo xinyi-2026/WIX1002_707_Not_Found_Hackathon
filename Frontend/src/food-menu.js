@@ -1,5 +1,20 @@
 import { loadActivePromotions } from './discount-utils.js';
 
+const currentStudent = JSON.parse(
+  localStorage.getItem('smartbiteStudentUser') || 'null'
+);
+
+if (
+  localStorage.getItem('smartbiteStudentLoggedIn') !== 'true' ||
+  !currentStudent ||
+  !currentStudent.userId
+) {
+  alert('Please log in first.');
+  window.location.replace('index.html');
+}
+
+const CART_KEY = `smartbiteCart_${currentStudent.userId}`;
+
 const icons = {
   bowl: `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 17.5h20c-.5 6.3-4.2 10-10 10s-9.5-3.7-10-10Z"/><path d="M6.5 17.5h23M13 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M20 13c-1.6-1.5-.3-2.7.6-3.8.9-1.1 1.1-2 .2-3.2M12.5 28.5h11"/></svg>`,
   search: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>`,
@@ -209,8 +224,6 @@ async function loadBackendFoods() {
 }
 
 
-
-
 function getMenuItems() {
   try {
     const saved = JSON.parse(
@@ -413,7 +426,7 @@ const allowedCategories = [
 const savedCart = (() => {
   try {
     const storedCart = JSON.parse(
-      localStorage.getItem('smartbiteCart') || '[]'
+      localStorage.getItem(CART_KEY) || '[]'
     );
 
     return Array.isArray(storedCart) ? storedCart : [];
@@ -434,7 +447,7 @@ const state = {
 // Save cart whenever it changes
 function saveCart() {
   localStorage.setItem(
-    'smartbiteCart',
+    CART_KEY,
     JSON.stringify(state.cart)
   );
 }

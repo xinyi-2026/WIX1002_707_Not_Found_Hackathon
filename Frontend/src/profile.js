@@ -80,7 +80,7 @@ function updateStudentCartCount() {
 
   try {
     const cart = JSON.parse(
-      localStorage.getItem('smartbiteCart') || '[]'
+      localStorage.getItem(`smartbiteCart_${currentUser.userId}`) || '[]'
     );
 
     const totalQuantity = Array.isArray(cart)
@@ -274,12 +274,9 @@ function renderOrderHistory() {
 
 // Update when another browser tab changes orders
 window.addEventListener('storage', event => {
-  if (event.key === 'smartbiteOrders') {
-    renderOrderHistory();
-    renderRewards();
-  }
-
-  if (event.key === 'smartbiteCart') {
+  if (
+    event.key === `smartbiteCart_${currentUser.userId}`
+  ) {
     updateStudentCartCount();
   }
 });

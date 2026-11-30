@@ -150,8 +150,8 @@
 
     try {
       const cart = JSON.parse(
-        localStorage.getItem('smartbiteCart') || '[]'
-      );
+      localStorage.getItem(`smartbiteCart_${currentUser.userId}`) || '[]'
+    );
 
       const totalQuantity = cart.reduce(
         (total, item) => total + Number(item.quantity || 0),
@@ -171,7 +171,7 @@
   updateStudentCartCount();
 
   window.addEventListener('storage', (event) => {
-    if (event.key === 'smartbiteCart') {
+    if (event.key === `smartbiteCart_${currentUser.userId}`) {
       updateStudentCartCount();
     }
   });

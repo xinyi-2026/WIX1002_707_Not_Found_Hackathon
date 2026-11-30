@@ -9,6 +9,14 @@ const isLoggedIn =
 
 let currentUser = null;
 
+const currentStudent = JSON.parse(
+  localStorage.getItem('smartbiteStudentUser') || 'null'
+);
+
+const CART_KEY = currentStudent
+  ? `smartbiteCart_${currentStudent.userId}`
+  : null;
+
 try {
   currentUser = JSON.parse(
     localStorage.getItem('smartbiteStudentUser') || 'null'
@@ -30,7 +38,7 @@ if (
 function loadCheckoutCart() {
   try {
     const savedCart = JSON.parse(
-      localStorage.getItem('smartbiteCart') || '[]'
+      localStorage.getItem(CART_KEY) || '[]'
     );
 
     return Array.isArray(savedCart) ? savedCart : [];
