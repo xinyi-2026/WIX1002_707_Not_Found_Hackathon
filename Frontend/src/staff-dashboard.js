@@ -3234,6 +3234,7 @@ renderDailyFoodSalesTable();
 
 (() => {
   const STORAGE_KEY = 'smartbiteOrders';
+  const API_BASE_URL = 'http://localhost:8080/api';
 
   const tableBody = document.querySelector(
     '.orders-table tbody'
@@ -3371,7 +3372,9 @@ renderDailyFoodSalesTable();
     class="staff-order-status-select"
     data-order-id="${escapeHTML(orderId)}"
     aria-label="Update status for order ${escapeHTML(orderId)}"
+    ${['Completed', 'Cancelled'].includes(status) ? 'disabled' : ''}
   >
+
     ${statuses.map((option) => `
       <option
         value="${option}"
@@ -3623,49 +3626,35 @@ function restoreOrderInventory(order) {
 }
 
 // Release pickup capacity when an order is cancelled
-function releaseOrderCapacity(order) {
-  if (order.capacityReleased || !order.pickup) return;
 
-  let capacityData;
+async function cancelBackendOrder(order) {
+  const response = await fetch(
+    `${API_BASE_URL}/orders/cancel`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        orderId: order.orderId || order.id
+      })
+    }
+  );
 
-  try {
-    capacityData = JSON.parse(
-      localStorage.getItem(CAPACITY_KEY) || '{}'
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || 'Unable to cancel order in backend.'
     );
-  } catch (error) {
-    console.error('Unable to read pickup capacity:', error);
-    return;
   }
 
-  if (Array.isArray(capacityData)) {
-    alert('Please refresh Staff Dashboard to migrate old capacity data.');
-    return;
-  }
-
-  const date = order.pickup.date;
-  const windowName = order.pickup.window;
-
-  const slot = capacityData?.[date]?.[windowName];
-
-  if (!slot || slot.bookedOrders <= 0) return;
-
-  slot.bookedOrders -= 1;
-
-  localStorage.setItem(
-    CAPACITY_KEY,
-    JSON.stringify(capacityData)
-  );
-
-  order.capacityReleased = true;
-
-  // Refresh Staff capacity table in this same tab
-  window.dispatchEvent(
-    new CustomEvent('smartbite:capacity-updated')
-  );
+  return result;
 }
 
+
 // Change order status
-tableBody.addEventListener('change', (event) => {
+tableBody.addEventListener('change', async (event) => {
   const select = event.target.closest(
     '.staff-order-status-select'
   );
@@ -3708,23 +3697,41 @@ if (
   alert('Order status cannot move backwards.');
   return;
 }
+
 // Cancel order
-  if (newStatus === 'Cancelled') {
-    const confirmCancel = window.confirm(
-      `Cancel order #${orderId}? Reserved pickup capacity will be released and deducted inventory will be restored.`
+if (newStatus === 'Cancelled') {
+  const confirmCancel = window.confirm(
+    `Cancel order #${orderId}? Pickup capacity will be released and deducted inventory will be restored.`
+  );
+
+  if (!confirmCancel) {
+    renderStaffOrders();
+    return;
+  }
+
+  // Cancel in the backend first.
+  try {
+    await cancelBackendOrder(order);
+  } catch (error) {
+    console.error('Order cancellation failed:', error);
+
+    renderStaffOrders();
+
+    alert(
+      `Unable to cancel order.\n${error.message}`
     );
 
-    if (!confirmCancel) {
-      renderStaffOrders();
-      return;
-    }
-
-    restoreOrderInventory(order);
-    releaseOrderCapacity(order);
-
-    order.status = 'Cancelled';
-    order.cancelledAt = new Date().toISOString();
+    return;
   }
+
+  // Restore inventory only after backend cancellation succeeds.
+  restoreOrderInventory(order);
+
+  order.status = 'Cancelled';
+  order.cancelledAt = new Date().toISOString();
+  order.capacityReleased = true;
+}
+
 
   // Deduct inventory when accepted or preparation begins
   else if (

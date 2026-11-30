@@ -461,6 +461,146 @@ public class ApiServer {
         });
         
         
+        // Cancel an order and release its backend pickup reservation.
+        server.createContext("/api/orders/cancel", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "POST, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405,
+                        "{\"success\":false,\"message\":\"Method not allowed\"}");
+                return;
+            }
+
+            StringBuilder body = new StringBuilder();
+
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(
+                            exchange.getRequestBody(),
+                            StandardCharsets.UTF_8))) {
+
+                String line;
+
+                while ((line = reader.readLine()) != null) {
+                    body.append(line);
+                }
+            }
+
+            String orderId = null;
+            Order order = null;
+            String previousStatus = null;
+            boolean pickupReleased = false;
+            boolean statusChanged = false;
+
+            try {
+                orderId = extractJsonValue(
+                        body.toString(), "orderId");
+
+                if (orderId == null || orderId.trim().isEmpty()) {
+                    sendResponse(exchange, 400,
+                            "{\"success\":false,\"message\":\"Order ID is required\"}");
+                    return;
+                }
+
+                synchronized (pickupManager) {
+
+                    order = orderManager.getOrder(orderId);
+
+                    if (order == null) {
+                        sendResponse(exchange, 404,
+                                "{\"success\":false,\"message\":\"Order not found in backend\"}");
+                        return;
+                    }
+
+                    // Prevent releasing the same reservation twice.
+                    if ("Cancelled".equalsIgnoreCase(order.getStatus())) {
+                        sendResponse(exchange, 200,
+                                "{\"success\":true,\"alreadyCancelled\":true}");
+                        return;
+                    }
+
+                    if ("Completed".equalsIgnoreCase(order.getStatus())) {
+                        sendResponse(exchange, 409,
+                                "{\"success\":false,\"message\":\"Completed orders cannot be cancelled\"}");
+                        return;
+                    }
+
+                    previousStatus = order.getStatus();
+
+                    // Release the actual backend pickup slot.
+                    pickupManager.cancelPickup(
+                            order.getPickupSlotId());
+
+                    pickupReleased = true;
+
+                    // Update the backend order status.
+                    orderManager.cancelOrder(orderId);
+                    statusChanged = true;
+
+                    try {
+                        pickupFileManager.savePickupSlots(
+                                pickupManager);
+
+                        orderFileManager.saveOrders(
+                                orderManager);
+
+                    } catch (IOException saveError) {
+
+                        // Restore the original state if saving fails.
+                        if (statusChanged) {
+                            order.setStatus(previousStatus);
+                        }
+
+                        if (pickupReleased) {
+                            pickupManager.bookPickup(
+                                    order.getPickupSlotId());
+                        }
+
+                        try {
+                            pickupFileManager.savePickupSlots(
+                                    pickupManager);
+
+                            orderFileManager.saveOrders(
+                                    orderManager);
+
+                        } catch (Exception rollbackError) {
+                            System.err.println(
+                                    "Cancellation rollback failed: "
+                                    + rollbackError.getMessage());
+                        }
+
+                        sendResponse(exchange, 500,
+                                "{\"success\":false,\"message\":\"Unable to save cancellation\"}");
+                        return;
+                    }
+                }
+
+                sendResponse(exchange, 200,
+                        "{\"success\":true,\"message\":\"Order cancelled and pickup capacity released\"}");
+
+            } catch (Exception e) {
+                e.printStackTrace();
+
+                sendResponse(exchange, 400,
+                        "{\"success\":false,\"message\":\""
+                        + e.getMessage() + "\"}");
+            }
+        });
+
+        
         server.createContext("/api/pickup-slots", exchange -> {
 
             exchange.getResponseHeaders().add(
