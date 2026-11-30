@@ -31,10 +31,10 @@ export async function syncBackendPromotions() {
   const promotions = await response.json();
 
   const menuIdByFoodId = {
-    F001: 2,
-    F002: 1,
-    F009: 10,
-    F012: 13
+    F001: 1,  // Chicken Rice
+    F002: 2,  // Nasi Lemak
+    F009: 9,  // French Fries
+    F012: 12  // Iced Milo
   };
 
   const normalized = promotions.map(promo => {

@@ -788,7 +788,7 @@ function loadVendorMenuItems() {
       foodId: item.foodId
     };
   });
-  
+
     // Keep newly added items, except deleted ones.
     const newFoods = savedItems.filter(item =>
       !defaultIds.has(Number(item.id)) &&
@@ -1051,9 +1051,6 @@ async function compressFoodImage(file) {
 // Submit new food item
 addFoodForm?.addEventListener('submit', async event => {
   event.preventDefault();
-
-  
-  
 
   const name = document.getElementById('new-food-name').value.trim();
   const category = document.getElementById('new-food-category').value;
@@ -5024,79 +5021,6 @@ customPromoFood?.addEventListener(
     );
   });
 
-  customPromotionForm?.addEventListener('submit', event => {
-  event.preventDefault();
-
-  const name = document.getElementById('custom-promo-name').value.trim();
-  const type = customPromoType.value;
-  const percent = Number(
-    document.getElementById('custom-promo-value').value
-  );
-  const minimum = Number(
-    document.getElementById('custom-promo-minimum').value
-  );
-  const startDate = document.getElementById('custom-promo-start').value;
-  const endDate = document.getElementById('custom-promo-end').value;
-
-  if (!name || !['percentage', 'item'].includes(type)) {
-    alert('Please enter a valid promotion name and discount type.');
-    return;
-  }
-
-  if (percent <= 0 || percent > 100) {
-    alert('Discount percentage must be between 1 and 100.');
-    return;
-  }
-
-  if (startDate || endDate) {
-    alert('Scheduled promotion dates are not supported yet. Please leave both date fields empty.');
-    return;
-  }
-
-  const promotion = {
-    id: editingPromotionId || `PROMO-${Date.now()}`,
-    name,
-    type,
-    percent,
-    itemId: type === 'item' ? customPromoFood.value : '',
-    minSpend: minimum,
-    startDate: '',
-    endDate: '',
-    active: true,
-    custom: true
-  };
-
-  const promotions = getAllPromotions();
-
-  if (editingPromotionId) {
-    const index = promotions.findIndex(
-      promo => String(promo.id) === String(editingPromotionId)
-    );
-
-    if (index !== -1) {
-      promotion.active = promotions[index].active;
-      promotions[index] = promotion;
-    }
-  } else {
-    promotions.push(promotion);
-  }
-
-  savePromotions(promotions);
-  renderPromotions();
-
-  editingPromotionId = null;
-  customPromotionForm.reset();
-
-  customPromoFoodGroup.hidden = true;
-  customPromoFood.required = false;
-
-  document.getElementById('custom-promo-submit').textContent =
-    '+ Create Promotion';
-
-  document.getElementById('custom-promo-cancel').hidden = true;
-
-  alert('Promotion saved successfully!');
-});
 
 document.getElementById('custom-promo-cancel')
   ?.addEventListener('click', () => {
