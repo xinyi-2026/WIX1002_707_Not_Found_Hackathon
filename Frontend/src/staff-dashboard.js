@@ -477,24 +477,25 @@ function renderWeeklySalesChart() {
 
 const popularFoodGrid = document.getElementById('popular-food-grid');
 
+
 const sbFoodImages = {
-  1: ['expanded', '0% 0%'],
-  2: ['classic', '0% 0%'],
-  3: ['classic', '50% 0%'],
-  4: ['expanded', '33.333% 0%'],
-  5: ['expanded', '66.666% 0%'],
-  6: ['expanded', '100% 0%'],
-  7: ['classic', '100% 0%'],
-  8: ['expanded', '0% 50%'],
-  9: ['expanded', '33.333% 50%'],
-  10: ['expanded', '66.666% 50%'],
-  11: ['expanded', '100% 50%'],
-  12: ['classic', '0% 100%'],
-  13: ['expanded', '0% 100%'],
-  14: ['classic', '50% 100%'],
-  15: ['classic', '100% 100%'],
-  16: ['expanded', '33.333% 100%']
+  1: ['classic', '0% 0%'],
+  2: ['expanded', '0% 0%'],
+  3: ['expanded', '33.333% 0%'],
+  4: ['expanded', '66.666% 0%'],
+  5: ['expanded', '100% 0%'],
+  6: ['classic', '100% 0%'],
+  7: ['expanded', '0% 50%'],
+  8: ['expanded', '33.333% 50%'],
+  9: ['expanded', '66.666% 50%'],
+  10: ['expanded', '100% 50%'],
+  11: ['classic', '0% 100%'],
+  12: ['expanded', '0% 100%'],
+  13: ['classic', '50% 100%'],
+  14: ['classic', '100% 100%'],
+  15: ['expanded', '33.333% 100%']
 };
+
 
 function renderPopularFoods() {
   if (!popularFoodGrid) return;
