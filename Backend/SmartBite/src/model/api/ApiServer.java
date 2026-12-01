@@ -602,7 +602,7 @@ public class ApiServer {
         });
         
         
-        // Cancel an order and release its backend pickup reservation.
+        // Cancel an order, restore ingredients and refund rewards.
         server.createContext("/api/orders/cancel", exchange -> {
 
             exchange.getResponseHeaders().add(
@@ -640,76 +640,198 @@ public class ApiServer {
                 }
             }
 
-            String orderId = null;
-            Order order = null;
-            String previousStatus = null;
-            boolean pickupReleased = false;
-            boolean statusChanged = false;
-
             try {
-                orderId = extractJsonValue(
+
+                String orderId = extractJsonValue(
                         body.toString(), "orderId");
 
-                if (orderId == null || orderId.trim().isEmpty()) {
+                String requesterId = extractJsonValue(
+                        body.toString(), "requesterId");
+
+                if (orderId == null || orderId.trim().isEmpty()
+                        || requesterId == null
+                        || requesterId.trim().isEmpty()) {
+
                     sendResponse(exchange, 400,
-                            "{\"success\":false,\"message\":\"Order ID is required\"}");
+                            "{\"success\":false,\"message\":\"Order ID and requester ID are required\"}");
                     return;
                 }
 
                 synchronized (pickupManager) {
 
-                    order = orderManager.getOrder(orderId);
+                    Order order = orderManager.getOrder(orderId);
 
                     if (order == null) {
                         sendResponse(exchange, 404,
-                                "{\"success\":false,\"message\":\"Order not found in backend\"}");
+                                "{\"success\":false,\"message\":\"Order not found\"}");
                         return;
                     }
 
-                    // Prevent releasing the same reservation twice.
+                    // Verify that the requester is a registered user.
+                    User requester =
+                            userManager.getUserById(requesterId);
+
+                    if (requester == null) {
+                        sendResponse(exchange, 403,
+                                "{\"success\":false,\"message\":\"Requester not found\"}");
+                        return;
+                    }
+
+                    // Students can only cancel their own orders.
+                    if (requester instanceof Student) {
+
+                        if (!order.getUserId().equalsIgnoreCase(
+                                requester.getUserId())) {
+
+                            sendResponse(exchange, 403,
+                                    "{\"success\":false,\"message\":\"You cannot cancel another student's order\"}");
+                            return;
+                        }
+
+                    } else if (!(requester instanceof StallOwner)) {
+
+                        sendResponse(exchange, 403,
+                                "{\"success\":false,\"message\":\"Not authorized to cancel this order\"}");
+                        return;
+                    }
+
+                    // Prevent restoring stock or rewards twice.
                     if ("Cancelled".equalsIgnoreCase(order.getStatus())) {
                         sendResponse(exchange, 200,
                                 "{\"success\":true,\"alreadyCancelled\":true}");
                         return;
                     }
 
+                    // Only Pending orders can be cancelled.
                     if (!"Pending".equalsIgnoreCase(order.getStatus())) {
                         sendResponse(exchange, 409,
                                 "{\"success\":false,\"message\":\"Only pending orders can be cancelled\"}");
                         return;
                     }
-                    previousStatus = order.getStatus();
 
-                    // Release the actual backend pickup slot.
-                    pickupManager.cancelPickup(
-                            order.getPickupSlotId());
+                    // Read the original reward transaction.
+                    int redeemedPoints = order.getRedeemedPoints();
+                    int earnedPoints = order.getEarnedPoints();
 
-                    pickupReleased = true;
+                    RewardAccount account =
+                            rewardManager.getAccount(order.getUserId());
 
-                    // Update the backend order status.
-                    orderManager.cancelOrder(orderId);
-                    statusChanged = true;
+                    if ((redeemedPoints > 0 || earnedPoints > 0)
+                            && account == null) {
+
+                        sendResponse(exchange, 409,
+                                "{\"success\":false,\"message\":\"Reward account not found. Cancellation was not completed.\"}");
+                        return;
+                    }
+
+                    int originalRewardPoints = account == null
+                            ? 0 : account.getPoints();
+
+                    // Do not allow cancellation to create a negative balance.
+                    if (account != null
+                            && originalRewardPoints < earnedPoints) {
+
+                        sendResponse(exchange, 409,
+                                "{\"success\":false,\"message\":\"Some earned points have already been used. Please resolve the reward balance before cancelling.\"}");
+                        return;
+                    }
+
+                    long updatedRewardPoints =
+                            (long) originalRewardPoints
+                            - earnedPoints
+                            + redeemedPoints;
+
+                    if (updatedRewardPoints > Integer.MAX_VALUE) {
+                        sendResponse(exchange, 409,
+                                "{\"success\":false,\"message\":\"Reward balance exceeds the allowed limit\"}");
+                        return;
+                    }
+
+                    // Save original stock for rollback.
+                    double[] originalStock =
+                            snapshotIngredientStock();
+
+                    String previousStatus = order.getStatus();
+
+                    boolean pickupReleased = false;
+                    boolean statusChanged = false;
 
                     try {
+
+                        // Restore every ingredient used by this order.
+                        OrderItem[] items = order.getItems();
+
+                        for (int i = 0; i < order.getItemCount(); i++) {
+
+                            foodIngredientManager.restoreIngredients(
+                                    items[i].getFood().getFoodId(),
+                                    items[i].getQuantity());
+                        }
+
+                        // Refund redeemed points and reverse earned points.
+                        if (account != null) {
+                            account.setPoints(
+                                    (int) updatedRewardPoints);
+                        }
+
+                        // Release the pickup reservation.
+                        pickupManager.cancelPickup(
+                                order.getPickupSlotId());
+
+                        pickupReleased = true;
+
+                        // Mark the order as cancelled.
+                        orderManager.cancelOrder(orderId);
+                        statusChanged = true;
+
+                        // Save all affected backend data.
+                        ingredientFileManager.saveIngredients(
+                                ingredientManager);
+
+                        rewardFileManager.saveRewards(
+                                rewardManager);
+
                         pickupFileManager.savePickupSlots(
                                 pickupManager);
 
                         orderFileManager.saveOrders(
                                 orderManager);
 
-                    } catch (IOException saveError) {
+                    } catch (Exception saveError) {
 
-                        // Restore the original state if saving fails.
+                        // Restore the original ingredient quantities.
+                        restoreIngredientStock(originalStock);
+
+                        // Restore the original reward balance.
+                        if (account != null) {
+                            account.setPoints(originalRewardPoints);
+                        }
+
+                        // Restore the original order status.
                         if (statusChanged) {
                             order.setStatus(previousStatus);
                         }
 
+                        // Restore the pickup reservation.
                         if (pickupReleased) {
-                            pickupManager.bookPickup(
-                                    order.getPickupSlotId());
+                            try {
+                                pickupManager.bookPickup(
+                                        order.getPickupSlotId());
+                            } catch (Exception rollbackError) {
+                                System.err.println(
+                                        "Pickup rollback failed: "
+                                        + rollbackError.getMessage());
+                            }
                         }
 
+                        // Persist the rolled-back state.
                         try {
+                            ingredientFileManager.saveIngredients(
+                                    ingredientManager);
+
+                            rewardFileManager.saveRewards(
+                                    rewardManager);
+
                             pickupFileManager.savePickupSlots(
                                     pickupManager);
 
@@ -723,20 +845,20 @@ public class ApiServer {
                         }
 
                         sendResponse(exchange, 500,
-                                "{\"success\":false,\"message\":\"Unable to save cancellation\"}");
+                                "{\"success\":false,\"message\":\"Cancellation failed. Original data was restored where possible.\"}");
                         return;
                     }
                 }
 
                 sendResponse(exchange, 200,
-                        "{\"success\":true,\"message\":\"Order cancelled and pickup capacity released\"}");
+                        "{\"success\":true,\"message\":\"Order cancelled. Ingredients and rewards restored, pickup capacity released.\"}");
 
             } catch (Exception e) {
+
                 e.printStackTrace();
 
-                sendResponse(exchange, 400,
-                        "{\"success\":false,\"message\":\""
-                        + e.getMessage() + "\"}");
+                sendResponse(exchange, 500,
+                        "{\"success\":false,\"message\":\"Unable to process cancellation\"}");
             }
         });
 
@@ -1407,6 +1529,10 @@ public class ApiServer {
                         rewardChanged = true;
                     }
                 }
+                
+                // Store reward information permanently with this order.
+                order.setRedeemedPoints(redeemedPoints);
+                order.setEarnedPoints(earnedPoints);
 
                 // Persist the order, inventory and reward balance together.
                 orderFileManager.saveOrders(orderManager);

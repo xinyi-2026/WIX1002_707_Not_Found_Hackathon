@@ -583,7 +583,10 @@ ordersList?.addEventListener('click', async (event) => {
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ orderId })
+          body: JSON.stringify({
+          orderId,
+          requesterId: currentUser.userId
+        })
         }
       );
 

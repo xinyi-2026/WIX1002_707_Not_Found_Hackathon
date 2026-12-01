@@ -58,7 +58,9 @@ public class OrderFileManager {
                     order.getUserId() + "|" +
                     order.getPickupSlotId() + "|" +
                     order.getTotalAmount() + "|" +
-                    order.getStatus()
+                    order.getStatus() + "|" +
+                    order.getRedeemedPoints() + "|" +
+                    order.getEarnedPoints()
             );
 
             orderWriter.write(System.lineSeparator());
@@ -114,7 +116,7 @@ public class OrderFileManager {
 
             String[] data = line.split("\\|", -1);
 
-            if (data.length != 5) {
+            if (data.length != 5 && data.length != 7) {
                 System.out.println("Invalid order record skipped.");
                 continue;
             }
@@ -243,6 +245,18 @@ public class OrderFileManager {
                 );
 
                 order.setStatus(status);
+
+                // Read reward information from newer order records.
+                // Older five-field records default to zero.
+                if (data.length == 7) {
+                    order.setRedeemedPoints(
+                            Integer.parseInt(data[5]));
+
+                    order.setEarnedPoints(
+                            Integer.parseInt(data[6]));
+                }
+
+                manager.addLoadedOrder(order);
 
                 manager.addLoadedOrder(order);
 

@@ -24,6 +24,16 @@ public class RewardAccount {
     public int getPoints() {
         return points;
     }
+    
+    public void setPoints(int points) {
+
+        if (points < 0) {
+            throw new IllegalArgumentException(
+                    "Reward points cannot be negative!");
+        }
+
+        this.points = points;
+    }
 
     public void addPoints(int points) {
 

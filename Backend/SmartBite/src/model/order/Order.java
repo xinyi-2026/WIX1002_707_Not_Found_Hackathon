@@ -10,6 +10,9 @@ public class Order {
     private double totalAmount;
     private String status;
 
+    private int redeemedPoints;
+    private int earnedPoints;
+
     public Order(String orderId, String userId,
                  OrderItem[] items, int itemCount,
                  String pickupSlotId, double totalAmount) {
@@ -111,6 +114,32 @@ public class Order {
 
     public String getStatus() {
         return status;
+    }
+
+    public int getRedeemedPoints() {
+        return redeemedPoints;
+    }
+
+    public void setRedeemedPoints(int redeemedPoints) {
+        if (redeemedPoints < 0) {
+            throw new IllegalArgumentException(
+                    "Redeemed points cannot be negative!");
+        }
+
+        this.redeemedPoints = redeemedPoints;
+    }
+
+    public int getEarnedPoints() {
+        return earnedPoints;
+    }
+
+    public void setEarnedPoints(int earnedPoints) {
+        if (earnedPoints < 0) {
+            throw new IllegalArgumentException(
+                    "Earned points cannot be negative!");
+        }
+
+        this.earnedPoints = earnedPoints;
     }
 
     public void setStatus(String status) {

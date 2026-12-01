@@ -3731,6 +3731,11 @@ function restoreOrderInventory(order) {
 // Release pickup capacity when an order is cancelled
 
 async function cancelBackendOrder(order) {
+
+  const staffUser = JSON.parse(
+        localStorage.getItem('smartbiteStaffUser') || 'null'
+      );
+      
   const response = await fetch(
     `${API_BASE_URL}/orders/cancel`,
     {
@@ -3738,8 +3743,10 @@ async function cancelBackendOrder(order) {
       headers: {
         'Content-Type': 'application/json'
       },
+
       body: JSON.stringify({
-        orderId: order.orderId || order.id
+        orderId: order.orderId || order.id,
+        requesterId: staffUser?.userId || ''
       })
     }
   );
