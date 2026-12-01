@@ -2757,15 +2757,53 @@ body {
   padding-top: 15px;
 }
 
-/* Keep custom promotion discount badge the same size as AI badges */
-#active-promotions-list .discount-offer-label {
-  display: inline-block;
-  width: fit-content;
-  max-width: fit-content;
-  align-self: flex-start;
-  padding: 7px 11px;
-  white-space: nowrap;
+
+/* Custom promotion cards use the same layout as recommendation cards */
+#active-promotions-list .discount-recommendation-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 190px;
 }
+
+#active-promotions-list .discount-recommendation-card h3 {
+  margin: 12px 0 7px;
+  font-size: 15px;
+}
+
+#active-promotions-list .discount-recommendation-card p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+#active-promotions-list .promotion-action-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 15px;
+}
+
+/* Keep the offer badge identical in both sections */
+#active-promotions-list .discount-offer-label {
+  color: var(--orange);
+  background: var(--orange-light);
+}
+
+/* Custom card Edit button */
+#active-promotions-list .promotion-edit-button {
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--orange);
+  color: white;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 
 .promotion-delete-button {
   padding: 10px 13px;
@@ -2816,16 +2854,22 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 68px;
-  min-width: 68px;
+
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
   height: 32px;
   box-sizing: border-box;
+
   margin: 0;
-  padding: 0 5px;
+  padding: 0 10px;
+
   white-space: nowrap;
   text-align: center;
   font-size: 11px;
-  color: #C65D52;
+
+  color: var(--orange);
+  background: var(--orange-light);
 }
 
 /* =====================================
