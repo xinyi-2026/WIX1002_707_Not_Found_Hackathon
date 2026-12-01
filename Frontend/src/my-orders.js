@@ -350,14 +350,30 @@ function renderOrders() {
       <div class="order-card-bottom">
         <strong>Total: ${formatRM(order.total)}</strong>
 
-        <button class="view-details" data-id="${escapeHTML(order.id)}">
-          View Details →
-        </button>
+        <div class="order-action-buttons">
+
+          <button class="view-details" data-id="${escapeHTML(order.id)}">
+            View Details →
+          </button>
+
+          ${
+            order.status === 'Pending'
+              ? `<button
+                  class="cancel-order-button"
+                  data-cancel-order="${escapeHTML(order.id)}"
+                  type="button"
+                >
+                  Cancel Order
+                </button>`
+              : ''
+          }
+
+        </div>
       </div>
 
-    </article>
-  `).join('');
-}
+      </article>
+    `).join('');
+  }
 
 /* =========================
    View Order Details
@@ -543,7 +559,53 @@ tabs.forEach((tab) => {
 });
 
 // Delegate View Details and Back buttons
-ordersList?.addEventListener('click', (event) => {
+ordersList?.addEventListener('click', async (event) => {
+
+  const cancelButton = event.target.closest('[data-cancel-order]');
+
+  if (cancelButton) {
+    const orderId = cancelButton.dataset.cancelOrder;
+
+    const confirmed = confirm(
+      `Are you sure you want to cancel Order #${orderId}?`
+    );
+
+    if (!confirmed) return;
+
+    cancelButton.disabled = true;
+    cancelButton.textContent = 'Cancelling...';
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/orders/cancel`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ orderId })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to cancel order.');
+      }
+
+      alert('Your order has been cancelled.');
+
+      await refreshOrders();
+
+    } catch (error) {
+      console.error('Order cancellation failed:', error);
+      alert(error.message || 'Unable to cancel order.');
+      cancelButton.disabled = false;
+      cancelButton.textContent = 'Cancel Order';
+    }
+
+    return;
+  }
 
   const viewButton = event.target.closest('.view-details');
 

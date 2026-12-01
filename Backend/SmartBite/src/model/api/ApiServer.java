@@ -673,12 +673,11 @@ public class ApiServer {
                         return;
                     }
 
-                    if ("Completed".equalsIgnoreCase(order.getStatus())) {
+                    if (!"Pending".equalsIgnoreCase(order.getStatus())) {
                         sendResponse(exchange, 409,
-                                "{\"success\":false,\"message\":\"Completed orders cannot be cancelled\"}");
+                                "{\"success\":false,\"message\":\"Only pending orders can be cancelled\"}");
                         return;
                     }
-
                     previousStatus = order.getStatus();
 
                     // Release the actual backend pickup slot.
