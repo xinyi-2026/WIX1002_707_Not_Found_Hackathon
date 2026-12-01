@@ -589,7 +589,7 @@ try {
 
 
 
-// Sidebar navigation active state
+// Sidebar navigation state
 
 // Sidebar page switching
 const sidebarLinks = document.querySelectorAll('.sidebar-link[href^="#"]');
@@ -4537,82 +4537,123 @@ function getActivePromotions() {
     );
 
     // Recommendation Cards
+    
     recommendationGrid.innerHTML = recommendations.map((item) => {
       const active = activePromotions.some(
-        promo => promo.id === item.id
+        promo => String(promo.id) === String(item.id)
       );
 
       return `
         <article class="discount-recommendation-card">
 
-          <span class="promotion-category-label">
-            ${item.category}
-          </span>
+          <div class="promotion-badge-row">
+            <span class="promotion-category-label">
+              ${item.category || getPromotionCategory(item.type)}
+            </span>
 
-          <span class="discount-offer-label">
-            ${item.offer}
-          </span>
+            <span class="discount-offer-label">
+              ${item.type === 'fixed'
+                ? `RM ${Number(item.amount || 0).toFixed(2)} OFF`
+                : `${Number(item.percent || 0)}% OFF`
+              }
+            </span>
+          </div>
 
-          <h3>${item.title}</h3>
-          <p>${item.description}</p>
-          <p>${item.reason}</p>
+          <h3>${item.name}</h3>
 
-          <button
-            type="button"
-            class="${active ? 'is-active' : ''}"
-            data-toggle-promo="${item.id}"
-          >
-            ${active ? '✓ Active · Deactivate' : 'Activate Discount'}
-          </button>
+          <p>${item.description || ''}</p>
+
+          <div class="promotion-action-buttons">
+            <button
+              type="button"
+              class="${active ? 'promotion-active-button' : 'promotion-disable-button'}"
+              data-toggle-promo="${item.id}"
+            >
+              ${active ? 'Activated' : 'Activate'}
+            </button>
+          </div>
 
         </article>
       `;
     }).join('');
 
-    // Display All Promotions (Active and Deactivated)
-    activeList.innerHTML = allPromotions.length
-      ? allPromotions.map(promo => `
 
-          <div class="active-promotion-row">
+      // Show only custom promotions.
+      // AI recommendations remain in their own section.
+      const customPromotions = allPromotions.filter(
+        promo => !recommendations.some(
+          item => String(item.id) === String(promo.id)
+        )
+      );
 
-            <div class="active-promotion-info">
+      // Display Custom Promotions as White Cards
+      activeList.innerHTML = customPromotions.length
+        ? customPromotions.map(promo => {
+            let offer = '';
 
-              <span class="promotion-category-label">
-                ${promo.category || getPromotionCategory(promo.type)}
-              </span>
+            if (promo.type === 'bundle') {
+              offer = `RM ${Number(promo.bundlePrice || 0).toFixed(2)}`;
+            } else if (promo.type === 'fixed') {
+              offer = `RM ${Number(promo.amount || 0).toFixed(2)} OFF`;
+            } else {
+              offer = `${Number(promo.percent || 0)}% OFF`;
+            }
 
-              <strong>${promo.name}</strong>
+            return `
+              <article class="discount-recommendation-card">
 
-              <small>
-                ${promo.active ? 'Active' : 'Deactivated'}
-              </small>
+                <span class="promotion-category-label">
+                  ${promo.category || getPromotionCategory(promo.type)}
+                </span>
 
-            </div>
+                <span class="discount-offer-label">
+                  ${offer}
+                </span>
 
-            <div class="promotion-action-buttons">
+                <h3>${promo.name}</h3>
 
-              <button
-                type="button"
-                class="promotion-edit-button"
-                data-edit-promo="${promo.id}"
-              >
-                Edit
-              </button>
+                <p>
+                  ${promo.active ? 'Active' : 'Deactivated'}
+                </p>
 
-              <button
-                type="button"
-                class="promotion-disable-button"
-                data-toggle-active-promo="${promo.id}"
-              >
-                ${promo.active ? 'Deactivate' : 'Activate'}
-              </button>
+                ${
+                  promo.minSpend > 0
+                    ? `<p>Minimum spending: RM ${Number(promo.minSpend).toFixed(2)}</p>`
+                    : ''
+                }
 
-            </div>
+                <div class="promotion-action-buttons">
 
-          </div>
+                  <button
+                    type="button"
+                    class="promotion-edit-button"
+                    data-edit-promo="${promo.id}"
+                  >
+                    Edit
+                  </button>
 
-        `).join('')
-        : '<p>No promotions available.</p>';
+                  <button
+                    type="button"
+                    class="promotion-disable-button"
+                    data-toggle-active-promo="${promo.id}"
+                  >
+                    ${promo.active ? 'Deactivate' : 'Activate'}
+                  </button>
+                  
+                  <button
+                    type="button"
+                    class="promotion-delete-button"
+                    data-delete-promo="${promo.id}"
+                  >
+                    Delete
+                  </button>
+
+                </div>
+
+              </article>
+            `;
+          }).join('')
+        : '<p>No custom promotions created yet.</p>';
       }
 
   // Activate / Deactivate Recommended Promotions
@@ -4655,8 +4696,35 @@ function getActivePromotions() {
 activeList.addEventListener('click', event => {
   const editButton = event.target.closest('[data-edit-promo]');
   const toggleButton = event.target.closest('[data-toggle-active-promo]');
+  const deleteButton = event.target.closest('[data-delete-promo]');
 
   const promotions = getAllPromotions();
+
+  // Delete Custom Promotion
+  if (deleteButton) {
+    const promoId = deleteButton.dataset.deletePromo;
+
+    const isRecommendation = recommendations.some(
+      item => String(item.id) === String(promoId)
+    );
+
+    if (isRecommendation) return;
+
+    const confirmed = confirm(
+      'Are you sure you want to delete this custom promotion?'
+    );
+
+    if (!confirmed) return;
+
+    const updatedPromotions = promotions.filter(
+      promo => String(promo.id) !== String(promoId)
+    );
+
+    savePromotions(updatedPromotions);
+    renderPromotions();
+
+    return;
+  }
 
   // Load an existing promotion into the custom promotion form
   if (editButton) {
