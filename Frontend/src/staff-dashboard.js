@@ -4436,13 +4436,16 @@ function getActivePromotions() {
   );
 }
 
-  function foodIdFromMenuId(id) {
-    const food = vendorMenuItems.find(item =>
-      String(item.id) === String(id) ||
-      String(item.foodId).toUpperCase() === String(id).toUpperCase()
-    );
+  function getPromotionFoodId(promotion) {
+    const rawId = String(
+      promotion.itemId ?? promotion.foodId ?? ''
+    ).trim().toUpperCase();
 
-    return food ? food.foodId : String(id || '');
+    if (!rawId || rawId === 'ALL') {
+      return 'ALL';
+    }
+
+    return foodIdFromMenuId(rawId).toUpperCase();
   }
 
   function menuIdFromFoodId(id) {
@@ -4536,9 +4539,8 @@ function getActivePromotions() {
       promo => promo.active === true
     );
 
-    // Recommendation Cards
-    
-    recommendationGrid.innerHTML = recommendations.map((item) => {
+    // Recommendation Card
+    recommendationGrid.innerHTML = recommendations.map(item => {
       const active = activePromotions.some(
         promo => String(promo.id) === String(item.id)
       );
@@ -4552,30 +4554,28 @@ function getActivePromotions() {
             </span>
 
             <span class="discount-offer-label">
-              ${item.type === 'fixed'
-                ? `RM ${Number(item.amount || 0).toFixed(2)} OFF`
-                : `${Number(item.percent || 0)}% OFF`
-              }
+              ${item.offer || ''}
             </span>
           </div>
 
-          <h3>${item.name}</h3>
+          <h3>${item.title}</h3>
 
           <p>${item.description || ''}</p>
 
           <div class="promotion-action-buttons">
             <button
               type="button"
-              class="${active ? 'promotion-active-button' : 'promotion-disable-button'}"
+              class="${active ? 'recommendation-active-button' : 'recommendation-activate-button'}"
               data-toggle-promo="${item.id}"
             >
-              ${active ? 'Activated' : 'Activate'}
+              ${active ? '✓ Active · Deactivate' : 'Activate Discount'}
             </button>
           </div>
 
         </article>
       `;
     }).join('');
+
 
 
       // Show only custom promotions.
@@ -4599,26 +4599,42 @@ function getActivePromotions() {
               offer = `${Number(promo.percent || 0)}% OFF`;
             }
 
+            const selectedFoodId = getPromotionFoodId(promo);
+
+            const selectedFood = vendorMenuItems.find(food =>
+              String(food.foodId).toUpperCase() === selectedFoodId
+            );
+
+            const appliesTo =
+              promo.type !== 'item' || selectedFoodId === 'ALL'
+                ? 'All Foods'
+                : selectedFood?.name || promo.foodName || 'Food not found';
+
             return `
               <article class="discount-recommendation-card">
 
-                <span class="promotion-category-label">
-                  ${promo.category || getPromotionCategory(promo.type)}
-                </span>
+                <div class="promotion-badge-row">
+                  <span class="promotion-category-label">
+                    ${promo.category || getPromotionCategory(promo.type)}
+                  </span>
+                </div>
 
-                <span class="discount-offer-label">
-                  ${offer}
-                </span>
+                <div class="custom-promo-title-row">
+                  <h3>${promo.name}</h3>
+                  <span class="discount-offer-label custom-promo-value">
+                    ${offer}
+                  </span>
+                </div>
 
-                <h3>${promo.name}</h3>
-
-                <p>
-                  ${promo.active ? 'Active' : 'Deactivated'}
+                <p class="custom-promo-food">
+                  Apply for: <strong>${appliesTo}</strong>
                 </p>
 
                 ${
-                  promo.minSpend > 0
-                    ? `<p>Minimum spending: RM ${Number(promo.minSpend).toFixed(2)}</p>`
+                  Number(promo.minSpend || 0) > 0
+                    ? `<p class="custom-promo-minimum">
+                        Minimum Spend: RM ${Number(promo.minSpend).toFixed(2)}
+                      </p>`
                     : ''
                 }
 
@@ -4634,12 +4650,12 @@ function getActivePromotions() {
 
                   <button
                     type="button"
-                    class="promotion-disable-button"
+                    class="${promo.active ? 'recommendation-active-button' : 'recommendation-activate-button'}"
                     data-toggle-active-promo="${promo.id}"
                   >
-                    ${promo.active ? 'Deactivate' : 'Activate'}
+                    ${promo.active ? '✓ Active · Deactivate' : 'Activate'}
                   </button>
-                  
+
                   <button
                     type="button"
                     class="promotion-delete-button"
@@ -4764,12 +4780,7 @@ activeList.addEventListener('click', event => {
     if (type === 'item') {
       populateCustomPromotionFoodOptions();
 
-      const foodId = String(promotion.itemId || '').toUpperCase();
-
-      customPromoFood.value =
-        foodId === 'ALL'
-          ? 'ALL'
-          : foodIdFromMenuId(promotion.itemId);
+      customPromoFood.value = getPromotionFoodId(promotion);
     } else {
       customPromoFood.value = '';
     }
@@ -5041,7 +5052,9 @@ function updateCustomPromoValueLabel() {
       'custom-promo-end'
     ).value;
 
-    const selectedFoodId = customPromoFood.value;
+    const selectedFoodId = type === 'item'
+      ? customPromoFood.value.trim().toUpperCase()
+      : '';
 
     if (!['percentage', 'item', 'fixed'].includes(type)) {
       alert('Please choose Order Percentage Discount or Specific Food Discount.');
@@ -5073,8 +5086,12 @@ function updateCustomPromoValueLabel() {
       return;
     }
 
-    if (type === 'item' && !selectedFoodId) {
-      alert('Please select a food item.');
+    if (
+      type === 'item' &&
+      selectedFoodId !== 'ALL' &&
+      !/^F\d+$/.test(selectedFoodId)
+    ) {
+      alert('Please select a valid food item.');
       return;
     }
 

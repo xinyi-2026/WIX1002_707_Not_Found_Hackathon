@@ -2783,25 +2783,55 @@ body {
   background: #F8D7D2;
 }
 
-/* Promotion type and discount badge on the same row */
+/* =====================================
+   PROMOTION BADGES
+===================================== */
+
+/* PROMOTION BADGES — SAME STYLE FOR BOTH SECTIONS */
 .promotion-badge-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
+  justify-content: flex-start;
+  gap: 7px;
+  flex-wrap: nowrap;
+  margin-bottom: 10px;
 }
 
-.promotion-badge-row .promotion-category-label,
+.promotion-badge-row .promotion-category-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 105px;
+  min-width: 105px;
+  height: 32px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 6px;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 11px;
+}
+
 .promotion-badge-row .discount-offer-label {
   display: inline-flex;
   align-items: center;
-  width: fit-content;
-  align-self: auto;
+  justify-content: center;
+  width: 68px;
+  min-width: 68px;
+  height: 32px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 5px;
   white-space: nowrap;
+  text-align: center;
+  font-size: 11px;
+  color: #C65D52;
 }
 
-/* Custom promotion details */
+/* =====================================
+   CUSTOM PROMOTION DETAILS
+===================================== */
+
 .custom-promo-food,
 .custom-promo-minimum {
   font-size: 12px;
@@ -2809,11 +2839,40 @@ body {
   color: var(--muted);
 }
 
-/* Activated button - green */
-.promotion-active-button {
-  background: #dff3e5;
-  color: #23834b;
-  border: 1px solid #b8e2c5;
+/* =====================================
+   PROMOTION ACTIVATION BUTTONS
+===================================== */
+
+/* Activated - Green */
+.recommendation-active-button {
+  background: #E5F4EA !important;
+  color: #39815A !important;
+  border: none !important;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Not activated - Orange */
+.recommendation-activate-button {
+  background: #E98B43 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* =====================================
+   CUSTOM PROMOTION DELETE BUTTON
+===================================== */
+
+.promotion-delete-button {
+  background: #FCE9E6 !important;
+  color: #C65D52 !important;
+  border: none !important;
   border-radius: 9px;
   padding: 10px 13px;
   font-family: inherit;
@@ -2822,15 +2881,29 @@ body {
   cursor: pointer;
 }
 
-/* Not activated */
-.promotion-disable-button {
-  background: #f1f1f1;
-  color: #555;
-  border: 1px solid #ddd;
-  border-radius: 9px;
-  padding: 10px 13px;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
+.promotion-delete-button:hover {
+  background: #F8D7D2 !important;
+}
+
+/* =====================================
+   CUSTOM PROMOTION TITLE
+===================================== */
+
+.custom-promo-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+
+.custom-promo-title-row h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.custom-promo-value {
+  color: var(--text);
+  white-space: nowrap;
 }
