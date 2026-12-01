@@ -3735,7 +3735,7 @@ async function cancelBackendOrder(order) {
   const staffUser = JSON.parse(
         localStorage.getItem('smartbiteStaffUser') || 'null'
       );
-      
+
   const response = await fetch(
     `${API_BASE_URL}/orders/cancel`,
     {

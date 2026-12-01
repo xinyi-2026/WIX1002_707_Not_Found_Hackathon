@@ -2,6 +2,9 @@ package model.inventory;
 
 import model.food.Food;
 import model.food.FoodManager;
+import model.order.Cart;
+import model.order.OrderItem;
+import model.exceptions.InvalidCartException;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
@@ -272,6 +275,167 @@ public class FoodIngredientManager {
                 ingredientManager.restockIngredient(
                         ingredientId, required
                 );
+            }
+        }
+
+        return true;
+    }
+
+    
+    // Calculate the combined ingredient usage for every food in a cart.
+    private int calculateOrderIngredientUsage(
+            Cart cart,
+            String[] ingredientIds,
+            double[] requiredAmounts)
+            throws InvalidFoodException,
+                   InvalidIngredientException,
+                   InvalidCartException {
+
+        if (cart == null || cart.getCount() <= 0) {
+            throw new InvalidCartException("Cart is empty!");
+        }
+
+        int usageCount = 0;
+
+        for (int i = 0; i < cart.getCount(); i++) {
+
+            OrderItem item = cart.getItem(i);
+
+            if (item == null || item.getQuantity() <= 0) {
+                throw new InvalidCartException(
+                        "Invalid cart item!");
+            }
+
+            String foodId = item.getFood().getFoodId();
+
+            if (foodManager.searchFoodById(foodId) == null) {
+                throw new InvalidFoodException(
+                        "Food not found: " + foodId);
+            }
+
+            boolean foundRelationship = false;
+
+            for (int j = 0; j < count; j++) {
+
+                FoodIngredient relationship = foodIngredients[j];
+
+                if (!relationship.getFoodId()
+                        .equalsIgnoreCase(foodId)) {
+                    continue;
+                }
+
+                foundRelationship = true;
+
+                String ingredientId =
+                        relationship.getIngredientId();
+
+                double required =
+                        relationship.getQuantityRequired()
+                        * item.getQuantity();
+
+                int existingIndex = -1;
+
+                // Find whether another food already uses this ingredient.
+                for (int k = 0; k < usageCount; k++) {
+
+                    if (ingredientIds[k]
+                            .equalsIgnoreCase(ingredientId)) {
+
+                        existingIndex = k;
+                        break;
+                    }
+                }
+
+                if (existingIndex >= 0) {
+
+                    requiredAmounts[existingIndex] += required;
+
+                } else {
+
+                    if (usageCount >= ingredientIds.length) {
+                        throw new InvalidIngredientException(
+                                "Ingredient usage capacity exceeded!");
+                    }
+
+                    ingredientIds[usageCount] = ingredientId;
+                    requiredAmounts[usageCount] = required;
+                    usageCount++;
+                }
+            }
+
+            if (!foundRelationship) {
+                throw new InvalidFoodException(
+                        "No ingredient relationships found for "
+                        + foodId);
+            }
+        }
+
+        return usageCount;
+    }
+
+    // Check the combined stock requirement for the entire cart.
+    public boolean checkOrderAvailability(Cart cart)
+            throws InvalidFoodException,
+                   InvalidIngredientException,
+                   InvalidCartException {
+
+        String[] ingredientIds =
+                new String[ingredientManager.getCount()];
+
+        double[] requiredAmounts =
+                new double[ingredientManager.getCount()];
+
+        int usageCount = calculateOrderIngredientUsage(
+                cart, ingredientIds, requiredAmounts);
+
+        for (int i = 0; i < usageCount; i++) {
+
+            if (!ingredientManager.hasEnoughStock(
+                    ingredientIds[i], requiredAmounts[i])) {
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Deduct ingredients only after checking the entire cart.
+    public boolean useIngredientsForOrder(Cart cart)
+            throws InvalidFoodException,
+                   InvalidIngredientException,
+                   InsufficientStockException,
+                   InvalidCartException {
+
+        synchronized (ingredientManager) {
+
+            String[] ingredientIds =
+                    new String[ingredientManager.getCount()];
+
+            double[] requiredAmounts =
+                    new double[ingredientManager.getCount()];
+
+            int usageCount = calculateOrderIngredientUsage(
+                    cart, ingredientIds, requiredAmounts);
+
+            // Validate every ingredient before deducting any stock.
+            for (int i = 0; i < usageCount; i++) {
+
+                if (!ingredientManager.hasEnoughStock(
+                        ingredientIds[i], requiredAmounts[i])) {
+
+                    throw new InsufficientStockException(
+                            "Insufficient combined stock for ingredient "
+                            + ingredientIds[i]);
+                }
+            }
+
+            // All ingredients are sufficient. Deduct them now.
+            for (int i = 0; i < usageCount; i++) {
+
+                ingredientManager.useIngredient(
+                        ingredientIds[i],
+                        requiredAmounts[i]);
             }
         }
 

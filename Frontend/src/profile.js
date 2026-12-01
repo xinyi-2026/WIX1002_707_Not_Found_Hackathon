@@ -17,6 +17,41 @@ function loadCurrentUser() {
 }
 
 const currentUser = loadCurrentUser();
+// Retrieve the latest student profile from Java backend.
+async function loadBackendProfile() {
+
+  if (!currentUser?.userId) return;
+
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/users/${encodeURIComponent(currentUser.userId)}`,
+      { cache: 'no-store' }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Unable to retrieve profile.');
+    }
+
+    // Update the current profile using backend data.
+    currentUser.fullName = result.fullName;
+    currentUser.email = result.email;
+    currentUser.campusId = result.campusId;
+    currentUser.role = result.role;
+
+    // Keep localStorage synchronized with Java backend.
+    localStorage.setItem(
+      'smartbiteStudentUser',
+      JSON.stringify(currentUser)
+    );
+
+    displayProfileInformation();
+
+  } catch (error) {
+    console.error('Unable to retrieve backend profile:', error);
+  }
+}
 
 
 // Check login status
@@ -285,7 +320,13 @@ document.addEventListener('visibilitychange', () => {
 ========================= */
 
 if (hasValidSession) {
+
+  // Display cached information first.
   displayProfileInformation();
+
+  // Retrieve the latest information from Java backend.
+  loadBackendProfile();
+
   renderOrderHistory();
   renderRewards();
   updateStudentCartCount();

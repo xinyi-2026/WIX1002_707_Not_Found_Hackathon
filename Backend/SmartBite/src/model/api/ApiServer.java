@@ -33,7 +33,6 @@ import model.reward.RewardFileManager;
 import model.discount.Discount;
 import model.discount.DiscountManager;
 import model.discount.DiscountFileManager;
-
 public class ApiServer {
     
     private UserManager userManager;
@@ -1273,7 +1272,9 @@ public class ApiServer {
                 return;
             }
 
-            if (!"PUT".equals(exchange.getRequestMethod())) {
+            if (!"GET".equals(exchange.getRequestMethod())
+                    && !"PUT".equals(exchange.getRequestMethod())) {
+
                 sendResponse(exchange, 405,
                         "{\"error\":\"Method not allowed\"}");
                 return;
@@ -1290,6 +1291,37 @@ public class ApiServer {
                 }
 
                 String userId = parts[3];
+                
+                // Retrieve the latest profile from Java backend.
+                if ("GET".equals(exchange.getRequestMethod())) {
+
+                    synchronized (userManager) {
+
+                        User user = userManager.getUserById(userId);
+
+                        if (user == null) {
+                            sendResponse(exchange, 404,
+                                    "{\"success\":false,\"error\":\"User not found\"}");
+                            return;
+                        }
+
+                        String response =
+                                "{"
+                                + "\"success\":true,"
+                                + "\"userId\":\"" + jsonEscape(user.getUserId()) + "\","
+                                + "\"fullName\":\"" + jsonEscape(user.getFullName()) + "\","
+                                + "\"email\":\"" + jsonEscape(user.getEmail()) + "\","
+                                + "\"campusId\":\"" + jsonEscape(user.getCampusId()) + "\","
+                                + "\"role\":\""
+                                + (user instanceof Student ? "student" : "owner")
+                                + "\""
+                                + "}";
+
+                        sendResponse(exchange, 200, response);
+                    }
+
+                    return;
+                }
 
                 StringBuilder body = new StringBuilder();
 
@@ -1352,6 +1384,9 @@ public class ApiServer {
                         "{\"error\":\"" + jsonEscape(message) + "\"}");
             }
         });
+        
+        // Get sales report generated from Java backend orders.
+        
 
         server.createContext("/api/orders", exchange -> {
 
@@ -1507,15 +1542,8 @@ public class ApiServer {
 
                 orderCreated = true;
 
-                // Deduct ingredients for every ordered item.
-                for (int i = 0; i < cart.getCount(); i++) {
-
-                    OrderItem item = cart.getItem(i);
-
-                    foodIngredientManager.useIngredients(
-                            item.getFood().getFoodId(),
-                            item.getQuantity());
-                }
+                // Check and deduct combined ingredient usage for the entire order.
+                foodIngredientManager.useIngredientsForOrder(cart);
 
                 // Award points only to students, based on the final amount paid.
                 if ("Student".equalsIgnoreCase(customer.getRole())) {
@@ -1673,6 +1701,9 @@ private void handleGetOrders(HttpExchange exchange)
 
         json.append("\"status\":\"")
                 .append(jsonEscape(order.getStatus())).append("\",");
+        
+        json.append("\"createdAt\":\"")
+                .append(jsonEscape(order.getCreatedAt())).append("\",");
 
         json.append("\"total\":")
                 .append(order.getTotalAmount()).append(",");

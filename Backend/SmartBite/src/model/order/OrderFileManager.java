@@ -60,7 +60,8 @@ public class OrderFileManager {
                     order.getTotalAmount() + "|" +
                     order.getStatus() + "|" +
                     order.getRedeemedPoints() + "|" +
-                    order.getEarnedPoints()
+                    order.getEarnedPoints()+ "|" +
+                    order.getCreatedAt()
             );
 
             orderWriter.write(System.lineSeparator());
@@ -116,7 +117,9 @@ public class OrderFileManager {
 
             String[] data = line.split("\\|", -1);
 
-            if (data.length != 5 && data.length != 7) {
+            if (data.length != 5
+                && data.length != 7
+                && data.length != 8) {
                 System.out.println("Invalid order record skipped.");
                 continue;
             }
@@ -248,15 +251,22 @@ public class OrderFileManager {
 
                 // Read reward information from newer order records.
                 // Older five-field records default to zero.
-                if (data.length == 7) {
+                if (data.length >= 7) {
+
                     order.setRedeemedPoints(
                             Integer.parseInt(data[5]));
 
                     order.setEarnedPoints(
                             Integer.parseInt(data[6]));
                 }
-
-                manager.addLoadedOrder(order);
+                
+                // Read order creation time from new records.
+                // Older records do not contain a reliable creation timestamp.
+                if (data.length == 8) {
+                    order.setCreatedAt(data[7]);
+                } else {
+                    order.setCreatedAt("");
+                }
 
                 manager.addLoadedOrder(order);
 

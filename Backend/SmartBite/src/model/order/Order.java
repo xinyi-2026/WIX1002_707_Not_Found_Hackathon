@@ -1,4 +1,5 @@
 package model.order;
+import java.time.Instant;
 
 public class Order {
 
@@ -12,6 +13,7 @@ public class Order {
 
     private int redeemedPoints;
     private int earnedPoints;
+    private String createdAt;
 
     public Order(String orderId, String userId,
                  OrderItem[] items, int itemCount,
@@ -74,6 +76,7 @@ public class Order {
         this.pickupSlotId = pickupSlotId.trim();
         this.totalAmount = totalAmount;
         this.status = "Pending";
+        this.createdAt = Instant.now().toString();
     }
 
     public String getOrderId() {
@@ -131,6 +134,14 @@ public class Order {
 
     public int getEarnedPoints() {
         return earnedPoints;
+    }
+    
+    public String getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(String createdAt) {
+        this.createdAt = createdAt == null ? "" : createdAt.trim();
     }
 
     public void setEarnedPoints(int earnedPoints) {
