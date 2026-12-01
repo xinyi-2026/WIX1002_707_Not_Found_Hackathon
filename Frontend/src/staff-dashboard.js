@@ -4753,10 +4753,11 @@ function getActivePromotions() {
 
   });
 
- // Edit / Activate / Deactivate Promotions
-activeList.addEventListener('click', event => {
 
+// Edit / Activate / Deactivate Promotions
+activeList.addEventListener('click', event => {
   console.log('Promotion list click detected');
+
   const editButton = event.target.closest('[data-edit-promo]');
   const toggleButton = event.target.closest('[data-toggle-active-promo]');
   const deleteButton = event.target.closest('[data-delete-promo]');
@@ -4792,6 +4793,7 @@ activeList.addEventListener('click', event => {
   // Load an existing promotion into the custom promotion form
   if (editButton) {
     console.log('Edit button detected:', editButton.dataset.editPromo);
+
     const promoId = editButton.dataset.editPromo;
 
     const promotion = promotions.find(
@@ -4799,22 +4801,14 @@ activeList.addEventListener('click', event => {
     );
 
     if (!promotion) return;
-    console.log(
-  'Full promotion data:',
-  JSON.stringify(promotion, null, 2)
-);
-console.log('itemId:', promotion.itemId);
-console.log('foodId:', promotion.foodId);
-console.log('itemIds:', promotion.itemIds);
-console.log('Resolved food ID:', getPromotionFoodId(promotion));
 
     editingPromotionId = String(promotion.id);
 
     const type = promotion.type === 'order'
-        ? 'percentage'
-        : promotion.type === 'item'
-          ? 'item'
-          : '';
+      ? 'percentage'
+      : promotion.type === 'item'
+        ? 'item'
+        : '';
 
     document.getElementById('custom-promo-category').value =
       promotion.category || getPromotionCategory(promotion.type);
@@ -4833,22 +4827,17 @@ console.log('Resolved food ID:', getPromotionFoodId(promotion));
       promotion.minSpend || '';
 
     customPromoFoodGroup.hidden = false;
-    customPromoFood.disabled = type === 'percentage';
-    customPromoFood.required = type === 'item';
 
     if (type === 'item') {
       populateCustomPromotionFoodOptions();
 
-      console.log('Editing promotion:', promotion);
-console.log('Saved itemId:', promotion.itemId);
-console.log('Saved foodId:', promotion.foodId);
-console.log('Resolved food ID:', getPromotionFoodId(promotion));
-
-customPromoFood.value = getPromotionFoodId(promotion);
-
-console.log('Selected dropdown value:', customPromoFood.value);
+      customPromoFood.value = getPromotionFoodId(promotion);
+      customPromoFood.disabled = false;
+      customPromoFood.required = true;
     } else {
-      customPromoFood.value = '';
+      customPromoFood.value = 'ALL';
+      customPromoFood.disabled = true;
+      customPromoFood.required = false;
     }
 
     document.getElementById('custom-promo-start').value =
@@ -4887,6 +4876,7 @@ console.log('Selected dropdown value:', customPromoFood.value);
     renderPromotions();
   }
 });
+
 
 // Save inline promotion form
 activeList.addEventListener('submit', event => {
@@ -5029,7 +5019,7 @@ function populateCustomPromotionFoodOptions() {
   }
 
   updateCustomPromoFoodField();
-  
+
 }
 
 window.addEventListener('smartbite:foods-loaded', () => {
