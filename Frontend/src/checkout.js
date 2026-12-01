@@ -588,9 +588,7 @@ document
         JSON.stringify(cart)
       );
 
-      const paymentMethod = document.querySelector(
-        'input[name="payment-method"]:checked'
-      )?.value;
+      const paymentMethod = 'counter';
 
       const totals = calculateCheckoutTotals();
       const points = calculatePointsRedemption(totals);

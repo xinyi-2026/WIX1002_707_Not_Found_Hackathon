@@ -4087,12 +4087,9 @@ tableBody.addEventListener('click', (event) => {
       </div>
 
       <div class="staff-detail-section">
-        <h3>Payment Information</h3>
-        <p>${order.paymentMethod === 'online'
-          ? 'Online Payment (Demo)'
-          : 'Pay at Counter'}
-        </p>
-      </div>
+  <h3>Payment Information</h3>
+  <p>Pay at Counter</p>
+</div>
 
       <div class="staff-detail-total">
         <span>Order Total</span>
