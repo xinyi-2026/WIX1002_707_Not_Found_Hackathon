@@ -4569,9 +4569,9 @@ function getActivePromotions() {
       `;
     }).join('');
 
-    // Display Active Promotions Only
-    activeList.innerHTML = activePromotions.length
-      ? activePromotions.map(promo => `
+    // Display All Promotions (Active and Deactivated)
+    activeList.innerHTML = allPromotions.length
+      ? allPromotions.map(promo => `
 
           <div class="active-promotion-row">
 
@@ -4612,8 +4612,8 @@ function getActivePromotions() {
           </div>
 
         `).join('')
-            : '<p>No active promotions available.</p>';
-  } // End of renderPromotions()
+        : '<p>No promotions available.</p>';
+      }
 
   // Activate / Deactivate Recommended Promotions
   recommendationGrid.addEventListener('click', event => {
