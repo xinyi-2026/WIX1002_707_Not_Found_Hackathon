@@ -4486,6 +4486,9 @@ function getActivePromotions() {
       minSpend: Number(promo.minSpend || 0),
       maxDiscount: Number(promo.maxDiscount || 0),
 
+      startDate: promo.startDate || '',
+      endDate: promo.endDate || '',
+
       active: promo.active === true
     }));
 
@@ -4992,8 +4995,13 @@ function updateCustomPromoValueLabel() {
       return;
     }
 
-    if (startDate || endDate) {
-      alert('Scheduled promotion dates are not supported by the backend yet. Please leave both date fields empty.');
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      alert('Please provide both the start date and end date.');
+      return;
+    }
+
+    if (startDate && endDate && endDate < startDate) {
+      alert('End date cannot be before start date.');
       return;
     }
 
@@ -5040,8 +5048,8 @@ function updateCustomPromoValueLabel() {
 
       minSpend: minimum,
 
-      startDate: '',
-      endDate: '',
+      startDate: startDate,
+      endDate: endDate,
 
       active: existingPromotion
         ? existingPromotion.active

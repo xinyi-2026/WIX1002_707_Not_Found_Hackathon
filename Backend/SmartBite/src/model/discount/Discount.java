@@ -1,4 +1,8 @@
+
 package model.discount;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 public class Discount {
 
@@ -12,12 +16,15 @@ public class Discount {
     private double minimumSpend;
     private double maxDiscount;
     private boolean active;
+    private String startDate;
+    private String endDate;
 
     public Discount(String discountId, String name, String type,
                     double discountValue, String foodId,
                     double minimumSpend, boolean active) {
+
         this(discountId, name, type, discountValue, foodId,
-                "", 0.0, minimumSpend, 0.0, active);
+                "", 0.0, minimumSpend, 0.0, active, "", "");
     }
 
     public Discount(String discountId, String name, String type,
@@ -25,6 +32,17 @@ public class Discount {
                     String itemIds, double bundlePrice,
                     double minimumSpend, double maxDiscount,
                     boolean active) {
+
+        this(discountId, name, type, discountValue, foodId,
+                itemIds, bundlePrice, minimumSpend, maxDiscount,
+                active, "", "");
+    }
+
+    public Discount(String discountId, String name, String type,
+                    double discountValue, String foodId,
+                    String itemIds, double bundlePrice,
+                    double minimumSpend, double maxDiscount,
+                    boolean active, String startDate, String endDate) {
 
         if (discountId == null || discountId.trim().isEmpty()
                 || name == null || name.trim().isEmpty()
@@ -66,6 +84,30 @@ public class Discount {
             throw new IllegalArgumentException("Invalid discount amount!");
         }
 
+        String safeStartDate = startDate == null ? "" : startDate.trim();
+        String safeEndDate = endDate == null ? "" : endDate.trim();
+
+        if (safeStartDate.isEmpty() != safeEndDate.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Both promotion dates must be provided together!");
+        }
+
+        if (!safeStartDate.isEmpty()) {
+            try {
+                LocalDate start = LocalDate.parse(safeStartDate);
+                LocalDate end = LocalDate.parse(safeEndDate);
+
+                if (end.isBefore(start)) {
+                    throw new IllegalArgumentException(
+                            "End date cannot be before start date!");
+                }
+
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException(
+                        "Promotion dates must use YYYY-MM-DD format!");
+            }
+        }
+
         this.discountId = discountId.trim();
         this.name = name.trim();
         this.type = validType;
@@ -77,6 +119,8 @@ public class Discount {
         this.minimumSpend = minimumSpend;
         this.maxDiscount = maxDiscount;
         this.active = active;
+        this.startDate = safeStartDate;
+        this.endDate = safeEndDate;
     }
 
     public String getDiscountId() { return discountId; }
@@ -89,14 +133,33 @@ public class Discount {
     public double getMinimumSpend() { return minimumSpend; }
     public double getMaxDiscount() { return maxDiscount; }
     public boolean isActive() { return active; }
+    public String getStartDate() { return startDate; }
+    public String getEndDate() { return endDate; }
 
     public void setActive(boolean active) {
         this.active = active;
     }
 
+    public boolean isActiveOn(LocalDate date) {
+
+        if (!active || date == null) {
+            return false;
+        }
+
+        if (startDate.isEmpty() && endDate.isEmpty()) {
+            return true;
+        }
+
+        LocalDate start = LocalDate.parse(startDate);
+        LocalDate end = LocalDate.parse(endDate);
+
+        return !date.isBefore(start) && !date.isAfter(end);
+    }
+
     public double calculateDiscount(double amount) {
 
-        if (!active || amount <= 0 || amount < minimumSpend
+        if (!isActiveOn(LocalDate.now())
+                || amount <= 0 || amount < minimumSpend
                 || Double.isNaN(amount) || Double.isInfinite(amount)) {
             return 0;
         }
@@ -130,6 +193,8 @@ public class Discount {
         }
 
         System.out.println("Minimum Spend: RM " + minimumSpend);
+        System.out.println("Start Date: " + startDate);
+        System.out.println("End Date: " + endDate);
         System.out.println("Active: " + active);
     }
 }

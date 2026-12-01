@@ -219,15 +219,24 @@
 
 <script type="module" src="./src/home.js"></script>
 
+
 <script>
   function updateStudentCartCount() {
     const cartCount = document.querySelector('.cart-count');
-
     if (!cartCount) return;
 
     try {
+      const student = JSON.parse(
+        localStorage.getItem('smartbiteStudentUser') || 'null'
+      );
+
+      if (!student || !student.userId) {
+        cartCount.textContent = '0';
+        return;
+      }
+
       const cart = JSON.parse(
-        localStorage.getItem(`smartbiteCart_${currentUser.userId}`) || '[]'
+        localStorage.getItem(`smartbiteCart_${student.userId}`) || '[]'
       );
 
       const totalQuantity = cart.reduce(
@@ -237,18 +246,14 @@
 
       cartCount.textContent = totalQuantity;
     } catch (error) {
+      console.error('Unable to update cart count:', error);
       cartCount.textContent = '0';
     }
   }
 
   updateStudentCartCount();
-
-  window.addEventListener('storage', (event) => {
-    if (event.key === `smartbiteCart_${currentUser.userId}`) {
-      updateStudentCartCount();
-    }
-  });
 </script>
+
 <script type="module" src="./src/ai-customer-init.js"></script>
 </body>
 </html>

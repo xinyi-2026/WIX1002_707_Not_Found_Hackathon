@@ -142,40 +142,47 @@
     });
   }
 </script>
+
 <script>
   function updateStudentCartCount() {
     const cartCounts = document.querySelectorAll('.cart-count');
-
     if (!cartCounts.length) return;
 
     try {
+      const student = JSON.parse(
+        localStorage.getItem('smartbiteStudentUser') || 'null'
+      );
+
+      if (!student || !student.userId) {
+        cartCounts.forEach(element => {
+          element.textContent = '0';
+        });
+        return;
+      }
+
       const cart = JSON.parse(
-      localStorage.getItem(`smartbiteCart_${currentUser.userId}`) || '[]'
-    );
+        localStorage.getItem(`smartbiteCart_${student.userId}`) || '[]'
+      );
 
       const totalQuantity = cart.reduce(
         (total, item) => total + Number(item.quantity || 0),
         0
       );
 
-      cartCounts.forEach((element) => {
-  element.textContent = totalQuantity;
-});
+      cartCounts.forEach(element => {
+        element.textContent = totalQuantity;
+      });
     } catch (error) {
-      cartCounts.forEach((element) => {
-  element.textContent = '0';
-});
+      console.error('Unable to update cart count:', error);
+      cartCounts.forEach(element => {
+        element.textContent = '0';
+      });
     }
   }
 
   updateStudentCartCount();
-
-  window.addEventListener('storage', (event) => {
-    if (event.key === `smartbiteCart_${currentUser.userId}`) {
-      updateStudentCartCount();
-    }
-  });
 </script>
+
 <script type="module" src="./src/ai-customer-init.js"></script>
 </body>
 </html>

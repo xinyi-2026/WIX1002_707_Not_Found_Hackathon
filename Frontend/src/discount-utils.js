@@ -5,6 +5,34 @@
 
 export const PROMO_KEY = 'smartbiteActivePromotions';
 
+
+function isPromotionWithinSchedule(promo) {
+  const startDate = promo.startDate || '';
+  const endDate = promo.endDate || '';
+
+  // No schedule means the promotion is always date-eligible.
+  if (!startDate && !endDate) {
+    return true;
+  }
+
+  // An incomplete date range is invalid.
+  if (!startDate || !endDate) {
+    return false;
+  }
+
+  // Build today's date using local time.
+  const now = new Date();
+
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+
+  const today = `${year}-${month}-${day}`;
+
+  // ISO date strings can be compared directly.
+  return today >= startDate && today <= endDate;
+}
+
 export function loadActivePromotions() {
   try {
     const promotions = JSON.parse(
@@ -12,8 +40,12 @@ export function loadActivePromotions() {
     );
 
     return Array.isArray(promotions)
-      ? promotions.filter((promo) => promo.active === true)
+      ? promotions.filter(promo =>
+          promo.active === true &&
+          isPromotionWithinSchedule(promo)
+        )
       : [];
+
   } catch (error) {
     console.error('Unable to load promotions:', error);
     return [];
@@ -66,7 +98,10 @@ export async function syncBackendPromotions() {
 
   localStorage.setItem(PROMO_KEY, JSON.stringify(normalized));
 
-  return normalized.filter(promo => promo.active === true);
+  return normalized.filter(promo =>
+    promo.active === true &&
+    isPromotionWithinSchedule(promo)
+  );
 }
 
 

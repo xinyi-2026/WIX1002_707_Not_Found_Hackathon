@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import model.food.FoodManager;
 import model.food.Food;
 import model.food.FoodFileManager;
@@ -929,6 +930,8 @@ public class ApiServer {
                         .append("\"bundlePrice\":").append(d.getBundlePrice()).append(",")
                         .append("\"minSpend\":").append(d.getMinimumSpend()).append(",")
                         .append("\"maxDiscount\":").append(d.getMaxDiscount()).append(",")
+                        .append("\"startDate\":\"").append(d.getStartDate()).append("\",")
+                        .append("\"endDate\":\"").append(d.getEndDate()).append("\",")
                         .append("\"active\":").append(d.isActive() && (!"BUNDLE".equalsIgnoreCase(d.getType()) || (!d.getItemIds().isEmpty() && d.getBundlePrice() > 0)))
                         .append("}");
                 }
@@ -990,12 +993,26 @@ public class ApiServer {
                         boolean active = Boolean.parseBoolean(
                                 extractJsonValue(promotion, "active"));
 
+                        String startDate = extractJsonValue(
+                                promotion, "startDate");
+
+                        String endDate = extractJsonValue(
+                                promotion, "endDate");
+
+                        if (startDate == null || "null".equals(startDate)) {
+                            startDate = "";
+                        }
+
+                        if (endDate == null || "null".equals(endDate)) {
+                            endDate = "";
+                        }
+
                         Discount discount = new Discount(
                             id, name, type, discountValue, foodId,
                             itemIds, bundlePrice, minSpend,
-                            maxDiscount, active
+                            maxDiscount, active, startDate, endDate
                         );
-
+                        
                         // Add the discount to the temporary manager
                         updatedDiscounts.addDiscount(discount);
                         }
@@ -2673,7 +2690,7 @@ private void handleUpdateOrderStatus(HttpExchange exchange)
         // 1. Bundle promotions: apply first and reserve matched quantities.
         for (int d = 0; d < discountManager.getCount(); d++) {
             Discount promo = discountManager.getDiscountByIndex(d);
-            if (!promo.isActive() || !"BUNDLE".equalsIgnoreCase(promo.getType())) continue;
+            if (!promo.isActiveOn(LocalDate.now()) || !"BUNDLE".equalsIgnoreCase(promo.getType())) continue;
 
             String[] requiredIds = promo.getItemIds().split(",");
             if (requiredIds.length < 2) continue;
@@ -2721,7 +2738,7 @@ private void handleUpdateOrderStatus(HttpExchange exchange)
             double bestPercent = 0.0;
             for (int d = 0; d < discountManager.getCount(); d++) {
                 Discount promo = discountManager.getDiscountByIndex(d);
-                if (promo.isActive()
+                if (promo.isActiveOn(LocalDate.now())
                         && "ITEM".equalsIgnoreCase(promo.getType())
                         && (
                             "ALL".equalsIgnoreCase(promo.getFoodId())
@@ -2745,7 +2762,7 @@ private void handleUpdateOrderStatus(HttpExchange exchange)
         double bestOrderDiscount = 0.0;
         for (int d = 0; d < discountManager.getCount(); d++) {
             Discount promo = discountManager.getDiscountByIndex(d);
-            if (promo.isActive() && "ORDER".equalsIgnoreCase(promo.getType())
+            if (promo.isActiveOn(LocalDate.now()) && "ORDER".equalsIgnoreCase(promo.getType())
                     && baseSubtotal + addOns >= promo.getMinimumSpend()) {
                 double amount = eligibleOrderAmount * promo.getDiscountValue() / 100.0;
                 if (promo.getMaxDiscount() > 0) amount = Math.min(amount, promo.getMaxDiscount());
