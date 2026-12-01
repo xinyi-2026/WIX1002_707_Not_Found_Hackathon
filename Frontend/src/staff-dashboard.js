@@ -4675,13 +4675,9 @@ function getActivePromotions() {
                 Apply for: <strong>${appliesTo}</strong>
               </p>
 
-              ${
-                Number(promo.minSpend || 0) > 0
-                  ? `<p>
-                      Minimum Spend: RM ${Number(promo.minSpend).toFixed(2)}
-                    </p>`
-                  : ''
-              }
+              <p class="custom-promo-minimum">
+                Minimum Spend: RM ${Number(promo.minSpend ?? 0).toFixed(2)}
+              </p>
 
               <div class="promotion-action-buttons">
 
@@ -4804,9 +4800,11 @@ activeList.addEventListener('click', event => {
 
     editingPromotionId = String(promotion.id);
 
-    const type = promotion.type === 'order'
+    const savedType = String(promotion.type || '').toLowerCase();
+
+    const type = ['order', 'percentage'].includes(savedType)
       ? 'percentage'
-      : promotion.type === 'item'
+      : savedType === 'item'
         ? 'item'
         : '';
 
@@ -4823,15 +4821,18 @@ activeList.addEventListener('click', event => {
         ? promotion.amount ?? promotion.value ?? promotion.percent ?? ''
         : promotion.percent ?? promotion.value ?? '';
 
-    document.getElementById('custom-promo-minimum').value =
-      promotion.minSpend || '';
+       document.getElementById('custom-promo-minimum').value =
+         promotion.minSpend ?? 0;
 
-    customPromoFoodGroup.hidden = false;
+        customPromoFoodGroup.hidden = false;
+
+    // Rebuild the dropdown after setting the promotion type.
+    populateCustomPromotionFoodOptions();
 
     if (type === 'item') {
-      populateCustomPromotionFoodOptions();
+      const selectedFoodId = getPromotionFoodId(promotion);
 
-      customPromoFood.value = getPromotionFoodId(promotion);
+      customPromoFood.value = selectedFoodId;
       customPromoFood.disabled = false;
       customPromoFood.required = true;
     } else {
@@ -5039,24 +5040,40 @@ const customPromoFood = document.getElementById(
   'custom-promo-food'
 );
 
-function updateCustomPromoValueLabel() {
+function updateCustomPromoFoodField() {
+  if (!customPromoType || !customPromoFoodGroup || !customPromoFood) {
+    return;
+  }
 
-  const valueLabel = document.querySelector(
-    'label[for="custom-promo-value"]'
-  );
+  const isOrderDiscount = customPromoType.value === 'percentage';
 
-  const valueInput = document.getElementById(
-    'custom-promo-value'
-  );
+  customPromoFoodGroup.hidden = false;
 
-  if (!valueLabel || !valueInput) return;
+  // Ensure All Foods is available.
+  let allOption = Array.from(customPromoFood.options)
+    .find(option => option.value === 'ALL');
 
-  if (customPromoType.value === 'fixed') {
-    valueLabel.textContent = 'Discount Amount (RM)';
-    valueInput.placeholder = 'e.g. 5.00';
+  if (!allOption) {
+    allOption = document.createElement('option');
+    allOption.value = 'ALL';
+    allOption.textContent = 'All Foods';
+    customPromoFood.appendChild(allOption);
+  }
+
+  if (isOrderDiscount) {
+    customPromoFood.value = 'ALL';
+    customPromoFood.disabled = true;
+    customPromoFood.required = false;
+  } else if (customPromoType.value === 'item') {
+    customPromoFood.disabled = false;
+    customPromoFood.required = true;
+
+    if (customPromoFood.value === 'ALL') {
+      customPromoFood.value = '';
+    }
   } else {
-    valueLabel.textContent = 'Discount Percentage (%)';
-    valueInput.placeholder = 'e.g. 10';
+    customPromoFood.disabled = false;
+    customPromoFood.required = false;
   }
 }
 
@@ -5088,6 +5105,19 @@ function updateCustomPromoValueLabel() {
       customPromoFood.value = '';
     }
   }
+}
+
+function updateCustomPromoValueLabel() {
+  const valueLabel = document.querySelector(
+    'label[for="custom-promo-value"]'
+  );
+
+  if (!valueLabel || !customPromoType) return;
+
+  valueLabel.textContent =
+    customPromoType.value === 'item'
+      ? 'Food Discount Percentage (%)'
+      : 'Order Discount Percentage (%)';
 }
 
 customPromoType.addEventListener('change', updateCustomPromoFoodField);
