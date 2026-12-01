@@ -679,42 +679,44 @@ function renderMenu() {
 
           <div class="food-card-body">
 
-            <div class="food-card-heading">
-  <h3>${item.name}</h3>
+          
+          <div class="food-card-heading">
+            <h3>${item.name}</h3>
 
-  ${
-    (() => {
-      const promotion = getItemPromotion(item.id);
+            ${
+              (() => {
+                const promotion = getItemPromotion(item.id);
 
-      if (!promotion) {
-        return `
-          <strong>RM ${item.price.toFixed(2)}</strong>
-        `;
-      }
+                if (!promotion) {
+                  return `
+                    <strong>RM ${item.price.toFixed(2)}</strong>
+                  `;
+                }
 
-      const discountedPrice = getDiscountedPrice(
-        item.price,
-        Number(promotion.percent)
-      );
+                const discountedPrice = getDiscountedPrice(
+                  item.price,
+                  Number(promotion.percent)
+                );
 
-      return `
-        <div class="food-price-with-discount">
-          <span class="original-price">
-            RM ${item.price.toFixed(2)}
-          </span>
+                return `
+                  <div class="food-price-with-discount">
+                    <span class="original-price">
+                      RM ${item.price.toFixed(2)}
+                    </span>
 
-          <strong class="discounted-price">
-            RM ${discountedPrice.toFixed(2)}
-          </strong>
+                    <strong class="discounted-price">
+                      RM ${discountedPrice.toFixed(2)}
+                    </strong>
 
-          <span class="food-discount-badge">
-            ${promotion.percent}% OFF
-          </span>
-        </div>
-      `;
-    })()
-  }
-</div>
+                    <span class="food-discount-badge">
+                      ${promotion.percent}% OFF
+                    </span>
+                  </div>
+                `;
+              })()
+            }
+          </div>
+
 
             <p>${item.description}</p>
 

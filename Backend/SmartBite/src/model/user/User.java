@@ -39,6 +39,10 @@ public abstract class User {
     public String getPassword() {
         return password;
     }
+    
+    public void setPassword(String password) {
+        this.password = password;
+    }
 
     public boolean checkPassword(String password) {
         return this.password.equals(password);
@@ -57,4 +61,5 @@ public abstract class User {
     }
 
     public abstract String getRole();
+    
 }

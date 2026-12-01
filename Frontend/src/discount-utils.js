@@ -214,10 +214,11 @@ if (
 
 
   // 3. Apply at most one order-level discount.
-  // The minimum spend is checked before discounts.
+  // Supports percentage discounts and fixed amount discounts.
+
   const orderCandidates = promotions.filter(
-    (promo) =>
-      promo.type === 'order' &&
+    promo =>
+      (promo.type === 'order' || promo.type === 'fixed') &&
       subtotal + safeAddOns >= Number(promo.minSpend || 0)
   );
 
@@ -228,12 +229,25 @@ if (
 
   const bestOrderPromotion = orderCandidates
     .map((promo) => {
-      const percentageDiscount =
-        amountBeforeOrderDiscount * Number(promo.percent || 0) / 100;
+
+      let requestedSaving;
+
+      if (promo.type === 'fixed') {
+        requestedSaving = Number(
+          promo.amount ?? promo.value ?? promo.percent ?? 0
+        );
+      } else {
+        requestedSaving =
+          amountBeforeOrderDiscount *
+          Number(promo.percent || 0) / 100;
+      }
+
+      const maxDiscount = Number(promo.maxDiscount || 0);
 
       const saving = Math.min(
-        percentageDiscount,
-        Number(promo.maxDiscount ?? Infinity)
+        Math.max(0, requestedSaving),
+        amountBeforeOrderDiscount,
+        maxDiscount > 0 ? maxDiscount : Infinity
       );
 
       return { promo, saving };
@@ -241,6 +255,7 @@ if (
     .sort((a, b) => b.saving - a.saving)[0];
 
   if (bestOrderPromotion && bestOrderPromotion.saving > 0) {
+
     orderDiscount = bestOrderPromotion.saving;
 
     appliedPromotions.push(

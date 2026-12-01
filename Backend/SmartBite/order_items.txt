@@ -30,3 +30,7 @@ SB09407910|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no
 SB09447487|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB10210744|F010|Chicken Nuggets|6.5|1|sauce=regular;portion=regular|0.0
 SB15996200|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB50023760|F012|Iced Milo|3.5|1|iceLevel=normal;sugarLevel=normal|0.0
+SB50023760|F011|Spring Rolls|5.5|1|sauce=regular;portion=regular|0.0
+SB50023760|F010|Chicken Nuggets|6.5|1|sauce=regular;portion=regular|0.0
+SB50023760|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0

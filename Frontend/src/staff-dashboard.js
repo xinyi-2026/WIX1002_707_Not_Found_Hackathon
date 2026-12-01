@@ -4364,7 +4364,7 @@ window.addEventListener('smartbite:orders-updated', () => {
         id: 'fries-15',
         name: 'French Fries 15% OFF',
         type: 'item',
-        itemId: 10,
+        itemId: 9,
         percent: 15
       }
     },
@@ -4379,7 +4379,7 @@ window.addEventListener('smartbite:orders-updated', () => {
         id: 'nasi-milo-bundle',
         name: 'Nasi Lemak + Iced Milo Bundle',
         type: 'bundle',
-        itemIds: [1, 13],
+        itemIds: [2, 12],
         bundlePrice: 9.90
       }
     },
@@ -4405,7 +4405,8 @@ window.addEventListener('smartbite:orders-updated', () => {
     const categories = {
       item: 'Food Discount',
       bundle: 'Bundle Deal',
-      order: 'Order Discount'
+      order: 'Order Discount',
+      fixed: 'Order Discount'
     };
 
     return categories[type] || 'Other Promotion';
@@ -4453,34 +4454,40 @@ function getActivePromotions() {
     return food ? food.id : id;
   }
 
-function savePromotions(promotions) {
-  const normalized = promotions.map(promo => ({
-    ...promo,
+  function savePromotions(promotions) {
+    const normalized = promotions.map(promo => ({
+      ...promo,
 
-    type: promo.type === 'percentage'
-      ? 'order'
-      : promo.type,
+      type: promo.type === 'percentage'
+        ? 'order'
+        : promo.type,
 
-    itemId: promo.itemId !== undefined &&
-        promo.itemId !== null
-      ? (
-          String(promo.itemId).toUpperCase() === 'ALL'
-            ? 'ALL'
-            : foodIdFromMenuId(promo.itemId)
-        )
-      : '',
+      itemId: promo.itemId !== undefined &&
+          promo.itemId !== null
+        ? (
+            String(promo.itemId).toUpperCase() === 'ALL'
+              ? 'ALL'
+              : foodIdFromMenuId(promo.itemId)
+          )
+        : '',
 
-    itemIds: Array.isArray(promo.itemIds)
-      ? promo.itemIds.map(foodIdFromMenuId).join(',')
-      : (promo.itemIds || ''),
+      itemIds: Array.isArray(promo.itemIds)
+        ? promo.itemIds.map(foodIdFromMenuId).join(',')
+        : (promo.itemIds || ''),
 
-    percent: Number(promo.percent ?? promo.value ?? 0),
-    bundlePrice: Number(promo.bundlePrice || 0),
-    minSpend: Number(promo.minSpend || 0),
-    maxDiscount: Number(promo.maxDiscount || 0),
+      percent: promo.type === 'fixed'
+        ? 0
+        : Number(promo.percent ?? promo.value ?? 0),
 
-    active: promo.active === true
-  }));
+      amount: promo.type === 'fixed'
+        ? Number(promo.amount ?? promo.value ?? promo.percent ?? 0)
+        : 0,
+      bundlePrice: Number(promo.bundlePrice || 0),
+      minSpend: Number(promo.minSpend || 0),
+      maxDiscount: Number(promo.maxDiscount || 0),
+
+      active: promo.active === true
+    }));
 
   fetch(`${API_BASE_URL}/promotions`, {
     method: 'PUT',
@@ -4493,9 +4500,13 @@ function savePromotions(promotions) {
   })
     .then(async response => {
       if (!response.ok) {
-        throw new Error(
-          'Unable to save promotions to backend.'
-        );
+          const errorText = await response.text();
+
+          console.error('Backend promotion save error:', errorText);
+
+          throw new Error(
+              'Unable to save promotions: ' + errorText
+          );
       }
 
       localStorage.setItem(
@@ -4669,7 +4680,9 @@ activeList.addEventListener('click', event => {
     customPromoType.value = type;
 
     document.getElementById('custom-promo-value').value =
-      promotion.percent ?? promotion.value ?? '';
+      promotion.type === 'fixed'
+        ? promotion.amount ?? promotion.value ?? promotion.percent ?? ''
+        : promotion.percent ?? promotion.value ?? '';
 
     document.getElementById('custom-promo-minimum').value =
       promotion.minSpend || '';
@@ -4882,21 +4895,46 @@ const customPromoFood = document.getElementById(
   'custom-promo-food'
 );
 
-customPromoType?.addEventListener('change', () => {
-  const isFoodPromotion = customPromoType.value === 'item';
+function updateCustomPromoValueLabel() {
 
-  customPromoFoodGroup.hidden = !isFoodPromotion;
-  customPromoFood.required = isFoodPromotion;
+  const valueLabel = document.querySelector(
+    'label[for="custom-promo-value"]'
+  );
 
-  if (isFoodPromotion) {
-    populateCustomPromotionFoodOptions();
+  const valueInput = document.getElementById(
+    'custom-promo-value'
+  );
+
+  if (!valueLabel || !valueInput) return;
+
+  if (customPromoType.value === 'fixed') {
+    valueLabel.textContent = 'Discount Amount (RM)';
+    valueInput.placeholder = 'e.g. 5.00';
+  } else {
+    valueLabel.textContent = 'Discount Percentage (%)';
+    valueInput.placeholder = 'e.g. 10';
   }
-});
+}
 
-customPromoFood?.addEventListener(
-  'focus',
-  populateCustomPromotionFoodOptions
-);
+  customPromoType?.addEventListener('change', () => {
+
+    const isFoodPromotion = customPromoType.value === 'item';
+
+    customPromoFoodGroup.hidden = !isFoodPromotion;
+    customPromoFood.required = isFoodPromotion;
+
+    if (isFoodPromotion) {
+      populateCustomPromotionFoodOptions();
+    }
+
+    updateCustomPromoValueLabel();
+  });
+
+  updateCustomPromoValueLabel();
+  customPromoFood?.addEventListener(
+    'focus',
+    populateCustomPromotionFoodOptions
+  );
 
   // Create Custom Promotion
   const customPromotionForm = document.getElementById(
@@ -4934,7 +4972,7 @@ customPromoFood?.addEventListener(
 
     const selectedFoodId = customPromoFood.value;
 
-    if (!['percentage', 'item'].includes(type)) {
+    if (!['percentage', 'item', 'fixed'].includes(type)) {
       alert('Please choose Order Percentage Discount or Specific Food Discount.');
       return;
     }
@@ -4944,7 +4982,7 @@ customPromoFood?.addEventListener(
       return;
     }
 
-    if (value > 100) {
+    if (type !== 'fixed' && value > 100) {
       alert('Percentage discount cannot exceed 100%.');
       return;
     }
@@ -4974,21 +5012,41 @@ customPromoFood?.addEventListener(
 
     const promotion = {
       ...(existingPromotion || {}),
+
       id: existingPromotion
         ? existingPromotion.id
         : `custom-${Date.now()}`,
+
       name,
       category,
-      type: type === 'percentage' ? 'order' : 'item',
+
+      type: type === 'percentage'
+        ? 'order'
+        : type,
+
       value,
-      percent: value,
-      itemId: type === 'item' ? selectedFoodId : '',
+
+      percent: type === 'fixed'
+        ? 0
+        : value,
+
+      amount: type === 'fixed'
+        ? value
+        : 0,
+
+      itemId: type === 'item'
+        ? selectedFoodId
+        : '',
+
       minSpend: minimum,
+
       startDate: '',
       endDate: '',
+
       active: existingPromotion
         ? existingPromotion.active
         : true,
+
       custom: true
     };
 

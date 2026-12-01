@@ -174,25 +174,76 @@ document.querySelector('#app').innerHTML = `
     Enter your registered email address and we'll help you recover your account.
   </p>
 
-  <form id="recovery-form" novalidate>
-    <div class="field">
-      <label for="recovery-email">Email Address</label>
-      <div class="input-shell">
-        <span class="input-icon">${icons.mail}</span>
-        <input
-          id="recovery-email"
-          type="email"
-          autocomplete="email"
-          placeholder="Enter your registered email"
-          required
-        />
-      </div>
-      <span class="field-error"></span>
+  
+<form id="recovery-form" novalidate>
+  <div class="field">
+    <label for="recovery-email">Registered Email</label>
+    <div class="input-shell">
+      <input
+        id="recovery-email"
+        type="email"
+        placeholder="Enter your registered email"
+        required
+      />
     </div>
+  </div>
+
+  <div class="field">
+    <label for="recovery-campus-id">Campus ID</label>
+    <div class="input-shell">
+      <input
+        id="recovery-campus-id"
+        type="text"
+        placeholder="Enter your student or staff ID"
+        required
+      />
+    </div>
+  </div>
+
+  
+<div class="field">
+  <label for="recovery-new-password">New Password</label>
+  <div class="password-wrap">
+    <span class="input-icon">${icons.lock}</span>
+    <input
+      id="recovery-new-password"
+      type="password"
+      placeholder="Enter your new password"
+      required
+    />
+    <button
+      class="password-toggle"
+      type="button"
+      data-password-target="recovery-new-password"
+      aria-label="Show password"
+    >${icons.eye}</button>
+  </div>
+</div>
+
+<div class="field">
+  <label for="recovery-confirm-password">Confirm New Password</label>
+  <div class="password-wrap">
+    <span class="input-icon">${icons.lock}</span>
+    <input
+      id="recovery-confirm-password"
+      type="password"
+      placeholder="Enter your new password again"
+      required
+    />
+    <button
+      class="password-toggle"
+      type="button"
+      data-password-target="recovery-confirm-password"
+      aria-label="Show confirm password"
+    >${icons.eye}</button>
+  </div>
+</div>
+
 
     <button class="submit-button" type="submit">
-      <span>Continue</span>${icons.arrow}
+      <span>Reset Password</span>${icons.arrow}
     </button>
+
     <p id="recovery-status" class="form-status" role="status"></p>
   </form>
 
@@ -434,64 +485,107 @@ passwordInput.addEventListener('input', () => {
   })
 })
 
-forgotPasswordButton.addEventListener('click', showRecoveryPanel)
+forgotPasswordButton.addEventListener('click', () => {
+  showRecoveryPanel();
+});
 
 backToLoginButton.addEventListener('click', () => {
   hideRecoveryPanel()
   setMode('login')
 })
-recoveryForm.addEventListener('submit', (event) => {
-  event.preventDefault()
 
-  const email = recoveryEmail.value.trim().toLowerCase()
 
-  recoveryStatus.textContent = ''
-  recoveryStatus.className = 'form-status'
+recoveryForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
 
-  if (!email || !recoveryEmail.validity.valid) {
-    recoveryStatus.textContent = 'Please enter a valid email address.'
-    recoveryStatus.className = 'form-status is-error'
-    return
+  const email = recoveryEmail.value.trim().toLowerCase();
+  const campusId =
+    document.querySelector('#recovery-campus-id').value.trim();
+
+  const newPassword =
+    document.querySelector('#recovery-new-password').value;
+
+  const confirmPassword =
+    document.querySelector('#recovery-confirm-password').value;
+
+  const role = isStudentSelected() ? 'student' : 'owner';
+
+  recoveryStatus.textContent = '';
+  recoveryStatus.className = 'form-status';
+
+  if (!email || !recoveryEmail.validity.valid || !campusId) {
+    recoveryStatus.textContent =
+      'Please enter a valid email and Campus ID.';
+    recoveryStatus.className = 'form-status is-error';
+    return;
   }
 
-  const selectedRole = isStudentSelected() ? 'student' : 'owner'
-const storageKeys = getAccountStorageKeys(selectedRole)
+  if (newPassword !== confirmPassword) {
+    recoveryStatus.textContent =
+      'The new passwords do not match.';
+    recoveryStatus.className = 'form-status is-error';
+    return;
+  }
 
-let savedProfile = null
+  const validPassword =
+    newPassword.length >= 9 &&
+    /[A-Za-z]/.test(newPassword) &&
+    /\d/.test(newPassword) &&
+    /[^A-Za-z0-9\s]/.test(newPassword);
 
-try {
-  savedProfile = JSON.parse(
-    localStorage.getItem(storageKeys.user) || 'null'
-  )
+  if (!validPassword) {
+    recoveryStatus.textContent =
+      'Password needs at least 9 characters, a letter, a digit and a special character.';
+    recoveryStatus.className = 'form-status is-error';
+    return;
+  }
 
-  if (!savedProfile) {
-    const oldProfile = JSON.parse(
-      localStorage.getItem('smartbiteUser') || 'null'
-    )
+  const resetButton = recoveryForm.querySelector('button[type="submit"]');
+  resetButton.disabled = true;
 
-    if (oldProfile && oldProfile.role === selectedRole) {
-      savedProfile = oldProfile
+  recoveryStatus.textContent = 'Verifying your account...';
+  recoveryStatus.className = 'form-status is-info';
 
-      localStorage.setItem(
-        storageKeys.user,
-        JSON.stringify(oldProfile)
-      )
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/reset-password`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          email,
+          campusId,
+          role,
+          newPassword
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Unable to reset password.');
     }
-  }
-} catch (error) {
-  console.error('Unable to read demo profile:', error)
-}
-  if (!savedProfile || savedProfile.email !== email) {
-    recoveryStatus.textContent = 'No account found with this email address.'
-    recoveryStatus.className = 'form-status is-error'
-    return
-  }
 
-  recoveryStatus.textContent =
-    'Your account was found! Password reset will be available when the Java backend is connected.'
+    alert('Password reset successfully! Please log in with your new password.');
 
-  recoveryStatus.className = 'form-status is-info'
-})
+    recoveryForm.reset();
+
+    hideRecoveryPanel();
+    setMode('login');
+
+  } catch (error) {
+    recoveryStatus.textContent =
+      error.message || 'Unable to connect to the Java server.';
+
+    recoveryStatus.className = 'form-status is-error';
+
+  } finally {
+    resetButton.disabled = false;
+  }
+});
 
 
 authForm.addEventListener('submit', async (event) => {
@@ -541,10 +635,11 @@ authForm.addEventListener('submit', async (event) => {
 
     if (!response.ok) {
       throw new Error(
-        result.error || 'Unable to process account.'
+        result.error || 'Unable to process your request.'
       );
     }
 
+    
     let profile;
 
     if (state.mode === 'register') {
@@ -572,7 +667,10 @@ authForm.addEventListener('submit', async (event) => {
       JSON.stringify(profile)
     );
 
-    localStorage.setItem(storageKeys.login, 'true');
+    localStorage.setItem(
+      storageKeys.login,
+      'true'
+    );
 
     status.textContent = state.mode === 'register'
       ? 'Account created successfully!'
@@ -584,12 +682,10 @@ authForm.addEventListener('submit', async (event) => {
       ? 'staff-dashboard.html'
       : 'food-menu.html';
 
-  } catch (error) {
-    console.error('Account request failed:', error);
 
+  } catch (error) {
     status.textContent =
       error.message || 'Unable to connect to the Java server.';
-
     status.className = 'form-status is-error';
 
   } finally {

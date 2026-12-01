@@ -1079,3 +1079,8 @@ a:focus-visible {
     transform: translateY(0);
   }
 }
+
+#recovery-form .input-shell input {
+  text-align: left;
+  padding-left: 14px;
+}

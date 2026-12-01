@@ -29,14 +29,20 @@ public class DiscountManager {
             throw new InvalidDiscountException("Invalid discount ID!");
         }
 
-        if (discount.getDiscountValue() < 0
-        || discount.getDiscountValue() > 100
-        || Double.isNaN(discount.getDiscountValue())
-        || Double.isInfinite(discount.getDiscountValue())
-        || (!"BUNDLE".equalsIgnoreCase(discount.getType())
-            && discount.getDiscountValue() == 0)) {
+        String discountType = discount.getType();
 
-            throw new InvalidDiscountException("Invalid discount percentage!");
+        boolean isFixedAmount =
+                "FIXED".equalsIgnoreCase(discountType);
+
+        if (discount.getDiscountValue() < 0
+                || Double.isNaN(discount.getDiscountValue())
+                || Double.isInfinite(discount.getDiscountValue())
+                || (!isFixedAmount && discount.getDiscountValue() > 100)
+                || (!"BUNDLE".equalsIgnoreCase(discountType)
+                    && discount.getDiscountValue() == 0)) {
+
+            throw new InvalidDiscountException(
+                    "Invalid discount value!");
         }
 
         if (discount.getMinimumSpend() < 0
@@ -52,10 +58,10 @@ public class DiscountManager {
 
         for (int i = 0; i < count; i++) {
             if (discounts[i].getDiscountId().equalsIgnoreCase(
-        discount.getDiscountId().trim())) {
+                    discount.getDiscountId().trim())) {
 
-            throw new InvalidDiscountException(
-                    "Discount ID already exists!");
+                throw new InvalidDiscountException(
+                        "Discount ID already exists!");
             }
         }
 
@@ -64,7 +70,9 @@ public class DiscountManager {
         if (type == null
                 || !(type.equalsIgnoreCase("ITEM")
                 || type.equalsIgnoreCase("BUNDLE")
-                || type.equalsIgnoreCase("ORDER"))) {
+                || type.equalsIgnoreCase("ORDER")
+                || type.equalsIgnoreCase("FIXED"))) {
+
             throw new InvalidDiscountException("Invalid discount type!");
         }
 
@@ -126,7 +134,11 @@ public class DiscountManager {
 
             if (discount.isActive()
                     && discount.getType().equalsIgnoreCase("ITEM")
-                    && foodId.equals(discount.getFoodId())) {
+                    && (foodId.equalsIgnoreCase(
+                            discount.getFoodId() == null
+                                    ? ""
+                                    : discount.getFoodId())
+                        || "ALL".equalsIgnoreCase(discount.getFoodId()))) {
 
                 totalDiscount += discount.calculateDiscount(subtotal);
             }
@@ -164,29 +176,33 @@ public class DiscountManager {
     }
 
     public double calculateOrderDiscount(double orderTotal) {
-        
+
         if (orderTotal <= 0
                 || Double.isNaN(orderTotal)
                 || Double.isInfinite(orderTotal)) {
             return 0;
         }
 
-        double totalDiscount = 0;
+        double bestDiscount = 0;
 
         for (int i = 0; i < count; i++) {
 
             Discount discount = discounts[i];
 
             if (discount.isActive()
-                    && discount.getType().equalsIgnoreCase("ORDER")) {
+                    && (discount.getType().equalsIgnoreCase("ORDER")
+                    || discount.getType().equalsIgnoreCase("FIXED"))) {
 
-                totalDiscount += discount.calculateDiscount(orderTotal);
+                double currentDiscount =
+                        discount.calculateDiscount(orderTotal);
+
+                if (currentDiscount > bestDiscount) {
+                    bestDiscount = currentDiscount;
+                }
             }
         }
 
-        return Math.round(
-                Math.min(totalDiscount, orderTotal) * 100.0
-        ) / 100.0;
+        return Math.round(bestDiscount * 100.0) / 100.0;
     }
 
     public void clearDiscounts() {

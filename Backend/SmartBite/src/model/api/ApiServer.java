@@ -285,6 +285,146 @@ public class ApiServer {
                         "{\"error\":\"Incorrect email or password.\"}");
             }
         });
+        
+        // Change Student or Staff Password
+        server.createContext("/api/change-password", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "POST, OPTIONS");
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405,
+                        "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            try {
+                StringBuilder body = new StringBuilder();
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(
+                                exchange.getRequestBody(),
+                                StandardCharsets.UTF_8))) {
+
+                    String line;
+
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+
+                String json = body.toString();
+
+                String email = extractJsonValue(json, "email");
+                String role = extractJsonValue(json, "role");
+                String currentPassword =
+                        extractJsonValue(json, "currentPassword");
+                String newPassword =
+                        extractJsonValue(json, "newPassword");
+
+                synchronized (userManager) {
+
+                    userManager.changePassword(
+                            email,
+                            role,
+                            currentPassword,
+                            newPassword
+                    );
+
+                    // Save the new password to users.txt
+                    userFileManager.saveUsers(userManager);
+                }
+
+                sendResponse(exchange, 200,
+                        "{\"success\":true,"
+                        + "\"message\":\"Password changed successfully.\"}");
+
+            } catch (Exception e) {
+
+                String message = e.getMessage();
+
+                if (message == null) {
+                    message = "Unable to change password.";
+                }
+
+                sendResponse(exchange, 400,
+                        "{\"success\":false,"
+                        + "\"error\":\"" + jsonEscape(message) + "\"}");
+            }
+        });
+        
+        
+        server.createContext("/api/reset-password", exchange -> {
+
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Methods", "POST, OPTIONS");
+            exchange.getResponseHeaders().add(
+                    "Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405,
+                        "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            try {
+                StringBuilder body = new StringBuilder();
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(
+                                exchange.getRequestBody(),
+                                StandardCharsets.UTF_8))) {
+
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+
+                String json = body.toString();
+
+                String email = extractJsonValue(json, "email");
+                String campusId = extractJsonValue(json, "campusId");
+                String role = extractJsonValue(json, "role");
+                String newPassword = extractJsonValue(json, "newPassword");
+
+                synchronized (userManager) {
+                    userManager.resetPassword(
+                            email, campusId, role, newPassword);
+
+                    userFileManager.saveUsers(userManager);
+                }
+
+                sendResponse(exchange, 200,
+                        "{\"success\":true,"
+                        + "\"message\":\"Password reset successfully.\"}");
+
+            } catch (Exception e) {
+                sendResponse(exchange, 400,
+                        "{\"error\":\"Email, Campus ID or account details are incorrect, or the new password is invalid.\"}");
+            }
+        });
+
 
         server.createContext("/api/foods", exchange -> {
 
@@ -778,7 +918,12 @@ public class ApiServer {
                         .append("\"id\":\"").append(d.getDiscountId()).append("\",")
                         .append("\"name\":\"").append(d.getName()).append("\",")
                         .append("\"type\":\"").append(d.getType().toLowerCase()).append("\",")
-                        .append("\"percent\":").append(d.getDiscountValue()).append(",")
+                        .append("\"percent\":")
+                        .append("FIXED".equalsIgnoreCase(d.getType())
+                                ? 0 : d.getDiscountValue()).append(",")
+                        .append("\"amount\":")
+                        .append("FIXED".equalsIgnoreCase(d.getType())
+                                ? d.getDiscountValue() : 0).append(",")
                         .append("\"itemId\":\"").append(d.getFoodId() == null ? "" : d.getFoodId()).append("\",")
                         .append("\"itemIds\":\"").append(d.getItemIds()).append("\",")
                         .append("\"bundlePrice\":").append(d.getBundlePrice()).append(",")
@@ -811,8 +956,24 @@ public class ApiServer {
                         if ("PERCENTAGE".equals(type)) type = "ORDER";
 
                         String percentText = extractJsonValue(promotion, "percent");
-                        if ("null".equals(percentText) || percentText.isEmpty()) percentText = "0";
+
+                        if ("null".equals(percentText) || percentText.isEmpty()) {
+                            percentText = "0";
+                        }
+
                         double percent = Double.parseDouble(percentText);
+
+                        String amountText = extractJsonValue(promotion, "amount");
+
+                        if ("null".equals(amountText) || amountText.isEmpty()) {
+                            amountText = "0";
+                        }
+
+                        double amount = Double.parseDouble(amountText);
+
+                        double discountValue = "FIXED".equals(type)
+                                ? amount
+                                : percent;
 
                         String foodId = extractJsonValue(promotion, "itemId");
                         if ("null".equals(foodId) || foodId.isEmpty()) foodId = null;
@@ -830,24 +991,43 @@ public class ApiServer {
                                 extractJsonValue(promotion, "active"));
 
                         Discount discount = new Discount(
-                                id, name, type, percent, foodId,
-                                itemIds, bundlePrice, minSpend,
-                                maxDiscount, active);
+                            id, name, type, discountValue, foodId,
+                            itemIds, bundlePrice, minSpend,
+                            maxDiscount, active
+                        );
+
+                        // Add the discount to the temporary manager
                         updatedDiscounts.addDiscount(discount);
+                        }
+                    // Persist the fully validated list before replacing the live rules.
+                    // Prevent accidental deletion of all saved promotions
+                    if (updatedDiscounts.getCount() == 0
+                            && discountManager.getCount() > 0) {
+
+                        sendResponse(exchange, 400,
+                                "{\"success\":false,\"message\":\"No promotions received. Existing promotions were preserved.\"}");
+                        return;
                     }
 
-                    // Persist the fully validated list before replacing the live rules.
+                    // Save the updated promotions
                     discountFileManager.saveDiscounts(updatedDiscounts);
+
+                    // Update the current manager
                     discountManager.clearDiscounts();
+
                     for (int i = 0; i < updatedDiscounts.getCount(); i++) {
-                        discountManager.addDiscount(updatedDiscounts.getDiscountByIndex(i));
+                        discountManager.addDiscount(
+                                updatedDiscounts.getDiscountByIndex(i)
+                        );
                     }
                     sendResponse(exchange, 200,
                             "{\"success\":true,\"message\":\"Promotions saved\"}");
                 } catch (Exception e) {
-                    sendResponse(exchange, 400,
-                            "{\"success\":false,\"message\":\"Invalid promotion data\"}");
-                }
+                        e.printStackTrace();
+
+                        sendResponse(exchange, 400,
+                                "{\"success\":false,\"message\":\"Invalid promotion data\"}");
+                    }
                 return;
             }
 
@@ -2541,9 +2721,16 @@ private void handleUpdateOrderStatus(HttpExchange exchange)
             double bestPercent = 0.0;
             for (int d = 0; d < discountManager.getCount(); d++) {
                 Discount promo = discountManager.getDiscountByIndex(d);
-                if (promo.isActive() && "ITEM".equalsIgnoreCase(promo.getType())
-                        && foodIds[i].equalsIgnoreCase(promo.getFoodId())) {
-                    bestPercent = Math.max(bestPercent, promo.getDiscountValue());
+                if (promo.isActive()
+                        && "ITEM".equalsIgnoreCase(promo.getType())
+                        && (
+                            "ALL".equalsIgnoreCase(promo.getFoodId())
+                            || foodIds[i].equalsIgnoreCase(promo.getFoodId())
+                        )) {
+                    bestPercent = Math.max(
+                        bestPercent,
+                        promo.getDiscountValue()
+                    );
                 }
             }
             itemDiscount += unitPrices[i] * remaining[i] * bestPercent / 100.0;

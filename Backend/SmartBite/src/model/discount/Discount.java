@@ -33,15 +33,30 @@ public class Discount {
         }
 
         String validType = type.trim().toUpperCase();
-        if (!validType.equals("ITEM") && !validType.equals("BUNDLE")
-                && !validType.equals("ORDER")) {
+
+        if (!validType.equals("ITEM")
+                && !validType.equals("BUNDLE")
+                && !validType.equals("ORDER")
+                && !validType.equals("FIXED")) {
             throw new IllegalArgumentException("Invalid discount type!");
         }
 
-        if (discountValue < 0 || discountValue > 100
+        if (discountValue < 0
                 || Double.isNaN(discountValue)
                 || Double.isInfinite(discountValue)) {
-            throw new IllegalArgumentException("Discount value must be between 0 and 100!");
+            throw new IllegalArgumentException("Invalid discount value!");
+        }
+
+        if (!validType.equals("FIXED") && discountValue > 100) {
+            throw new IllegalArgumentException(
+                    "Percentage discount cannot exceed 100%!");
+        }
+
+        if ((validType.equals("ITEM") || validType.equals("ORDER")
+                || validType.equals("FIXED"))
+                && discountValue <= 0) {
+            throw new IllegalArgumentException(
+                    "Discount value must be greater than zero!");
         }
 
         if (minimumSpend < 0 || maxDiscount < 0 || bundlePrice < 0
@@ -51,16 +66,12 @@ public class Discount {
             throw new IllegalArgumentException("Invalid discount amount!");
         }
 
-        if ((validType.equals("ITEM") || validType.equals("ORDER"))
-                && discountValue <= 0) {
-            throw new IllegalArgumentException("Percentage discount must be greater than zero!");
-        }
-
         this.discountId = discountId.trim();
         this.name = name.trim();
         this.type = validType;
         this.discountValue = discountValue;
-        this.foodId = (foodId == null || foodId.trim().isEmpty()) ? null : foodId.trim();
+        this.foodId = (foodId == null || foodId.trim().isEmpty())
+                ? null : foodId.trim();
         this.itemIds = itemIds == null ? "" : itemIds.trim();
         this.bundlePrice = bundlePrice;
         this.minimumSpend = minimumSpend;
@@ -78,13 +89,32 @@ public class Discount {
     public double getMinimumSpend() { return minimumSpend; }
     public double getMaxDiscount() { return maxDiscount; }
     public boolean isActive() { return active; }
-    public void setActive(boolean active) { this.active = active; }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 
     public double calculateDiscount(double amount) {
+
         if (!active || amount <= 0 || amount < minimumSpend
-                || Double.isNaN(amount) || Double.isInfinite(amount)) return 0;
-        double discount = amount * discountValue / 100.0;
-        if (maxDiscount > 0) discount = Math.min(discount, maxDiscount);
+                || Double.isNaN(amount) || Double.isInfinite(amount)) {
+            return 0;
+        }
+
+        double discount;
+
+        if (type.equals("FIXED")) {
+            discount = discountValue;
+        } else {
+            discount = amount * discountValue / 100.0;
+        }
+
+        if (maxDiscount > 0) {
+            discount = Math.min(discount, maxDiscount);
+        }
+
+        discount = Math.min(discount, amount);
+
         return Math.round(discount * 100.0) / 100.0;
     }
 
@@ -92,8 +122,14 @@ public class Discount {
         System.out.println("Discount ID: " + discountId);
         System.out.println("Name: " + name);
         System.out.println("Type: " + type);
-        System.out.println("Discount: " + discountValue + "%");
-        System.out.println("Minimum Spend: RM" + minimumSpend);
+
+        if (type.equals("FIXED")) {
+            System.out.println("Discount: RM " + discountValue);
+        } else {
+            System.out.println("Discount: " + discountValue + "%");
+        }
+
+        System.out.println("Minimum Spend: RM " + minimumSpend);
         System.out.println("Active: " + active);
     }
 }

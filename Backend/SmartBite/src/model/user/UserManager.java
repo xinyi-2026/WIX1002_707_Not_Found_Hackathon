@@ -252,4 +252,134 @@ public class UserManager {
 
         return true;
     }
+    
+    // Change an existing user's password
+    public boolean changePassword(
+            String email,
+            String role,
+            String currentPassword,
+            String newPassword)
+            throws InvalidUserException {
+
+        if (email == null || email.trim().isEmpty()
+                || currentPassword == null || currentPassword.isEmpty()
+                || newPassword == null || newPassword.isEmpty()) {
+
+            throw new InvalidUserException(
+                    "Please complete all password fields.");
+        }
+
+        User user = getUserByEmail(email.trim());
+
+        if (user == null || !user.checkPassword(currentPassword)) {
+            throw new InvalidUserException(
+                    "Incorrect email or current password.");
+        }
+
+        boolean isStudent = user instanceof Student;
+
+        if (("student".equalsIgnoreCase(role) && !isStudent)
+                || ("owner".equalsIgnoreCase(role) && isStudent)
+                || (!"student".equalsIgnoreCase(role)
+                    && !"owner".equalsIgnoreCase(role))) {
+
+            throw new InvalidUserException(
+                    "The selected account type is incorrect.");
+        }
+
+        if (newPassword.length() < 9) {
+            throw new InvalidUserException(
+                    "Password must contain at least 9 characters.");
+        }
+
+        boolean hasLetter = false;
+        boolean hasDigit = false;
+        boolean hasSpecial = false;
+
+        for (int i = 0; i < newPassword.length(); i++) {
+            char c = newPassword.charAt(i);
+
+            if (Character.isLetter(c)) {
+                hasLetter = true;
+            } else if (Character.isDigit(c)) {
+                hasDigit = true;
+            } else if (!Character.isWhitespace(c)) {
+                hasSpecial = true;
+            }
+        }
+
+        if (!hasLetter || !hasDigit || !hasSpecial) {
+            throw new InvalidUserException(
+                    "Password needs a letter, a digit and a special character.");
+        }
+
+        if (currentPassword.equals(newPassword)) {
+            throw new InvalidUserException(
+                    "Your new password must be different.");
+        }
+
+        user.setPassword(newPassword);
+
+        return true;
+    }
+    
+    
+    public boolean resetPassword(
+            String email,
+            String campusId,
+            String role,
+            String newPassword)
+            throws InvalidUserException {
+
+        if (email == null || email.trim().isEmpty()
+                || campusId == null || campusId.trim().isEmpty()
+                || newPassword == null || newPassword.isEmpty()) {
+            throw new InvalidUserException("Please complete all fields.");
+        }
+
+        User user = getUserByEmail(email.trim());
+
+        if (user == null
+                || !user.getCampusId().equalsIgnoreCase(campusId.trim())) {
+            throw new InvalidUserException(
+                    "Email or Campus ID is incorrect.");
+        }
+
+        boolean isStudent = user instanceof Student;
+        boolean isOwner = user instanceof StallOwner;
+
+        if (("student".equalsIgnoreCase(role) && !isStudent)
+                || ("owner".equalsIgnoreCase(role) && !isOwner)) {
+            throw new InvalidUserException(
+                    "The selected account type is incorrect.");
+        }
+
+        boolean hasLetter = false;
+        boolean hasDigit = false;
+        boolean hasSpecial = false;
+
+        for (int i = 0; i < newPassword.length(); i++) {
+            char c = newPassword.charAt(i);
+
+            if (Character.isLetter(c)) {
+                hasLetter = true;
+            } else if (Character.isDigit(c)) {
+                hasDigit = true;
+            } else if (!Character.isWhitespace(c)) {
+                hasSpecial = true;
+            }
+        }
+
+        if (newPassword.length() < 9
+                || !hasLetter || !hasDigit || !hasSpecial) {
+            throw new InvalidUserException(
+                    "Password needs at least 9 characters, "
+                    + "a letter, a digit and a special character.");
+        }
+
+        user.setPassword(newPassword);
+
+        return true;
+    }
+
 }

@@ -1035,3 +1035,8 @@ body {
   color: #26734d;
   font-size: 12px;
 }
+
+.change-password-link {
+  margin-left: 8px;
+  text-decoration: none;
+}

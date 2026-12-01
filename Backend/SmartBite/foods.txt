@@ -1,4 +1,4 @@
-F001|Chicken Rice|Tender roasted chicken, fragrant rice and crisp cucumber.|Rice|8.9|false|false|true
+F001|Chicken Rice|Tender roasted chicken, fragrant rice and crisp cucumber.|Rice|8.9|true|true|true
 F002|Nasi Lemak|Coconut rice with sambal, egg, anchovies and crunchy peanuts.|Rice|7.5|true|true|true
 F003|Nasi Ayam Penyet|Crispy smashed chicken with steamed rice and fiery sambal.|Rice|10.9|true|true|true
 F004|Mee Goreng|Wok-fried yellow noodles with tofu, egg and vegetables.|Noodles|8.0|true|true|true
