@@ -310,9 +310,9 @@ function getAccountStorageKeys(role) {
         login: 'smartbiteStaffLoggedIn'
       }
 }
-
+console.log("MY CURRENT MAIN.JS");
 function updateEmailField() {
-  const isStudent = isStudentSelected();
+  const isStudent = isCustomerSelected();
 
   emailLabel.textContent = isStudent ? 'University Email' : 'Email';
   emailInput.placeholder = isStudent
@@ -413,7 +413,7 @@ function validateForm() {
   if (!emailInput.value.trim() || !emailInput.validity.valid) {
     showFieldError(
       emailInput,
-      isStudentSelected() ? 'Enter a valid university email address.' : 'Enter a valid email address.',
+      isCustomerSelected() ? 'Enter a valid university email address.' : 'Enter a valid email address.',
     )
     valid = false
   }
@@ -528,7 +528,7 @@ recoveryForm.addEventListener('submit', async (event) => {
   const confirmPassword =
     document.querySelector('#recovery-confirm-password').value;
 
-  const role = isStudentSelected() ? 'customer' : 'owner';
+  const role = isCustomerSelected() ? 'customer' : 'owner';
 
   recoveryStatus.textContent = '';
   recoveryStatus.className = 'form-status';
@@ -615,7 +615,7 @@ authForm.addEventListener('submit', async (event) => {
   if (!validateForm()) return;
 
   const email = emailInput.value.trim().toLowerCase();
-  const role = isStudentSelected() ? 'customer' : 'owner';
+  const role = isCustomerSelected() ? 'customer' : 'owner';
 
   const payload = {
     email,
