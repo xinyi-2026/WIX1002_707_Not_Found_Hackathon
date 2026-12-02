@@ -33,7 +33,7 @@ import model.reward.RewardFileManager;
 import model.discount.Discount;
 import model.discount.DiscountManager;
 import model.discount.DiscountFileManager;
-import model.ai.AiHelper;
+
 
 
 public class ApiServer {
@@ -1661,103 +1661,7 @@ public class ApiServer {
                         "{\"success\":false,\"message\":\"Order could not be processed\"}");
             }
         });
-        // 1. Stall Owner: 4 AI Insights Cards
-        server.createContext("/api/ai/insights", exchange -> {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
-
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(204, -1);
-                exchange.close();
-                return;
-            }
-            if (!"GET".equals(exchange.getRequestMethod())) {
-                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
-                return;
-            }
-            sendResponse(exchange, 200, AiHelper.getSalesInsightsJson());
-        });
-
-        // 2. Stall Owner: 3 Smart Promotion Cards
-        server.createContext("/api/ai/promotions", exchange -> {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
-
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(204, -1);
-                exchange.close();
-                return;
-            }
-            if (!"GET".equals(exchange.getRequestMethod())) {
-                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
-                return;
-            }
-            sendResponse(exchange, 200, AiHelper.getSmartPromotionsJson());
-        });
-
-        // 3. Stall Owner: SmartBite AI Assistant Chat
-        server.createContext("/api/ai/chat", exchange -> {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
-
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(204, -1);
-                exchange.close();
-                return;
-            }
-            if (!"POST".equals(exchange.getRequestMethod())) {
-                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
-                return;
-            }
-
-            StringBuilder body = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    body.append(line);
-                }
-            }
-
-            String question = extractJsonValue(body.toString(), "question");
-            String reply = AiHelper.chatWithSellerAssistant(question);
-            sendResponse(exchange, 200, "{\"success\":true,\"reply\":\"" + jsonEscape(reply) + "\"}");
-        });
-
-        // 4. Student: Budget & Taste Food Recommendation
-        server.createContext("/api/ai/recommend", exchange -> {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
-
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(204, -1);
-                exchange.close();
-                return;
-            }
-            if (!"POST".equals(exchange.getRequestMethod())) {
-                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
-                return;
-            }
-
-            StringBuilder body = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    body.append(line);
-                }
-            }
-
-            String json = body.toString();
-            double budget = Double.parseDouble(extractJsonValue(json, "budget"));
-            String preference = extractJsonValue(json, "preference");
-            String recommendation = AiHelper.getFoodRecommendation(budget, preference);
-            sendResponse(exchange, 200, "{\"success\":true,\"recommendation\":\"" + jsonEscape(recommendation) + "\"}");
-        });
+        
     }
     
     
