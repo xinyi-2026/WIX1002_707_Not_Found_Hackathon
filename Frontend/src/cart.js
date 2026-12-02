@@ -14,12 +14,11 @@ const currentStudent = JSON.parse(
 if (
   !isStudentLoggedIn ||
   !currentStudent ||
-  currentStudent.role !== 'student'
+  currentStudent.role !== 'customer'
 ) {
-  alert('Please log in with your student account before accessing your cart.');
+  alert('Please log in with your campus account before accessing your cart.');
   window.location.replace('index.html');
 }
-
 const CART_KEY = `smartbiteCart_${currentStudent.userId}`;
 
 // Load saved cart

@@ -25,15 +25,14 @@ const tabs = document.querySelectorAll('.order-tab');
 let currentTab = 'current';
 let viewingOrderId = null;
 
-// Check login
+// Check customer login
 if (
   localStorage.getItem('smartbiteStudentLoggedIn') !== 'true' ||
   !currentUser ||
-  currentUser.role !== 'student'
+  currentUser.role !== 'customer'
 ) {
   window.location.replace('index.html');
 }
-
 // Add-on pricing
 function getAddOnPrice(item) {
   const rules = {
@@ -191,7 +190,7 @@ function normalizeOrder(order) {
   };
 }
 
-// Only show the current student's orders
+// Only show the current campus user's orders
 const orders = (Array.isArray(savedOrders) ? savedOrders : [])
   .filter((order) =>
     order.customer?.email?.toLowerCase() ===
@@ -623,7 +622,7 @@ renderOrders();
 // Automatically refresh orders when Staff updates their status
 async function refreshOrders() {
   if (!currentUser?.userId) {
-    console.error('Student user ID is missing.');
+    console.error('Campus user ID is missing.');
     return;
   }
 
@@ -702,7 +701,7 @@ async function refreshOrders() {
     }
 
   } catch (error) {
-    console.error('Unable to refresh student orders:', error);
+    console.error('Unable to refresh campus user orders:', error);
   }
 }
 
@@ -721,5 +720,5 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// Load the student's latest orders from the backend.
+// Load the campus user's latest orders from the backend.
 refreshOrders();

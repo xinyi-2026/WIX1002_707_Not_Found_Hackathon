@@ -17,7 +17,7 @@ function loadCurrentUser() {
 }
 
 const currentUser = loadCurrentUser();
-// Retrieve the latest student profile from Java backend.
+// Retrieve the latest campus user profile from Java backend.
 async function loadBackendProfile() {
 
   if (!currentUser?.userId) return;
@@ -61,21 +61,22 @@ const isLoggedIn =
 const hasValidSession =
   isLoggedIn &&
   currentUser &&
-  currentUser.role === 'student';
+  (currentUser.role === 'customer' ||
+   currentUser.role === 'student');
 
 if (!hasValidSession) {
-  alert('Please log in with your student account first.');
+  alert('Please log in with your campus account first.');
   window.location.replace('index.html');
 }
 
 
 /* =========================
-   Display Student Information
+   Display Campus User Information
 ========================= */
 
 function displayProfileInformation() {
 
-  const fullName = currentUser.fullName || 'Student';
+  const fullName = currentUser.fullName || 'Campus User';
   const campusId = currentUser.campusId || 'Not available';
   const email = currentUser.email || 'Not available';
 
@@ -85,19 +86,19 @@ function displayProfileInformation() {
   document.getElementById('detail-name').textContent = fullName;
   document.getElementById('detail-campus-id').textContent = campusId;
   document.getElementById('detail-email').textContent = email;
-  document.getElementById('detail-role').textContent = 'Student';
+  document.getElementById('detail-role').textContent = 'Campus User';
 
   const avatar = document.getElementById('profile-avatar');
 
   if (avatar) {
     avatar.textContent =
-      fullName.trim().charAt(0).toUpperCase() || 'S';
+      fullName.trim().charAt(0).toUpperCase() || 'C';
   }
 }
 
 
 /* =========================
-   Student Cart Count
+   Campus User Cart Count
 ========================= */
 
 function updateStudentCartCount() {
@@ -130,7 +131,7 @@ function updateStudentCartCount() {
 
 async function loadStudentOrders() {
   if (!currentUser?.userId) {
-    console.error('Student backend user ID is missing.');
+    console.error('Campus user backend user ID is missing.');
     return [];
   }
 
@@ -141,7 +142,7 @@ async function loadStudentOrders() {
     );
 
     if (!response.ok) {
-      throw new Error('Unable to load student orders.');
+      throw new Error('Unable to load campus user orders.');
     }
 
     const orders = await response.json();
@@ -283,7 +284,7 @@ async function renderOrderHistory() {
         </div>
 
         <div class="order-history-bottom">
-          <span>Total Paid</span>
+          <span>Total Amount</span>
           <strong>${total}</strong>
         </div>
 
@@ -370,7 +371,7 @@ if (hasValidSession) {
   }
 
   /* =========================
-    Student Profile Editing
+    Campus User Profile Editing
   ========================= */
 
   const editProfileButton = document.getElementById('edit-profile-button');
@@ -488,7 +489,7 @@ if (hasValidSession) {
       profileMessage.textContent = 'Profile updated successfully!';
 
     } catch (error) {
-      console.error('Student profile update failed:', error);
+      console.error('Campus user profile update failed:', error);
       profileMessage.textContent = error.message;
       editProfileButton.textContent = 'Save Changes';
 

@@ -27,13 +27,13 @@ try {
   console.error('Unable to read student profile:', error);
 }
 
-// Require a logged-in student
+// Require a logged-in customer
 if (
   !isLoggedIn ||
   !currentUser ||
-  currentUser.role !== 'student'
+  currentUser.role !== 'customer'
 ) {
-  alert('Please log in with your student account first.');
+  alert('Please log in with your campus account first.');
   window.location.replace('index.html');
 }
 // Load saved cart

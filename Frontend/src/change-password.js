@@ -13,10 +13,14 @@ const submitButton = document.getElementById('change-password-button');
 // Select the account type when opened from a profile page.
 const requestedRole = new URLSearchParams(window.location.search).get('role');
 
-if (requestedRole === 'student' || requestedRole === 'owner') {
-  roleInput.value = requestedRole;
+if (
+  requestedRole === 'customer' ||
+  requestedRole === 'student' ||
+  requestedRole === 'owner'
+) {
+  roleInput.value =
+    requestedRole === 'student' ? 'customer' : requestedRole;
 }
-
 // Pre-fill the registered email when opened from a logged-in profile.
 const selectedRole = roleInput.value;
 

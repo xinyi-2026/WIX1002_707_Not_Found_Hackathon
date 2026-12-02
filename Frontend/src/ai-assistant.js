@@ -405,7 +405,7 @@ async function askSmartBiteAI(message, role = 'customer') {
         },
         body: JSON.stringify({
           message,
-          role,
+          role: role === 'staff' ? 'owner' : 'customer',
           context
         })
       });

@@ -40,7 +40,7 @@ document.querySelector('#app').innerHTML = `
           <div class="avatar-stack" aria-hidden="true">
             <span>A</span><span>J</span><span>M</span>
           </div>
-          <p><strong>2,000+ students</strong><br />already ordering smarter</p>
+          <p><strong>2,000+ campus users</strong><br />already ordering smarter</p>
         </div>
       </div>
       <p class="photo-note">Made for campus life</p>
@@ -68,19 +68,27 @@ document.querySelector('#app').innerHTML = `
           <fieldset class="role-fieldset">
             <legend>I am a</legend>
             <div class="role-options">
-              <label class="role-option is-selected">
-                <input type="radio" name="role" value="student" checked />
-                <span class="role-icon">${icons.student}</span>
-                <span><strong>Student</strong><small>Order campus food</small></span>
-                <span class="role-check"></span>
-              </label>
-              <label class="role-option">
-                <input type="radio" name="role" value="owner" />
-                <span class="role-icon">${icons.store}</span>
-                <span><strong>Staff</strong><small>Campus food staff</small></span>
-                <span class="role-check"></span>
-              </label>
-            </div>
+  <label class="role-option is-selected">
+    <input type="radio" name="role" value="customer" checked />
+    <span class="role-icon">${icons.student}</span>
+    <span><strong>Student</strong><small>Order campus food</small></span>
+    <span class="role-check"></span>
+  </label>
+
+  <label class="role-option">
+    <input type="radio" name="role" value="customer" />
+    <span class="role-icon">${icons.student}</span>
+    <span><strong>School Staff</strong><small>Order campus food</small></span>
+    <span class="role-check"></span>
+  </label>
+
+  <label class="role-option">
+    <input type="radio" name="role" value="owner" />
+    <span class="role-icon">${icons.store}</span>
+    <span><strong>Stall Owner</strong><small>Manage your food stall</small></span>
+    <span class="role-check"></span>
+  </label>
+</div>
           </fieldset>
 
           <div id="name-field" class="field is-hidden">
@@ -102,7 +110,7 @@ document.querySelector('#app').innerHTML = `
           </div>
 
           <div id="id-field" class="field is-hidden">
-            <label for="campus-id">Student or staff ID</label>
+            <label id="id-label" for="campus-id">Campus ID</label>
             <div class="input-shell">
               <span class="input-icon">${icons.badge}</span>
               <input id="campus-id" name="campusId" type="text" autocomplete="off" placeholder="Enter your university ID" />
@@ -194,7 +202,7 @@ document.querySelector('#app').innerHTML = `
       <input
         id="recovery-campus-id"
         type="text"
-        placeholder="Enter your student or staff ID"
+        placeholder="Enter your Campus ID"
         required
       />
     </div>
@@ -288,11 +296,11 @@ const passwordChecks = {
   special: (password) => /[^A-Za-z0-9\s]/.test(password),
 }
 
-function isStudentSelected() {
-  return document.querySelector('input[name="role"]:checked').value === 'student'
+function isCustomerSelected() {
+  return document.querySelector('input[name="role"]:checked').value === 'customer';
 }
 function getAccountStorageKeys(role) {
-  return role === 'student'
+  return role === 'customer'
     ? {
         user: 'smartbiteStudentUser',
         login: 'smartbiteStudentLoggedIn'
@@ -304,14 +312,26 @@ function getAccountStorageKeys(role) {
 }
 
 function updateEmailField() {
-  const isStudent = isStudentSelected()
-  emailLabel.textContent = isStudent ? 'University Email' : 'Email'
-  emailInput.placeholder = isStudent ? 'Enter your university email' : 'Enter your email'
+  const isStudent = isStudentSelected();
 
-  const emailField = emailInput.closest('.field')
-  emailField.classList.remove('has-error')
-  emailField.querySelector('.field-error').textContent = ''
+  emailLabel.textContent = isStudent ? 'University Email' : 'Email';
+  emailInput.placeholder = isStudent
+    ? 'Enter your university email'
+    : 'Enter your email';
+
+  const emailField = emailInput.closest('.field');
+  emailField.classList.remove('has-error');
+  emailField.querySelector('.field-error').textContent = '';
+
+  const idLabel = document.querySelector('#id-label');
+  const campusIdInput = document.querySelector('#campus-id');
+
+  idLabel.textContent = isStudent ? 'Campus ID' : 'Staff ID';
+  campusIdInput.placeholder = isStudent
+    ? 'Enter your Campus ID'
+    : 'Enter your Staff ID';
 }
+
 function showRecoveryPanel() {
   console.log('Forgot Password clicked')
   recoveryEmail.value = emailInput.value.trim()
@@ -508,7 +528,7 @@ recoveryForm.addEventListener('submit', async (event) => {
   const confirmPassword =
     document.querySelector('#recovery-confirm-password').value;
 
-  const role = isStudentSelected() ? 'student' : 'owner';
+  const role = isStudentSelected() ? 'customer' : 'owner';
 
   recoveryStatus.textContent = '';
   recoveryStatus.className = 'form-status';
@@ -595,7 +615,7 @@ authForm.addEventListener('submit', async (event) => {
   if (!validateForm()) return;
 
   const email = emailInput.value.trim().toLowerCase();
-  const role = isStudentSelected() ? 'student' : 'owner';
+  const role = isStudentSelected() ? 'customer' : 'owner';
 
   const payload = {
     email,

@@ -508,16 +508,18 @@ document.querySelector('#menu-app').innerHTML = `
         <strong class="cart-count" aria-live="polite">0</strong>
       </button>
 
-      <div class="profile-menu">
+           <div class="profile-menu">
         <a href="profile.html" class="profile-account-link" aria-label="My Profile">
           <span class="profile-avatar">
             ${icons.user}
           </span>
           <span class="profile-user-info">
             <strong>Profile</strong>
-            <small>Student</small>
+            <small>Campus User</small>
           </span>
         </a>
+
+        <a href="index.html" class="profile-logout-link">Logout</a>
       </div>
     </div>
   </div>

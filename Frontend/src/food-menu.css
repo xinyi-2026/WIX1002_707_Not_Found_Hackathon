@@ -1903,3 +1903,26 @@ svg {
     pointer-events: none;
   }
 }
+/* Desktop Profile Logout */
+@media (min-width: 801px) {
+  .profile-menu {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .profile-logout-link {
+    display: inline-block;
+  }
+}
+
+/* Keep Mobile Navbar Unchanged */
+@media (max-width: 800px) {
+  .profile-user-info {
+    display: none !important;
+  }
+
+  .profile-logout-link {
+    display: none !important;
+  }
+}

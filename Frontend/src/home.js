@@ -183,3 +183,5 @@ window.addEventListener('focus', renderPromotions);
 
 // Update when promotions change in the same tab
 window.addEventListener('smartbite:promotions-updated', renderPromotions);
+// Load promotions when homepage first opens
+renderPromotions();

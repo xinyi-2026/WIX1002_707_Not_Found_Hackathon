@@ -19,8 +19,8 @@ const user = readJSON('smartbiteStudentUser', null);
 const draft = readJSON('smartbiteOrderDraft', null);
 const API_BASE_URL = 'http://localhost:8080/api';
 
-if (!isLoggedIn || !user || user.role !== 'student') {
-  alert('Please log in with your student account first.');
+if (!isLoggedIn || !user || user.role !== 'customer') {
+  alert('Please log in with your campus account first.');
   window.location.replace('index.html');
 } else if (!draft || !draft.pickupConfirmed || !draft.pickup || !draft.items?.length) {
   alert('Please complete your pickup time selection first.');
