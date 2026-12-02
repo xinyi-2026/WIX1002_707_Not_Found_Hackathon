@@ -429,18 +429,15 @@ window.addEventListener('storage', (event) => {
     draft.pickup.window;
 
   // Payment information
-  const paymentLabels = {
-    counter: 'Pay at Counter',
-    online: 'Online Payment (Demo)'
-  };
+ const paymentLabels = {
+  counter: 'Pay at Counter'
+}; 
 
   document.getElementById('payment-method').textContent =
     paymentLabels[draft.paymentMethod] || 'Not specified';
 
   document.getElementById('payment-note').textContent =
-    draft.paymentMethod === 'online'
-      ? 'Demo only. No actual online payment has been processed.'
-      : 'Payment is due when collecting your order.';
+  'Payment is due when collecting your order.';
 
   // Food breakdown
   const itemsContainer = document.getElementById(

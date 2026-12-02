@@ -507,12 +507,7 @@ const queueMessage = getMyOrderStatusMessage(
       `).join('')}
 
       <h3>Payment Method</h3>
-      <p>
-        ${order.paymentMethod === 'online'
-          ? 'Online Payment (Demo)'
-          : 'Pay at Counter'
-        }
-      </p>
+<p>Pay at Counter</p>
 
       <h3>Total: ${formatRM(order.total)}</h3>
 
