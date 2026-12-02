@@ -349,7 +349,10 @@ public class UserManager {
         boolean isOwner = user instanceof StallOwner;
 
         if (("customer".equalsIgnoreCase(role) && !isCustomer)
-                || ("owner".equalsIgnoreCase(role) && !isOwner)) {
+                || ("owner".equalsIgnoreCase(role) && !isOwner)
+                || (!"customer".equalsIgnoreCase(role)
+                    && !"owner".equalsIgnoreCase(role))) {
+
             throw new InvalidUserException(
                     "The selected account type is incorrect.");
         }
