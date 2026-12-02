@@ -82,6 +82,22 @@ public class Main {
         );
 
         pickupFileManager.loadPickupSlots(pickupManager);
+
+        // Keep only pickup slots within the next 7 days.
+        LocalDate today = LocalDate.now();
+
+        boolean oldSlotsRemoved =
+                pickupManager.removeSlotsOutsideDateRange(
+                        today,
+                        today.plusDays(6)
+                );
+
+        // Save the cleaned pickup slot list.
+        if (oldSlotsRemoved) {
+            pickupFileManager.savePickupSlots(pickupManager);
+        }
+
+        // Generate missing pickup slots.
         generatePickupSlots(pickupManager, pickupFileManager);
 
         orderFileManager.loadOrders(

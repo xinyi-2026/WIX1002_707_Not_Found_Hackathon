@@ -1,6 +1,8 @@
 package model.pickup;
 
 import model.exceptions.InvalidPickupException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 public class PickupManager {
 
@@ -169,5 +171,43 @@ public class PickupManager {
         slot.setCapacity(newCapacity);
 
         return true;
+    }
+    // Remove pickup slots outside the active 7-day booking window.
+    public boolean removeSlotsOutsideDateRange(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        int newCount = 0;
+        boolean removed = false;
+
+        for (int i = 0; i < count; i++) {
+            PickupSlot slot = slots[i];
+            boolean keepSlot = false;
+
+            try {
+                LocalDate slotDate = LocalDate.parse(slot.getDate());
+
+                keepSlot = !slotDate.isBefore(startDate)
+                        && !slotDate.isAfter(endDate);
+
+            } catch (DateTimeParseException e) {
+                keepSlot = false;
+            }
+
+            if (keepSlot) {
+                slots[newCount] = slot;
+                newCount++;
+            } else {
+                removed = true;
+            }
+        }
+
+        for (int i = newCount; i < count; i++) {
+            slots[i] = null;
+        }
+
+        count = newCount;
+
+        return removed;
     }
 }
