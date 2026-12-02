@@ -276,11 +276,11 @@ public class UserManager {
                     "Incorrect email or current password.");
         }
 
-        boolean isStudent = user instanceof Customer;
+        boolean isCustomer = user instanceof Customer;
 
-        if (("student".equalsIgnoreCase(role) && !isStudent)
-                || ("owner".equalsIgnoreCase(role) && isStudent)
-                || (!"student".equalsIgnoreCase(role)
+        if (("customer".equalsIgnoreCase(role) && !isCustomer)
+                || ("owner".equalsIgnoreCase(role) && isCustomer)
+                || (!"customer".equalsIgnoreCase(role)
                     && !"owner".equalsIgnoreCase(role))) {
 
             throw new InvalidUserException(
@@ -345,10 +345,10 @@ public class UserManager {
                     "Email or Campus ID is incorrect.");
         }
 
-        boolean isStudent = user instanceof Customer;
+        boolean isCustomer = user instanceof Customer;
         boolean isOwner = user instanceof StallOwner;
 
-        if (("student".equalsIgnoreCase(role) && !isStudent)
+        if (("customer".equalsIgnoreCase(role) && !isCustomer)
                 || ("owner".equalsIgnoreCase(role) && !isOwner)) {
             throw new InvalidUserException(
                     "The selected account type is incorrect.");

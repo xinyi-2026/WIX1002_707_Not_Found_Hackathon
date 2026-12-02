@@ -151,7 +151,7 @@ public class ApiServer {
                             "All fields are required.");
                 }
 
-                if (!"student".equalsIgnoreCase(role)
+                if (!"customer".equalsIgnoreCase(role)
                         && !"owner".equalsIgnoreCase(role)) {
                     throw new IllegalArgumentException(
                             "Invalid account role.");
