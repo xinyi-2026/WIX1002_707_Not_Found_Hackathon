@@ -255,6 +255,13 @@ public class ApiServer {
                 String email = extractJsonValue(json, "email");
                 String password = extractJsonValue(json, "password");
                 String role = extractJsonValue(json, "role");
+                
+                if (!role.equalsIgnoreCase("customer")
+                        && !role.equalsIgnoreCase("owner")) {
+                    sendResponse(exchange, 400,
+                            "{\"success\":false,\"message\":\"Invalid role.\"}");
+                    return;
+                }
 
                 synchronized (userManager) {
 

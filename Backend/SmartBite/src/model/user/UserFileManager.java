@@ -74,15 +74,12 @@ public class UserFileManager {
 
             User user = null;
 
-            if (data[0].equals("Customer")) {
-
+            if (data[0].equalsIgnoreCase("customer")) {
                 user = new Customer(
                         data[1], data[2], data[3],
                         data[4], data[5]
                 );
-
-            } else if (data[0].equals("Owner")) {
-
+            } else if (data[0].equalsIgnoreCase("owner")) {
                 user = new StallOwner(
                         data[1], data[2], data[3],
                         data[4], data[5]
