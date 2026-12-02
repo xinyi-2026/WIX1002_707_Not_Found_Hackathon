@@ -11,6 +11,6 @@ public class StallOwner extends User {
 
     @Override
     public String getRole() {
-        return "Owner";
+        return "owner";
     }
 }
