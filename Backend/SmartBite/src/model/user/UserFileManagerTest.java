@@ -15,7 +15,7 @@ public class UserFileManagerTest {
             UserManager userManager = new UserManager(10);
 
             userManager.registerUser(
-                    new Student(
+                    new Customer(
                             "U001",
                             "Alex Tan",
                             "alex@gmail.com",

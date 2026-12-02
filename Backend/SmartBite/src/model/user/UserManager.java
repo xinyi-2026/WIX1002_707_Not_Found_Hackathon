@@ -276,7 +276,7 @@ public class UserManager {
                     "Incorrect email or current password.");
         }
 
-        boolean isStudent = user instanceof Student;
+        boolean isStudent = user instanceof Customer;
 
         if (("student".equalsIgnoreCase(role) && !isStudent)
                 || ("owner".equalsIgnoreCase(role) && isStudent)
@@ -345,7 +345,7 @@ public class UserManager {
                     "Email or Campus ID is incorrect.");
         }
 
-        boolean isStudent = user instanceof Student;
+        boolean isStudent = user instanceof Customer;
         boolean isOwner = user instanceof StallOwner;
 
         if (("student".equalsIgnoreCase(role) && !isStudent)

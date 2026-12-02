@@ -25,7 +25,7 @@ import model.exceptions.InvalidCartException;
 import model.user.UserManager;
 import model.user.User;
 import model.user.UserFileManager;
-import model.user.Student;
+import model.user.Customer;
 import model.user.StallOwner;
 import model.reward.RewardManager;
 import model.reward.RewardAccount;
@@ -188,8 +188,8 @@ public class ApiServer {
 
                     User newUser;
 
-                    if ("student".equalsIgnoreCase(role)) {
-                        newUser = new Student(
+                    if ("customer".equalsIgnoreCase(role)) {
+                        newUser = new Customer(
                                 userId, fullName, email,
                                 password, campusId);
                     } else {
@@ -260,11 +260,11 @@ public class ApiServer {
 
                     User user = userManager.login(email, password);
 
-                    boolean isStudent =
-                            user instanceof Student;
+                    boolean isCustomer =
+                            user instanceof Customer;
 
-                    if (("student".equalsIgnoreCase(role) && !isStudent)
-                            || ("owner".equalsIgnoreCase(role) && isStudent)) {
+                    if (("customer".equalsIgnoreCase(role) && !isCustomer)
+                            || ("owner".equalsIgnoreCase(role) && isCustomer)) {
                         sendResponse(exchange, 401,
                                 "{\"error\":\"Incorrect account role.\"}");
                         return;
@@ -277,7 +277,7 @@ public class ApiServer {
                             + "\"email\":\"" + user.getEmail() + "\","
                             + "\"campusId\":\"" + user.getCampusId() + "\","
                             + "\"role\":\""
-                            + (isStudent ? "student" : "owner") + "\"}");
+                            + (isCustomer ? "customer" : "owner") + "\"}");
                 }
 
             } catch (Exception e) {
@@ -677,13 +677,13 @@ public class ApiServer {
                     }
 
                     // Students can only cancel their own orders.
-                    if (requester instanceof Student) {
+                    if (requester instanceof Customer) {
 
                         if (!order.getUserId().equalsIgnoreCase(
                                 requester.getUserId())) {
 
                             sendResponse(exchange, 403,
-                                    "{\"success\":false,\"message\":\"You cannot cancel another student's order\"}");
+                                    "{\"success\":false,\"message\":\"You cannot cancel another customer's order\"}");
                             return;
                         }
 
@@ -1172,7 +1172,7 @@ public class ApiServer {
         });
         
         
-        // Retrieve a student's backend reward balance.
+        // Retrieve a customer's backend reward balance.
         server.createContext("/api/rewards", exchange -> {
 
             exchange.getResponseHeaders().add(
@@ -1313,7 +1313,7 @@ public class ApiServer {
                                 + "\"email\":\"" + jsonEscape(user.getEmail()) + "\","
                                 + "\"campusId\":\"" + jsonEscape(user.getCampusId()) + "\","
                                 + "\"role\":\""
-                                + (user instanceof Student ? "student" : "owner")
+                                + (user instanceof Customer ? "customer" : "owner")
                                 + "\""
                                 + "}";
 
@@ -1365,7 +1365,7 @@ public class ApiServer {
                             + "\"email\":\"" + jsonEscape(updatedUser.getEmail()) + "\","
                             + "\"campusId\":\"" + jsonEscape(updatedUser.getCampusId()) + "\","
                             + "\"role\":\""
-                            + (updatedUser instanceof Student ? "student" : "owner")
+                            + (updatedUser instanceof Customer ? "customer" : "owner")
                             + "\""
                             + "}";
 
@@ -1474,8 +1474,8 @@ public class ApiServer {
                     throw new IllegalArgumentException("Invalid redeemed points!");
                 }
 
-                if (redeemedPoints > 0 && !"Student".equalsIgnoreCase(customer.getRole())) {
-                    throw new IllegalArgumentException("Only students can redeem reward points!");
+                if (redeemedPoints > 0 && !"Customer".equalsIgnoreCase(customer.getRole())) {
+                    throw new IllegalArgumentException("Only customers can redeem reward points!");
                 }
 
                 pickupSlotId =
@@ -1546,7 +1546,7 @@ public class ApiServer {
                 foodIngredientManager.useIngredientsForOrder(cart);
 
                 // Award points only to students, based on the final amount paid.
-                if ("Student".equalsIgnoreCase(customer.getRole())) {
+                if ("Customer".equalsIgnoreCase(customer.getRole())) {
                     if (rewardAccount == null) {
                         rewardManager.createAccount(userId);
                         rewardAccount = rewardManager.getAccount(userId);
@@ -1716,7 +1716,7 @@ private void handleGetOrders(HttpExchange exchange)
 
         json.append("\"fullName\":\"")
                 .append(jsonEscape(
-                        customer == null ? "Student" : customer.getFullName()))
+                        customer == null ? "Customer" : customer.getFullName()))
                 .append("\",");
 
         json.append("\"campusId\":\"")

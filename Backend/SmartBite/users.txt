@@ -1,8 +1,8 @@
-Student|U001|Alex Tan|alex@gmail.com|12345|ST001
-Staff|U002|John Lim|john@gmail.com|67890|ST002
-Student|U003|AliAdam|ali@gmail.com|12345678asd!|858585
-Student|U004|XIN YI LIM|kwxxxxxy@gmail.com|asdfghjk123!|121212
-Student|U005|ma|ma@gmail.com|qwerty1234!|123123
-Staff|U006|deh|sdfj@gmail.com|123456asd!|123789
-Student|U007|AndyChen|andy@gmail.com|100001abc!|100001
-Staff|U008|Roy|roy@gmail.com|140000asd!|140000
+Customer|U001|Alex Tan|alex@gmail.com|12345|ST001
+Owner|U002|John Lim|john@gmail.com|67890|ST002
+Customer|U003|AliAdam|ali@gmail.com|12345678asd!|858585
+Customer|U004|XIN YI LIM|kwxxxxxy@gmail.com|asdfghjk123!|121212
+Customer|U005|ma|ma@gmail.com|qwerty1234!|123123
+Owner|U006|deh|sdfj@gmail.com|123456asd!|123789
+Customer|U007|AndyChen|andy@gmail.com|100001abc!|100001
+Owner|U008|Roy|roy@gmail.com|140000asd!|140000

@@ -1,8 +1,8 @@
 package model.user;
 
-public class Student extends User {
+public class Customer extends User {
 
-    public Student(String userId, String fullName,
+    public Customer(String userId, String fullName,
                    String email, String password,
                    String campusId) {
 
@@ -11,6 +11,6 @@ public class Student extends User {
 
     @Override
     public String getRole() {
-        return "Student";
+        return "Customer";
     }
 }
