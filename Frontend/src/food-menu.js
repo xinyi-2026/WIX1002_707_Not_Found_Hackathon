@@ -584,7 +584,7 @@ document.querySelector('#menu-app').innerHTML = `
       <span>Smart<span>Bite</span></span>
     </a>
     <p>Good food, right on time.</p>
-    <small>Temporary sample menu — Java backend not connected.</small>
+    <small>Fresh food, made easy for campus life.</small>
   </footer>
 
   <div class="cart-overlay" hidden></div>

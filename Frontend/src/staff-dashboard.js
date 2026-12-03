@@ -4373,7 +4373,7 @@ window.addEventListener('smartbite:orders-updated', () => {
       category: 'Food Discount',
       offer: '15% OFF',
       description: 'Encourage more customers to purchase French Fries.',
-      reason: 'Based on the demo sales data, this item has room for improvement.',
+      reason: 'This item has an opportunity to attract more customers through a special discount.',
       promotion: {
         id: 'fries-15',
         name: 'French Fries 15% OFF',

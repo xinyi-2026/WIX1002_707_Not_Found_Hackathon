@@ -309,7 +309,7 @@ function getCustomerAIResponse(message) {
     return 'You can select your preferred date and available time slot on the Pickup Time page. Your pickup details will be available under Order Confirmation and My Orders.';
   }
 
-  return 'Hello! I am your SmartBite Demo Assistant. I can help you explore available food items, check promotions, view your orders, and understand the pickup process.';
+  return 'Hello! I am your SmartBite Customer Assistant. I can help you explore available food items, check promotions, view your orders, and understand the pickup process.';
 }
 
 
@@ -383,7 +383,7 @@ function getStaffAIResponse(message) {
       ).join('\n');
   }
 
-  return 'Hello! I am your SmartBite Staff Demo Assistant. You can ask me about sales, orders, inventory, menu availability, or promotions.';
+  return 'Hello! I am your SmartBite Business Assistant. You can ask me about sales, orders, inventory, menu availability, or promotions.';
 }
 
 /* =========================
@@ -455,8 +455,8 @@ export function mountCustomerAssistant() {
     <section class="sb-ai-panel" hidden>
       <header class="sb-ai-header">
         <div>
-          <strong>SmartBite Assistant</strong>
-          <small>Demo Assistant · Backend not connected</small>
+          <strong>SmartBite Customer Assistant</strong>
+          
         </div>
         <button class="sb-ai-close" type="button" aria-label="Close chat">×</button>
       </header>
@@ -562,8 +562,8 @@ export function mountStaffAssistant(container) {
   container.innerHTML = `
     <div class="sb-staff-ai-chat">
       <div class="sb-staff-ai-heading">
-        <strong>SmartBite AI Assistant</strong>
-        <small>Staff Demo · Backend not connected</small>
+        <strong>SmartBite Business Assistant</strong>
+       
       </div>
 
       <div class="sb-staff-ai-messages" aria-live="polite">
