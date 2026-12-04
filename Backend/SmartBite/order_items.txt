@@ -40,3 +40,11 @@ SB00119604|F010|Chicken Nuggets|6.5|1|sauce=regular;portion=regular|0.0
 SB00174826|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB66947962|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB30973014|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB09785654|F005|Char Kuey Teow|9.5|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB13530097|F006|Curry Mee|9.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB13530097|F012|Iced Milo|3.5|1|iceLevel=normal;sugarLevel=normal|0.0
+SB13901031|F009|French Fries|4.5|1|sauce=regular;portion=regular|0.0
+SB13901031|F010|Chicken Nuggets|6.5|1|sauce=regular;portion=regular|0.0
+SB13901031|F004|Mee Goreng|8.0|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB13901031|F013|Teh Tarik|3.0|1|iceLevel=normal;sugarLevel=normal|0.0
+SB18626643|F009|French Fries|4.5|1|sauce=regular;portion=regular|0.0

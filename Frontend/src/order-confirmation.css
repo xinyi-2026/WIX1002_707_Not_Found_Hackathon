@@ -95,6 +95,20 @@ body {
   font-weight: 700;
 }
 
+.confirmation-main[data-state="processing"] .success-icon,
+.confirmation-main[data-state="error"] .success-icon {
+  background: var(--orange-light);
+  color: #A64B1B;
+}
+
+.confirmation-main[data-state="error"] .order-number-box,
+.confirmation-main[data-state="error"] .queue-progress-box,
+.confirmation-main[data-state="error"] .confirmation-layout,
+.confirmation-main[data-state="error"] .confirmation-footnote,
+#review-checkout[hidden] {
+  display: none;
+}
+
 .section-kicker {
   margin: 0 0 8px;
   color: var(--orange);
@@ -277,7 +291,9 @@ body {
   margin-top: 30px;
 }
 
-.confirmation-actions a {
+.confirmation-actions a,
+#review-checkout {
+  display: inline-block;
   padding: 13px 20px;
   border-radius: 10px;
   font-family: inherit;

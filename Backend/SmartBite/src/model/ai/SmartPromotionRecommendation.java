@@ -28,6 +28,7 @@ public class SmartPromotionRecommendation extends AIRecommendationEngine {
         sb.append("[{\"tag\":\"Food Discount\",\"badge\":\"15% OFF\",\"title\":\"Slow-Moving Food Promotion\",\"description\":\"...\",\"discountType\":\"item\",\"targetFood\":\"...\",\"discountValue\":15,\"minSpend\":0},");
         sb.append("{\"tag\":\"Bundle Deal\",\"badge\":\"RM 1.50 OFF\",\"title\":\"Smart Bundle Recommendation\",\"description\":\"...\",\"discountType\":\"bundle\",\"targetFood\":\"...\",\"discountValue\":1.50,\"minSpend\":0},");
         sb.append("{\"tag\":\"Order Discount\",\"badge\":\"10% OFF\",\"title\":\"Order Value Promotion\",\"description\":\"...\",\"discountType\":\"percentage\",\"targetFood\":\"ALL\",\"discountValue\":10,\"minSpend\":20}]\n");
+        sb.append("Return ONLY the JSON array. Do not use Markdown code fences or extra explanations.\n");
         sb.append("\nMenu (FoodName|Price|Available):\n");
         for (int f = 0; f < foodManager.getCount(); f++) {
             Food food = foodManager.getFood(f);
@@ -61,10 +62,40 @@ public class SmartPromotionRecommendation extends AIRecommendationEngine {
         String prompt = buildPrompt(foodManager, orderManager, pickupManager);
 
         // Call Gemini API first; fallback to local statistical analysis if unavailable
-        String aiResponse = callGeminiApi(prompt);
-        if (aiResponse != null && aiResponse.startsWith("[") && aiResponse.endsWith("]")) {
-            return aiResponse;
-        }
+        
+    String aiResponse = callGeminiApi(prompt);
+
+         if (aiResponse != null && !aiResponse.trim().isEmpty()) {
+
+    String cleaned = aiResponse.trim();
+
+          // Remove optional Markdown code fences.
+           cleaned = cleaned.replaceFirst(
+                   "^```(?:json)?\\s*", "");
+
+         cleaned = cleaned.replaceFirst(
+                 "\\s*```$", "");
+
+         // Extract the JSON array.
+         int start = cleaned.indexOf("[");
+         int end = cleaned.lastIndexOf("]");
+
+         if (start >= 0 && end > start) {
+
+             String jsonArray = cleaned.substring(
+                     start, end + 1);
+
+             System.out.println(
+                     "Gemini AI promotions generated successfully.");
+
+             return jsonArray;
+         }
+     }
+
+          System.err.println(
+              "Gemini did not return valid promotion JSON. "
+             + "Using local fallback.");
+
 
         int fCount = foodManager.getCount();
         int[] soldQty = new int[fCount];

@@ -391,6 +391,12 @@ function getStaffAIResponse(message) {
 ========================= */
 
 
+function formatAssistantReply(content) {
+  return String(content ?? '')
+    .replace(/^([ \t]*)\*(?!\*)[ \t]+/gm, '$1• ')
+    .replace(/\\?\*/g, '');
+}
+
 async function askSmartBiteAI(message, role = 'customer') {
   const context = role === 'staff'
     ? getStaffAIContext()
@@ -535,7 +541,7 @@ form.addEventListener('submit', async event => {
 
   try {
     const reply = await askSmartBiteAI(question, 'customer');
-    loadingMessage.textContent = reply;
+    loadingMessage.textContent = formatAssistantReply(reply);
   } catch (error) {
     console.error('Customer AI error:', error);
     loadingMessage.textContent =
@@ -624,7 +630,7 @@ form.addEventListener('submit', async event => {
 
   try {
     const reply = await askSmartBiteAI(question, 'staff');
-    loadingMessage.textContent = reply;
+    loadingMessage.textContent = formatAssistantReply(reply);
   } catch (error) {
     console.error('Staff AI error:', error);
     loadingMessage.textContent =

@@ -75,10 +75,31 @@ public class AiHelper {
             model.order.OrderManager orderManager,
             model.inventory.IngredientManager ingredientManager,
             model.discount.DiscountManager discountManager) {
+        return chatWithAssistantJson(question, role, foodManager, orderManager,
+                ingredientManager, discountManager, null);
+    }
+
+    public static String chatWithAssistantJson(
+            String question,
+            String role,
+            model.food.FoodManager foodManager,
+            model.order.OrderManager orderManager,
+            model.inventory.IngredientManager ingredientManager,
+            model.discount.DiscountManager discountManager,
+            model.inventory.FoodIngredientManager foodIngredientManager) {
 
         String q = (question == null) ? "" : question.trim();
         if (q.isEmpty()) {
             return "{\"success\":false,\"reply\":\"Please enter a question.\"}";
+        }
+
+        // Queue and recipe facts must not depend on a generated Gemini answer.
+        if (!"owner".equalsIgnoreCase(role)) {
+            String factualReply = CustomerAssistantFacts.replyTo(q, foodManager,
+                    orderManager, ingredientManager, foodIngredientManager);
+            if (factualReply != null) {
+                return "{\"success\":true,\"reply\":\"" + escapeJson(factualReply) + "\"}";
+            }
         }
 
         // 1. Gather real-time stall statistics from Java managers
@@ -127,29 +148,47 @@ public class AiHelper {
             }
         }
 
-        int activePromos = 0;
-        StringBuilder promoList = new StringBuilder();
-        java.io.File discountFile = new java.io.File("Data/discounts.txt");
-        if (!discountFile.exists()) discountFile = new java.io.File("SmartBite/Data/discounts.txt");
-        if (!discountFile.exists()) discountFile = new java.io.File("discounts.txt");
-        if (discountFile.exists()) {
-            try (BufferedReader br = new BufferedReader(new FileReader(discountFile))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    String[] parts = line.split("\\|");
-                    if (parts.length > 6 && "true".equalsIgnoreCase(parts[6].trim())) {
-                        activePromos++;
-                        String promoName = parts[1].trim();
-                        String pct = parts.length > 3 ? parts[3].trim() : "";
-                        if (!pct.isEmpty() && !"0.0".equals(pct) && !"0".equals(pct) && !promoName.contains("%")) {
-                            promoList.append("- ").append(promoName).append(" (").append(pct).append("% OFF)\n");
-                        } else {
-                            promoList.append("- ").append(promoName).append("\n");
-                        }
-                    }
-                }
-            } catch (IOException ignored) {}
+        
+         int activePromos = 0;
+         StringBuilder promoList = new StringBuilder();
+
+         // Read the current backend DiscountManager.
+         if (discountManager != null) {
+
+            for (int i = 0; i < discountManager.getCount(); i++) {
+
+                  model.discount.Discount discount =
+                     discountManager.getDiscountByIndex(i);
+
+                 if (discount == null ||
+                     !discount.isActiveOn(
+                         java.time.LocalDate.now())) {
+            continue;
         }
+
+         activePromos++;
+
+         promoList.append("- ")
+                 .append(discount.getName());
+
+         if (discount.getType().equalsIgnoreCase("ITEM")
+                 || discount.getType().equalsIgnoreCase("ORDER")) {
+
+             promoList.append(" (")
+                     .append(discount.getDiscountValue())
+                     .append("% OFF)");
+
+         } else if (discount.getType().equalsIgnoreCase("FIXED")) {
+
+             promoList.append(" (RM ")
+                     .append(discount.getDiscountValue())
+                     .append(" OFF)");
+         }
+
+         promoList.append("\n");
+        }
+    }
+
         // 2. Try calling Gemini API if config.txt has an API key
         try {
             String apiKey = loadGeminiApiKey();
@@ -1318,24 +1357,50 @@ public class AiHelper {
         return "{\"success\":true,\"reply\":\"" + escapeJson(reply) + "\"}";
     }
 
-    private static String loadGeminiApiKey() {
-        java.io.File cfg = new java.io.File("config.txt");
-        if (!cfg.exists()) return "";
-        try (BufferedReader br = new BufferedReader(new FileReader(cfg))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                line = line.trim();
-                if (line.startsWith("GEMINI_API_KEY=")) {
-                    return line.substring("GEMINI_API_KEY=".length()).trim();
+    
+         private static String loadGeminiApiKey() {
+
+         String key = System.getenv("GEMINI_API_KEY");
+
+         if (key != null && !key.trim().isEmpty()) {
+             return key.trim();
+       }
+
+         java.io.File cfg = new java.io.File("config.txt");
+
+        if (!cfg.exists()) {
+             return "";
+       }
+
+         try (BufferedReader br =
+               new BufferedReader(new FileReader(cfg))) {
+
+         String line;
+
+         while ((line = br.readLine()) != null) {
+
+              line = line.trim();
+
+              if (line.startsWith("GEMINI_API_KEY=")) {
+
+                 return line.substring(
+                         "GEMINI_API_KEY=".length()).trim();
                 }
             }
-        } catch (IOException ignored) {}
-        return "";
-    }
+
+        } catch (IOException e) {
+
+             System.err.println(
+                   "Unable to read Gemini API key: " + e.getMessage());
+        }
+
+         return "";
+   }
+
 
     private static String callGeminiQuickChat(String apiKey, String prompt) throws Exception {
         java.net.URL url = new java.net.URL(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey
+           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey
         );
         java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");

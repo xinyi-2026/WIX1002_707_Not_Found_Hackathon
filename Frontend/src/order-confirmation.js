@@ -19,6 +19,18 @@ const user = readJSON('smartbiteStudentUser', null);
 const draft = readJSON('smartbiteOrderDraft', null);
 const API_BASE_URL = 'http://localhost:8080/api';
 
+function showConfirmationFailure(message) {
+  document.querySelector('.confirmation-main').dataset.state = 'error';
+  document.getElementById('confirmation-icon').textContent = '!';
+  document.getElementById('confirmation-kicker').textContent = 'ORDER NOT PLACED';
+  document.getElementById('confirmation-title').textContent = 'Unable to Place Your Order';
+  const messageElement = document.getElementById('confirmation-message');
+  messageElement.setAttribute('role', 'alert');
+  messageElement.textContent = message;
+  document.getElementById('review-checkout').hidden = false;
+  document.title = 'SmartBite | Order Not Placed';
+}
+
 if (!isLoggedIn || !user || user.role !== 'customer') {
   alert('Please log in with your campus account first.');
   window.location.replace('index.html');
@@ -173,6 +185,8 @@ let pointsDiscount = Math.max(
     draft.discountTotal = discountTotal;
     draft.total = total;
   draft.status = draft.status || 'Pending';
+  // Retain the same order ID if the request fails or the page is reloaded.
+  localStorage.setItem('smartbiteOrderDraft', JSON.stringify(draft));
 
 
   const orderPayload = {
@@ -209,7 +223,7 @@ if (!previouslySavedOrder) {
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-      alert(result.message || 'Unable to confirm your order.');
+      showConfirmationFailure(result.message || 'Unable to confirm your order. Please review your checkout.');
       return;
     }
 
@@ -223,7 +237,7 @@ if (!previouslySavedOrder) {
     draft.earnedPoints = Number(result.earnedPoints) || 0;
 
   } catch (error) {
-    alert('Cannot connect to the SmartBite server. Please try again.');
+    showConfirmationFailure('Cannot connect to the SmartBite server. Check My Orders before trying again.');
     return;
   }
 }
@@ -300,6 +314,14 @@ if (existingOrder) {
 
   // Clear the active shopping cart after successful order confirmation
   localStorage.removeItem(`smartbiteCart_${user.userId}`);
+
+  document.querySelector('.confirmation-main').dataset.state = 'confirmed';
+  document.getElementById('confirmation-icon').textContent = '✓';
+  document.getElementById('confirmation-kicker').textContent = 'ORDER CONFIRMED';
+  document.getElementById('confirmation-title').textContent = 'Thank You for Your Order!';
+  document.getElementById('confirmation-message').textContent = 'Your pickup time has been reserved successfully.';
+  document.querySelector('.order-status-demo').textContent = draft.status;
+  document.title = 'SmartBite | Order Confirmed';
 
   // Customer information
   document.getElementById('customer-name').textContent =

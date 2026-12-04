@@ -590,6 +590,7 @@ document
 
       const paymentMethod = 'counter';
 
+      await syncBackendPromotions();
       const totals = calculateCheckoutTotals();
       const points = calculatePointsRedemption(totals);
 

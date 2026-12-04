@@ -558,6 +558,25 @@ footer p {
   box-shadow: 0 12px 28px rgba(80, 50, 30, 0.1);
 }
 
+.promotion-summary {
+  color: #82736b;
+  font-size: 14px;
+}
+
+.promotion-card-unavailable {
+  border-style: dashed;
+}
+
+.promotion-card-unavailable .promotion-badge {
+  background: #f2ede8;
+  color: #766354;
+}
+
+.promotion-card .promotion-availability {
+  color: #925222;
+  font-size: 13px;
+}
+
 .promotion-badge {
   display: inline-block;
   padding: 6px 12px;

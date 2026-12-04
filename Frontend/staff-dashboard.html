@@ -814,22 +814,24 @@
 
     <div class="form-group">
       <label for="custom-promo-category">Promotion Category</label>
+      <select id="custom-promo-category" required>
+        <option value="">Select promotion category</option>
+        <option value="Food Discount">Food Discount</option>
+        <option value="Bundle Deal">Bundle Deal</option>
+        <option value="Order Discount">Order Discount</option>
+        <option value="Student Special">Student Special</option>
+        <option value="Happy Hour">Happy Hour</option>
+        <option value="Seasonal Deal">Seasonal Deal</option>
+        <option value="custom">Custom Category</option>
+      </select>
       <input
         type="text"
-        id="custom-promo-category"
-        list="promo-category-options"
-        placeholder="e.g. Happy Hour"
-        required
+        id="custom-promo-category-name"
+        aria-label="Custom promotion category"
+        placeholder="Enter your promotion category"
+        hidden
+        disabled
       >
-
-      <datalist id="promo-category-options">
-        <option value="Food Discount">
-        <option value="Bundle Deal">
-        <option value="Order Discount">
-        <option value="Student Special">
-        <option value="Happy Hour">
-        <option value="Seasonal Deal">
-      </datalist>
     </div>
 
     <div class="form-group">
@@ -848,6 +850,7 @@
         <option value="">Select discount rule</option>
         <option value="percentage">Order Percentage Discount</option>
         <option value="item">Food Percentage Discount</option>
+        <option value="bundle">Bundle Discount</option>
       </select>
     </div>
 
@@ -857,6 +860,12 @@
         <option value="">Select a food item</option>
         <option value="ALL">All Foods</option>
       </select>
+      <div id="custom-promo-second-food-group" hidden>
+        <label for="custom-promo-second-food">Second Food</label>
+        <select id="custom-promo-second-food" disabled>
+          <option value="">Select a second food item</option>
+        </select>
+      </div>
     </div>
 
     <div class="form-group">
@@ -956,56 +965,6 @@
   });
 </script>
 
-<script>
-  document.getElementById("run-smart-promo-btn")?.addEventListener("click", async function () {
-    const btn = this;
-    btn.innerText = "⏳ Generating Promotions...";
-    btn.disabled = true;
-
-    try {
-      const response = await fetch("http://localhost:8080/api/ai/promotions");
-      const data = await response.json();
-
-      if (data && data.success && Array.isArray(data.promotions)) {
-        const promoGrid = document.getElementById("discount-recommendation-grid");
-        if (promoGrid) {
-          promoGrid.innerHTML = data.promotions.map(p => `
-            <article class="discount-recommendation-card">
-              <div class="promotion-badge-row">
-                <span class="promotion-category-label">${p.tag}</span>
-                <span class="discount-offer-label">${p.badge}</span>
-              </div>
-              <h3>${p.title}</h3>
-              <p>${p.description}</p>
-              <div class="ai-promo-suggestion">
-                <strong>AI Suggestion</strong>
-                <span>${p.suggestion || "Apply this promotion to boost stall conversion and average order value."}</span>
-              </div>
-              <div class="promotion-action-buttons">
-                <button
-                  type="button"
-                  class="recommendation-activate-button"
-                  onclick="
-                    const active = this.classList.toggle('recommendation-active-button');
-                    this.classList.toggle('recommendation-activate-button', !active);
-                    this.textContent = active ? '✓ Active · Deactivate' : 'Activate Discount';
-                  "
-                >
-                  Activate Discount
-                </button>
-              </div>
-            </article>
-          `).join("");
-        }
-      }
-    } catch (err) {
-      alert("Unable to connect to Java backend. Please make sure Main.java is running!");
-    } finally {
-      btn.innerText = "✦ Refresh Smart Recommendations";
-      btn.disabled = false;
-    }
-  });
-</script>
 </body>
 </html>
 
