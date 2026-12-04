@@ -1,5 +1,6 @@
 order-10|10% OFF Orders Above RM 20|ORDER|10.0||20.0|false||0.0|5.0|2026-12-01|2026-12-08
 D003|Special Promotion|ORDER|5.0||30.0|false||0.0|0.0||
 custom-1796033056003|Merdeka Discount|ORDER|10.0||0.0|false||0.0|0.0||
-fries-15|French Fries 15% OFF|ITEM|15.0|F009|0.0|false||0.0|0.0||
+fries-15|French Fries 15% OFF|ITEM|15.0|F009|0.0|true||0.0|0.0||
 custom-1796085479854|Morning special|ITEM|5.0|F001|0.0|true||0.0|0.0||
+nasi-milo-bundle|Nasi Lemak + Iced Milo Bundle|BUNDLE|0.0||0.0|false|F002,F012|9.9|0.0||

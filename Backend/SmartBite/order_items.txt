@@ -39,3 +39,4 @@ SB00119604|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addE
 SB00119604|F010|Chicken Nuggets|6.5|1|sauce=regular;portion=regular|0.0
 SB00174826|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB66947962|F002|Nasi Lemak|7.5|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0
+SB30973014|F001|Chicken Rice|8.9|1|ricePortion=regular;spiceLevel=mild;addEgg=no|0.0

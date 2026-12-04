@@ -6,8 +6,8 @@
 ========================= */
 
 const AI_CONFIG = {
-  apiUrl: '', // Add the real backend API URL when available
-  demoMode: true
+  apiUrl: 'http://localhost:8080/api/ai/chat',
+  demoMode: false
 };
 
 const AI_STORAGE = {
@@ -238,10 +238,10 @@ function getStaffAIContext() {
     })),
 
     promotions: promotions.map(promo => ({
-      name: promo.name,
+      name: promo. name,
       description: promo.description,
-      discount: promo.discount,
-      code: promo.code
+     discount: promo.discount,
+     code: promo.code
     }))
   };
 }
