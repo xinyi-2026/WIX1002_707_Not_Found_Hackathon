@@ -4398,6 +4398,25 @@ window.addEventListener('smartbite:orders-updated', () => {
     return categories[type] || 'Other Promotion';
   }
 
+  function generateNextPromotionId() {
+  const promotions = getAllPromotions();
+
+  let highestNumber = 0;
+
+  promotions.forEach(promo => {
+    const match = String(promo.id).match(/^D(\d+)$/i);
+
+    if (match) {
+      highestNumber = Math.max(
+        highestNumber,
+        Number(match[1])
+      );
+    }
+  });
+
+  return `D${String(highestNumber + 1).padStart(3, '0')}`;
+}
+
   function getAllPromotions() {
   try {
     const data = JSON.parse(
@@ -5378,7 +5397,7 @@ updateCustomPromoCategoryField();
 
       id: existingPromotion
         ? existingPromotion.id
-        : `custom-${Date.now()}`,
+        : generateNextPromotionId(),
 
       name,
       category,

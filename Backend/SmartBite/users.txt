@@ -1,5 +1,5 @@
 customer|U001|Alex Tan|alex@gmail.com|12345|ST001
 owner|U002|John Lim|john@gmail.com|67890|ST002
-customer|U003|Amy|amy@gmail.com|amyamy123!|147258
+customer|U003|Amy|amy@gmail.com|amyamy1234!|147258
 customer|U004|Andy|andy@gmail.com|andy1234!|258369
 owner|U005|Aiman|aiman@gmail.com|aiman123!|235689

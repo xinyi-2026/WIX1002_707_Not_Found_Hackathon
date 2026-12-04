@@ -3,3 +3,5 @@ SB39951418|F003|Nasi Ayam Penyet|10.9|1|ricePortion=regular;spiceLevel=mild;addE
 SB21176722|F009|French Fries|4.5|1|sauce=regular;portion=regular|0.0
 SB21176722|F007|Chicken Noodle Soup|8.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0
 SB21257067|F011|Spring Rolls|5.5|1|sauce=regular;portion=regular|0.0
+SB23058280|F009|French Fries|4.5|1|sauce=regular;portion=regular|0.0
+SB23058280|F007|Chicken Noodle Soup|8.9|1|noodlePortion=regular;spiceLevel=mild;addEgg=no|0.0

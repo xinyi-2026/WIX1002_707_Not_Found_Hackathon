@@ -205,6 +205,13 @@ public class ApiServer {
                     }
 
                     userManager.registerUser(newUser);
+
+                    // Automatically create reward account for customers
+                    if (newUser instanceof Customer) {
+                        rewardManager.createAccount(userId);
+                        rewardFileManager.saveRewards(rewardManager);
+                    }
+
                     userFileManager.saveUsers(userManager);
 
                     sendResponse(exchange, 201,
