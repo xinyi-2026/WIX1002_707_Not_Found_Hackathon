@@ -1,10 +1,5 @@
 customer|U001|Alex Tan|alex@gmail.com|12345|ST001
 owner|U002|John Lim|john@gmail.com|67890|ST002
-customer|U003|AliAdam|ali@gmail.com|12345678asd!|858585
-customer|U004|XIN YI LIM|kwxxxxxy@gmail.com|asdfghjk123!|121212
-customer|U005|ma|ma@gmail.com|qwerty1234!|123123
-owner|U006|deh|sdfj@gmail.com|123456asd!|123789
-customer|U007|AndyChen|andy@gmail.com|100001abc!|100001
-owner|U008|Roy|roy@gmail.com|140000asd!|140000
-customer|U009|Amy|amy@gmail.com|amyamy123!|147258
-owner|U010|Aiman|aiman@gmail.com|aiman123!|789456
+customer|U003|Amy|amy@gmail.com|amyamy123!|147258
+customer|U004|Andy|andy@gmail.com|andy1234!|258369
+owner|U005|Aiman|aiman@gmail.com|aiman123!|235689

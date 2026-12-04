@@ -2017,8 +2017,10 @@ async function loadIngredientsFromBackend() {
 
     foodIngredientRelationships = await relationshipResponse.json();
 
-    // Recalculate food availability
-    updateFoodAvailability();
+    // Reload food availability from Java Backend.
+    // Backend recalculates availability after ingredient stock changes.
+    await loadFoodsFromBackend();
+
     updateIngredientUsedIn();
 
     console.log('Ingredients loaded from Java backend');

@@ -201,36 +201,42 @@ function calculateCheckoutTotals() {
 
 const POINTS_PER_RM = 50;
 
-// Get the current student's remaining points
-function getAvailableRewardPoints() {
+// Always retrieve the latest reward balance from Java backend.
+let availableRewardPoints = 0;
+
+async function loadAvailableRewardPoints() {
+  if (!currentUser?.userId) {
+    availableRewardPoints = 0;
+    return;
+  }
+
   try {
-    const orders = JSON.parse(
-      localStorage.getItem('smartbiteOrders') || '[]'
+    const response = await fetch(
+      `${API_BASE_URL}/rewards/${encodeURIComponent(currentUser.userId)}`,
+      { cache: 'no-store' }
     );
 
-    if (!Array.isArray(orders)) return 0;
+    const result = await response.json();
 
-    const studentEmail = currentUser.email?.toLowerCase();
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || 'Unable to retrieve reward points.'
+      );
+    }
 
-    const userOrders = orders.filter(order =>
-      order.customer?.email?.toLowerCase() === studentEmail
+    availableRewardPoints = Math.max(
+      0,
+      Number(result.points) || 0
     );
-
-    const earnedPoints = userOrders.reduce(
-      (sum, order) => sum + Math.max(0, Number(order.earnedPoints) || 0),
-      0
-    );
-
-    const redeemedPoints = userOrders.reduce(
-      (sum, order) => sum + Math.max(0, Number(order.redeemedPoints) || 0),
-      0
-    );
-
-    return Math.max(0, earnedPoints - redeemedPoints);
 
   } catch (error) {
-    return 0;
+    console.error('Unable to load backend reward points:', error);
+    availableRewardPoints = 0;
   }
+}
+
+function getAvailableRewardPoints() {
+  return availableRewardPoints;
 }
 
 // Calculate automatic points redemption
@@ -632,17 +638,26 @@ document
       button.textContent = 'Continue to Pickup';
     }
   });
+
 /* Initial Display */
 
-syncBackendPromotions()
-  .catch(error => console.error('Using cached promotions:', error))
-  .finally(() => {
-    displayCustomerInformation();
-    renderCheckoutItems();
-    displayAvailableRewardPoints();
-    updateCheckoutSummary();
+async function initializeCheckout() {
+  try {
+    await syncBackendPromotions();
+  } catch (error) {
+    console.error('Using cached promotions:', error);
+  }
 
-    // Show promotion congratulations if eligible
-    const initialTotals = calculateCheckoutTotals();
-    showPromotionCongratulations(initialTotals);
-  });
+  // Get the same points balance used by Profile.
+  await loadAvailableRewardPoints();
+
+  displayCustomerInformation();
+  renderCheckoutItems();
+  displayAvailableRewardPoints();
+  updateCheckoutSummary();
+
+  const initialTotals = calculateCheckoutTotals();
+  showPromotionCongratulations(initialTotals);
+}
+
+initializeCheckout();
