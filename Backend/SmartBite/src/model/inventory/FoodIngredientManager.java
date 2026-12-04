@@ -283,7 +283,7 @@ public class FoodIngredientManager {
 
     
     // Calculate the combined ingredient usage for every food in a cart.
-    private int calculateOrderIngredientUsage(
+    public int calculateOrderIngredientUsage(
             Cart cart,
             String[] ingredientIds,
             double[] requiredAmounts)

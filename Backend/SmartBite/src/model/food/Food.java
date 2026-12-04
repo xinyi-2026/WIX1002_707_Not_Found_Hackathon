@@ -87,9 +87,9 @@ public class Food {
         updateAvailability();
     }
 
-private void updateAvailability() {
-    this.available = manualAvailable && stockAvailable;
-}
+    private void updateAvailability() {
+        this.available = manualAvailable && stockAvailable;
+    }
 
     public void displayFood() {
         System.out.println("Food ID: " + foodId);

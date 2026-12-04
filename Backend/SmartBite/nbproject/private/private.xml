@@ -42,10 +42,19 @@
             <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/pickup/PickupManager.java</file>
             <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/order/Order.java</file>
             <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/pickup/PickupSlot.java</file>
-            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/user/Student.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/user/Customer.java</file>
             <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/user/UserFileManagerTest.java</file>
             <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/discount/Discount.java</file>
             <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/reward/RewardAccount.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/pickup/PickupFileManager.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/user/StallOwner.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/user/UserFileManager.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/food/Food.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/food/FoodManager.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/food/FoodFileManager.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/inventory/FoodIngredient.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/order/OrderItem.java</file>
+            <file>file:/C:/Users/User/Documents/GitHub/WIX1002_707_Not_Found_Hackathon/Backend/SmartBite/src/model/report/SalesReport.java</file>
         </group>
     </open-files>
 </project-private>

@@ -1,4 +1,4 @@
-
+import './logout.js';
 
 /* =========================
    SmartBite Profile

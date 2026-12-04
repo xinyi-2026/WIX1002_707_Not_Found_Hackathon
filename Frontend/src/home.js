@@ -2,6 +2,9 @@ import {
   loadActivePromotions,
   syncBackendPromotions
 } from './discount-utils.js';
+
+import './logout.js';
+
 const API_BASE_URL = 'http://localhost:8080/api';
 const PROMO_KEY = 'smartbiteActivePromotions';
 

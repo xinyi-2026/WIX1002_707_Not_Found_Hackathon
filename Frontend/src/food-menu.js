@@ -3,6 +3,8 @@ import {
   syncBackendPromotions
 } from './discount-utils.js';
 
+import './logout.js';
+
 const currentStudent = JSON.parse(
   localStorage.getItem('smartbiteStudentUser') || 'null'
 );
