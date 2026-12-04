@@ -2376,6 +2376,16 @@ body {
   gap: 8px;
 }
 
+#custom-promotion-form [hidden] {
+  display: none;
+}
+
+#custom-promo-second-food-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 #custom-promotion-form input,
 #custom-promotion-form select {
   width: 100%;

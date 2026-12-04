@@ -4368,54 +4368,24 @@ window.addEventListener('smartbite:orders-updated', () => {
 
   if (!recommendationGrid || !activeList) return;
 
-  const recommendations = [
-    {
-      id: 'fries-15',
-      title: 'Slow-Moving Food Promotion',
-      category: 'Food Discount',
-      offer: '15% OFF',
-      description: 'Encourage more customers to purchase French Fries.',
-      reason: 'This item has an opportunity to attract more customers through a special discount.',
-      promotion: {
-        id: 'fries-15',
-        name: 'French Fries 15% OFF',
-        type: 'item',
-        itemId: 9,
-        percent: 15
-      }
-    },
-    {
-      id: 'nasi-milo-bundle',
-      title: 'Smart Bundle Recommendation',
-      category: 'Bundle Deal',
-      offer: 'RM 9.90',
-      description: 'Combine Nasi Lemak and Iced Milo into one attractive bundle.',
-      reason: 'Encourage customers to purchase food and drinks together.',
-      promotion: {
-        id: 'nasi-milo-bundle',
-        name: 'Nasi Lemak + Iced Milo Bundle',
-        type: 'bundle',
-        itemIds: [2, 12],
-        bundlePrice: 9.90
-      }
-    },
-    {
-      id: 'order-10',
-      title: 'Order Value Promotion',
-      category: 'Order Discount',
-      offer: '10% OFF',
-      description: 'Give customers a discount when they spend at least RM 20.',
-      reason: 'Encourage larger orders and increase average order value.',
-      promotion: {
-        id: 'order-10',
-        name: '10% OFF Orders Above RM 20',
-        type: 'order',
-        minSpend: 20,
-        percent: 10,
-        maxDiscount: 5
-      }
-    }
-  ];
+  let recommendations = [];
+  let savingPromotions = false;
+  let recommendationRequestId = 0;
+
+  function getPromotionFoodIds(promotion) {
+    const ids = Array.isArray(promotion.itemIds)
+      ? promotion.itemIds
+      : String(promotion.itemIds || '').split(',');
+    return ids.filter(Boolean).map(foodIdFromMenuId);
+  }
+
+  function promotionFromBackend(promo) {
+    return {
+      ...promo,
+      itemId: promo.itemId ? menuIdFromFoodId(promo.itemId) : undefined,
+      itemIds: getPromotionFoodIds(promo).map(menuIdFromFoodId)
+    };
+  }
 
   function getPromotionCategory(type) {
     const categories = {
@@ -4518,7 +4488,156 @@ function getActivePromotions() {
       : value;
   }
 
-  function savePromotions(promotions) {
+async function loadAIRecommendations() {
+  const requestId = ++recommendationRequestId;
+
+  recommendationGrid.innerHTML =
+    '<p>Generating AI promotion recommendations...</p>';
+
+  try {
+
+    const response = await fetch(
+      `${API_BASE_URL}/ai/promotions`
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `AI promotion request failed: ${response.status}`
+      );
+    }
+
+    const result = await response.json();
+
+    if (!result.success ||
+        !Array.isArray(result.promotions)) {
+
+      throw new Error(
+        result.error || 'Unable to generate AI promotions.'
+      );
+    }
+
+    if (requestId !== recommendationRequestId) return;
+
+    recommendations = result.promotions.map(item => {
+
+      const rawType = String(
+        item.discountType || ''
+      ).toLowerCase();
+      const type = rawType === 'order' ? 'percentage' : rawType;
+
+      const targetNames = type === 'bundle'
+        ? String(item.targetFood || '')
+            .split(/\s*\+\s*/)
+            .map(name => name.trim())
+        : [String(item.targetFood || '').trim()];
+
+      const matchedFoods = targetNames.map(name =>
+        vendorMenuItems.find(food =>
+          String(food.name || '').trim().toLowerCase() ===
+          name.toLowerCase()
+        )
+      );
+
+      // A refreshed recommendation with different rules needs its own identity.
+      const id = `ai-${type}-${matchedFoods.map(food => food?.foodId || 'ALL').join('-')}-${Number(item.discountValue)}-${Number(item.minSpend || 0)}`;
+      const discountValue = Number(item.discountValue);
+      const minSpend = Number(item.minSpend || 0);
+      const validValue = Number.isFinite(discountValue) && discountValue > 0 &&
+        Number.isFinite(minSpend) && minSpend >= 0;
+
+      let promotion = null;
+
+      if (type === 'item' && matchedFoods[0] && validValue && discountValue <= 100) {
+
+        promotion = {
+          id,
+          name: item.title,
+          type: 'item',
+          itemId: matchedFoods[0].foodId,
+          percent: Number(item.discountValue || 0),
+          minSpend: Number(item.minSpend || 0),
+          active: false
+        };
+
+      } else if (
+        type === 'bundle' &&
+        matchedFoods.length === 2 &&
+        matchedFoods.every(Boolean) &&
+        new Set(matchedFoods.map(food => food.foodId)).size === 2 &&
+        validValue
+      ) {
+
+        const originalPrice = matchedFoods.reduce(
+          (total, food) =>
+            total + Number(food.price || 0),
+          0
+        );
+
+        const bundlePrice = Math.max(
+          0,
+          originalPrice - Number(item.discountValue || 0)
+        );
+
+        if (bundlePrice > 0 && bundlePrice < originalPrice) promotion = {
+          id,
+          name: item.title,
+          type: 'bundle',
+          itemIds: matchedFoods.map(food => food.foodId),
+          bundlePrice,
+          percent: 0,
+          minSpend: 0,
+          active: false
+        };
+
+      } else if (type === 'percentage' && validValue && discountValue <= 100) {
+
+        promotion = {
+          id,
+          name: item.title,
+          type: 'order',
+          itemId: 'ALL',
+          percent: Number(item.discountValue || 0),
+          minSpend: Number(item.minSpend || 0),
+          maxDiscount: 0,
+          active: false
+        };
+      }
+
+      return {
+        id,
+        title: item.title || 'AI Promotion',
+        category: item.tag || 'AI Recommendation',
+        offer: item.badge || '',
+        description: item.description || '',
+        suggestion: item.suggestion || 'Apply this promotion to boost stall conversion and average order value.',
+        promotion
+      };
+    });
+
+    renderPromotions();
+
+    console.log(
+      'AI recommendations loaded:',
+      recommendations
+    );
+
+  } catch (error) {
+    if (requestId !== recommendationRequestId) return;
+
+    console.error(
+      'Unable to load AI recommendations:',
+      error
+    );
+
+    recommendationGrid.innerHTML =
+      '<p>Unable to connect to AI recommendations. Check the Java backend and Gemini API key, then refresh.</p>';
+  }
+}
+
+
+  async function savePromotions(promotions) {
+    if (savingPromotions) return false;
+    savingPromotions = true;
     const normalized = promotions.map(promo => ({
       ...promo,
 
@@ -4556,42 +4675,36 @@ function getActivePromotions() {
       active: promo.active === true
     }));
 
-  fetch(`${API_BASE_URL}/promotions`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      promotions: normalized
-    })
-  })
-    .then(async response => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/promotions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ promotions: normalized })
+      });
       if (!response.ok) {
-          const errorText = await response.text();
-
-          console.error('Backend promotion save error:', errorText);
-
-          throw new Error(
-              'Unable to save promotions: ' + errorText
-          );
+        const errorText = await response.text();
+        throw new Error('Unable to save promotions: ' + errorText);
       }
 
       localStorage.setItem(
         PROMO_KEY,
-        JSON.stringify(promotions)
+        JSON.stringify(normalized.map(promotionFromBackend))
       );
 
       window.dispatchEvent(
         new CustomEvent('smartbite:promotions-updated')
       );
-    })
-    .catch(error => {
+      return true;
+    } catch (error) {
       console.error(error);
       alert(
         'Unable to save promotions to backend. Please check the Java server.'
       );
-    });
-}
+      return false;
+    } finally {
+      savingPromotions = false;
+    }
+  }
 
   function renderPromotions() {
     const allPromotions = getAllPromotions();
@@ -4611,17 +4724,22 @@ function getActivePromotions() {
 
           <div class="promotion-badge-row">
             <span class="promotion-category-label">
-              ${item.category || getPromotionCategory(item.type)}
+              ${escapeFoodHTML(item.category || getPromotionCategory(item.type))}
             </span>
 
             <span class="discount-offer-label">
-              ${item.offer || ''}
+              ${escapeFoodHTML(item.offer || '')}
             </span>
           </div>
 
-          <h3>${item.title}</h3>
+          <h3>${escapeFoodHTML(item.title)}</h3>
 
-          <p>${item.description || ''}</p>
+          <p>${escapeFoodHTML(item.description || '')}</p>
+
+          <div class="ai-promo-suggestion">
+            <strong>AI Suggestion</strong>
+            <span>${escapeFoodHTML(item.suggestion)}</span>
+          </div>
 
           <div class="promotion-action-buttons">
             <button
@@ -4667,8 +4785,11 @@ function getActivePromotions() {
             String(food.foodId).toUpperCase() === selectedFoodId
           );
 
-          const appliesTo =
-            promo.type !== 'item' || selectedFoodId === 'ALL'
+          const appliesTo = promo.type === 'bundle'
+            ? getPromotionFoodIds(promo).map(id =>
+                vendorMenuItems.find(food => String(food.foodId).toUpperCase() === id)?.name || id
+              ).join(' + ')
+            : promo.type !== 'item' || selectedFoodId === 'ALL'
               ? 'All Foods'
               : selectedFood?.name || promo.foodName || 'Food not found';
 
@@ -4677,7 +4798,7 @@ function getActivePromotions() {
 
               <div class="promotion-badge-row">
                 <span class="promotion-category-label">
-                  ${promo.category || getPromotionCategory(promo.type)}
+                  ${escapeFoodHTML(promo.category || getPromotionCategory(promo.type))}
                 </span>
 
                 <span class="discount-offer-label">
@@ -4685,10 +4806,10 @@ function getActivePromotions() {
                 </span>
               </div>
 
-              <h3>${promo.name}</h3>
+              <h3>${escapeFoodHTML(promo.name)}</h3>
 
               <p>
-                Apply for: <strong>${appliesTo}</strong>
+                Apply for: <strong>${escapeFoodHTML(appliesTo)}</strong>
               </p>
 
               <p class="custom-promo-minimum">
@@ -4730,11 +4851,11 @@ function getActivePromotions() {
       }
 
   // Activate / Deactivate Recommended Promotions
-  recommendationGrid.addEventListener('click', event => {
+  recommendationGrid.addEventListener('click', async event => {
 
     const button = event.target.closest('[data-toggle-promo]');
 
-    if (!button) return;
+    if (!button || savingPromotions) return;
 
     const promoId = button.dataset.togglePromo;
     const promotions = getAllPromotions();
@@ -4751,23 +4872,30 @@ function getActivePromotions() {
         item => item.id === promoId
       );
 
-      if (recommendation) {
-        promotions.push({
-          ...recommendation.promotion,
-          id: String(recommendation.promotion.id),
-          active: true
-        });
+      if (!recommendation) return;
+      if (!recommendation.promotion) {
+        alert('This recommendation does not have a valid discount for your menu. Please refresh the AI recommendations.');
+        return;
       }
+
+      promotions.push({
+        ...recommendation.promotion,
+        id: String(recommendation.promotion.id),
+        active: true
+      });
     }
 
-    savePromotions(promotions);
+    button.disabled = true;
+    await savePromotions(promotions);
+    button.disabled = false;
     renderPromotions();
 
   });
 
 
 // Edit / Activate / Deactivate Promotions
-activeList.addEventListener('click', event => {
+activeList.addEventListener('click', async event => {
+  if (savingPromotions) return;
   console.log('Promotion list click detected');
 
   const editButton = event.target.closest('[data-edit-promo]');
@@ -4796,7 +4924,7 @@ activeList.addEventListener('click', event => {
       promo => String(promo.id) !== String(promoId)
     );
 
-    savePromotions(updatedPromotions);
+    if (!await savePromotions(updatedPromotions)) return;
     renderPromotions();
 
     return;
@@ -4820,42 +4948,34 @@ activeList.addEventListener('click', event => {
 
     const type = ['order', 'percentage'].includes(savedType)
       ? 'percentage'
-      : savedType === 'item'
-        ? 'item'
+      : ['item', 'bundle'].includes(savedType)
+        ? savedType
         : '';
 
-    document.getElementById('custom-promo-category').value =
-      promotion.category || getPromotionCategory(promotion.type);
+    setCustomPromoCategory(promotion.category || getPromotionCategory(promotion.type));
 
     document.getElementById('custom-promo-name').value =
       promotion.name || '';
 
     customPromoType.value = type;
 
-    document.getElementById('custom-promo-value').value =
-      promotion.type === 'fixed'
-        ? promotion.amount ?? promotion.value ?? promotion.percent ?? ''
-        : promotion.percent ?? promotion.value ?? '';
+    document.getElementById('custom-promo-value').value = type === 'bundle'
+      ? promotion.bundlePrice ?? ''
+      : promotion.percent ?? promotion.value ?? '';
 
-       document.getElementById('custom-promo-minimum').value =
-         promotion.minSpend ?? 0;
-
-        customPromoFoodGroup.hidden = false;
+    document.getElementById('custom-promo-minimum').value = promotion.minSpend ?? 0;
 
     // Rebuild the dropdown after setting the promotion type.
     populateCustomPromotionFoodOptions();
 
-    if (type === 'item') {
-      const selectedFoodId = getPromotionFoodId(promotion);
-
-      customPromoFood.value = selectedFoodId;
-      customPromoFood.disabled = false;
-      customPromoFood.required = true;
-    } else {
-      customPromoFood.value = 'ALL';
-      customPromoFood.disabled = true;
-      customPromoFood.required = false;
+    if (type === 'bundle') {
+      const ids = getPromotionFoodIds(promotion);
+      customPromoFood.value = ids[0] || '';
+      customPromoSecondFood.value = ids[1] || '';
+    } else if (type === 'item') {
+      customPromoFood.value = getPromotionFoodId(promotion);
     }
+    updateCustomPromoFoodField();
 
     document.getElementById('custom-promo-start').value =
       promotion.startDate || '';
@@ -4889,7 +5009,9 @@ activeList.addEventListener('click', event => {
 
     promotion.active = !promotion.active;
 
-    savePromotions(promotions);
+    toggleButton.disabled = true;
+    await savePromotions(promotions);
+    toggleButton.disabled = false;
     renderPromotions();
   }
 });
@@ -4998,45 +5120,30 @@ activeList.addEventListener('submit', event => {
 
 
 function populateCustomPromotionFoodOptions() {
-  const foodSelect = document.getElementById('custom-promo-food');
+  for (const foodSelect of [customPromoFood, customPromoSecondFood]) {
+    if (!foodSelect) continue;
+    const previousValue = foodSelect.value;
+    foodSelect.innerHTML = '<option value="">Select a food item</option>';
 
-  if (!foodSelect) return;
+    if (foodSelect === customPromoFood) {
+      const option = document.createElement('option');
+      option.value = 'ALL';
+      option.textContent = 'All Foods';
+      foodSelect.appendChild(option);
+    }
 
-  const previousValue = foodSelect.value;
-
-  foodSelect.innerHTML = `
-    <option value="">Select a food item</option>
-    <option value="ALL">All Foods</option>
-  `;
-
-  if (Array.isArray(vendorMenuItems)) {
     vendorMenuItems.forEach(food => {
       if (!food.foodId || !food.name) return;
-
       const option = document.createElement('option');
-      option.value = food.foodId;
+      option.value = String(food.foodId).toUpperCase();
       option.textContent = `${food.name} (${food.foodId})`;
-
       foodSelect.appendChild(option);
     });
-  }
 
-  // Order Percentage must always display All Foods
-  if (customPromoType?.value === 'percentage') {
-    foodSelect.value = 'ALL';
-    foodSelect.disabled = true;
-    foodSelect.required = false;
-  } else {
-    foodSelect.disabled = false;
-    foodSelect.required = customPromoType?.value === 'item';
-
-    if (previousValue) {
-      foodSelect.value = previousValue;
-    }
+    foodSelect.value = previousValue;
   }
 
   updateCustomPromoFoodField();
-
 }
 
 window.addEventListener('smartbite:foods-loaded', () => {
@@ -5055,72 +5162,65 @@ const customPromoFoodGroup = document.getElementById(
 const customPromoFood = document.getElementById(
   'custom-promo-food'
 );
+const customPromoSecondFood = document.getElementById('custom-promo-second-food');
+const customPromoSecondFoodGroup = document.getElementById('custom-promo-second-food-group');
+const customPromoCategory = document.getElementById('custom-promo-category');
+const customPromoCategoryName = document.getElementById('custom-promo-category-name');
 
-function updateCustomPromoFoodField() {
-  if (!customPromoType || !customPromoFoodGroup || !customPromoFood) {
-    return;
-  }
-
-  const isOrderDiscount = customPromoType.value === 'percentage';
-
-  customPromoFoodGroup.hidden = false;
-
-  // Ensure All Foods is available.
-  let allOption = Array.from(customPromoFood.options)
-    .find(option => option.value === 'ALL');
-
-  if (!allOption) {
-    allOption = document.createElement('option');
-    allOption.value = 'ALL';
-    allOption.textContent = 'All Foods';
-    customPromoFood.appendChild(allOption);
-  }
-
-  if (isOrderDiscount) {
-    customPromoFood.value = 'ALL';
-    customPromoFood.disabled = true;
-    customPromoFood.required = false;
-  } else if (customPromoType.value === 'item') {
-    customPromoFood.disabled = false;
-    customPromoFood.required = true;
-
-    if (customPromoFood.value === 'ALL') {
-      customPromoFood.value = '';
-    }
-  } else {
-    customPromoFood.disabled = false;
-    customPromoFood.required = false;
-  }
+function updateCustomPromoCategoryField() {
+  const isCustom = customPromoCategory.value === 'custom';
+  customPromoCategoryName.hidden = !isCustom;
+  customPromoCategoryName.disabled = !isCustom;
+  customPromoCategoryName.required = isCustom;
 }
 
- function updateCustomPromoFoodField() {
-  const isOrderDiscount = customPromoType.value === 'percentage';
+function setCustomPromoCategory(category) {
+  const known = Array.from(customPromoCategory.options).some(option =>
+    option.value === category && option.value !== 'custom'
+  );
+  customPromoCategory.value = known ? category : 'custom';
+  customPromoCategoryName.value = known ? '' : category;
+  updateCustomPromoCategoryField();
+}
 
-  customPromoFoodGroup.hidden = false;
+function updateCustomPromoFoodField() {
+  const type = customPromoType.value;
+  const isOrderDiscount = type === 'percentage';
+  const isBundle = type === 'bundle';
+  const needsFood = type === 'item' || isBundle;
 
-  // Ensure All Foods option exists
-  let allOption = Array.from(customPromoFood.options)
-    .find(option => option.value === 'ALL');
+  customPromoFoodGroup.hidden = !type;
+  customPromoFood.disabled = !needsFood;
+  customPromoFood.required = needsFood;
+  customPromoSecondFoodGroup.hidden = !isBundle;
+  customPromoSecondFood.disabled = !isBundle;
+  customPromoSecondFood.required = isBundle;
+  const minimumInput = document.getElementById('custom-promo-minimum');
+  minimumInput.disabled = isBundle;
+  minimumInput.placeholder = isBundle ? 'Not required for bundles' : 'Optional';
+  document.querySelector('label[for="custom-promo-food"]').textContent =
+    isBundle ? 'First Food' : 'Select Food';
 
-  if (!allOption) {
-    allOption = document.createElement('option');
-    allOption.value = 'ALL';
-    allOption.textContent = 'All Foods';
-    customPromoFood.appendChild(allOption);
+  const allOption = Array.from(customPromoFood.options).find(option => option.value === 'ALL');
+  if (allOption) {
+    allOption.hidden = isBundle;
+    allOption.disabled = isBundle;
   }
 
   if (isOrderDiscount) {
     customPromoFood.value = 'ALL';
-    customPromoFood.disabled = true;
-    customPromoFood.required = false;
-  } else {
-    customPromoFood.disabled = false;
-    customPromoFood.required = true;
-
-    if (customPromoFood.value === 'ALL') {
-      customPromoFood.value = '';
-    }
+  } else if (customPromoFood.value === 'ALL' && type !== 'item') {
+    customPromoFood.value = '';
   }
+
+  // Keep the second selector openable without rebuilding its options on focus.
+  if (isBundle && customPromoSecondFood.value === customPromoFood.value) {
+    customPromoSecondFood.value = '';
+  }
+  for (const option of customPromoSecondFood.options) {
+    option.disabled = Boolean(option.value) && option.value === customPromoFood.value;
+  }
+  updateCustomPromoValueLabel();
 }
 
 function updateCustomPromoValueLabel() {
@@ -5130,31 +5230,54 @@ function updateCustomPromoValueLabel() {
 
   if (!valueLabel || !customPromoType) return;
 
-  valueLabel.textContent =
-    customPromoType.value === 'item'
-      ? 'Food Discount Percentage (%)'
-      : 'Order Discount Percentage (%)';
+  const labels = {
+    item: 'Food Discount Percentage (%)',
+    percentage: 'Order Discount Percentage (%)',
+    bundle: 'Bundle Price (RM)'
+  };
+  const valueInput = document.getElementById('custom-promo-value');
+  valueLabel.textContent = labels[customPromoType.value] || 'Discount Value';
+  if (['item', 'percentage'].includes(customPromoType.value)) {
+    valueInput.max = '100';
+  } else {
+    valueInput.removeAttribute('max');
+  }
+  valueInput.placeholder = customPromoType.value === 'bundle' ? 'Total price for both foods' : 'e.g. 10';
 }
 
-customPromoType.addEventListener('change', updateCustomPromoFoodField);
-
-  updateCustomPromoValueLabel();
-  customPromoFood?.addEventListener(
-    'focus',
-    populateCustomPromotionFoodOptions
-  );
+customPromoType.addEventListener('change', () => {
+  const standardCategories = ['Food Discount', 'Bundle Deal', 'Order Discount'];
+  if (!customPromoCategory.value || standardCategories.includes(customPromoCategory.value)) {
+    const categories = { item: 'Food Discount', bundle: 'Bundle Deal', percentage: 'Order Discount' };
+    customPromoCategory.value = categories[customPromoType.value] || '';
+    updateCustomPromoCategoryField();
+  }
+  updateCustomPromoFoodField();
+});
+customPromoCategory.addEventListener('change', () => {
+  updateCustomPromoCategoryField();
+  const rules = { 'Food Discount': 'item', 'Bundle Deal': 'bundle', 'Order Discount': 'percentage' };
+  if (rules[customPromoCategory.value]) {
+    customPromoType.value = rules[customPromoCategory.value];
+    updateCustomPromoFoodField();
+  }
+});
+customPromoFood.addEventListener('change', updateCustomPromoFoodField);
+populateCustomPromotionFoodOptions();
+updateCustomPromoCategoryField();
 
   // Create Custom Promotion
   const customPromotionForm = document.getElementById(
     'custom-promotion-form'
   );
 
-  customPromotionForm?.addEventListener('submit', event => {
+  customPromotionForm?.addEventListener('submit', async event => {
     event.preventDefault();
+    if (savingPromotions) return;
 
-    const category = document.getElementById(
-      'custom-promo-category'
-    ).value.trim();
+    const category = customPromoCategory.value === 'custom'
+      ? customPromoCategoryName.value.trim()
+      : customPromoCategory.value;
 
     const name = document.getElementById(
       'custom-promo-name'
@@ -5166,7 +5289,7 @@ customPromoType.addEventListener('change', updateCustomPromoFoodField);
       document.getElementById('custom-promo-value').value
     );
 
-    const minimum = Number(
+    const minimum = type === 'bundle' ? 0 : Number(
       document.getElementById('custom-promo-minimum').value || 0
     );
 
@@ -5178,12 +5301,15 @@ customPromoType.addEventListener('change', updateCustomPromoFoodField);
       'custom-promo-end'
     ).value;
 
-    const selectedFoodId = type === 'item'
+    const selectedFoodId = ['item', 'bundle'].includes(type)
       ? customPromoFood.value.trim().toUpperCase()
       : '';
+    const secondFoodId = type === 'bundle'
+      ? customPromoSecondFood.value.trim().toUpperCase()
+      : '';
 
-    if (!['percentage', 'item'].includes(type)) {
-      alert('Please choose Order Percentage Discount or Specific Food Discount.');
+    if (!['percentage', 'item', 'bundle'].includes(type)) {
+      alert('Please choose a discount rule.');
       return;
     }
 
@@ -5192,7 +5318,7 @@ customPromoType.addEventListener('change', updateCustomPromoFoodField);
       return;
     }
 
-    if (value > 100) {
+    if (type !== 'bundle' && value > 100) {
       alert('Percentage discount cannot exceed 100%.');
       return;
     }
@@ -5213,12 +5339,30 @@ customPromoType.addEventListener('change', updateCustomPromoFoodField);
     }
 
     if (
-      type === 'item' &&
-      selectedFoodId !== 'ALL' &&
-      !/^F\d+$/.test(selectedFoodId)
+      ['item', 'bundle'].includes(type) &&
+      !(type === 'item' && selectedFoodId === 'ALL') &&
+      !vendorMenuItems.some(food => String(food.foodId).toUpperCase() === selectedFoodId)
     ) {
       alert('Please select a valid food item.');
       return;
+    }
+
+    if (type === 'bundle') {
+      const secondFood = vendorMenuItems.find(food =>
+        String(food.foodId).toUpperCase() === secondFoodId
+      );
+      if (!secondFood || selectedFoodId === secondFoodId) {
+        alert('Please select two different food items for the bundle.');
+        return;
+      }
+      const firstFood = vendorMenuItems.find(food =>
+        String(food.foodId).toUpperCase() === selectedFoodId
+      );
+      const originalPrice = Number(firstFood.price) + Number(secondFood.price);
+      if (value >= originalPrice) {
+        alert('Bundle price must be less than the combined regular price of both foods.');
+        return;
+      }
     }
 
     const promotions = getAllPromotions();
@@ -5245,8 +5389,10 @@ customPromoType.addEventListener('change', updateCustomPromoFoodField);
 
       value,
 
-      percent: value,
+      percent: type === 'bundle' ? 0 : value,
       amount: 0,
+      itemIds: type === 'bundle' ? [selectedFoodId, secondFoodId] : [],
+      bundlePrice: type === 'bundle' ? value : 0,
 
       itemId: type === 'item'
         ? selectedFoodId
@@ -5270,14 +5416,18 @@ customPromoType.addEventListener('change', updateCustomPromoFoodField);
       promotions.push(promotion);
     }
 
-    savePromotions(promotions);
+    const submitButton = document.getElementById('custom-promo-submit');
+    submitButton.disabled = true;
+    const saved = await savePromotions(promotions);
+    submitButton.disabled = false;
+    if (!saved) return;
 
     editingPromotionId = null;
 
     customPromotionForm.reset();
 
-    customPromoFoodGroup.hidden = true;
-    customPromoFood.required = false;
+    updateCustomPromoFoodField();
+    updateCustomPromoCategoryField();
 
     document.getElementById('custom-promo-submit').textContent =
       '+ Create Promotion';
@@ -5300,8 +5450,8 @@ document.getElementById('custom-promo-cancel')
 
     customPromotionForm.reset();
 
-    customPromoFoodGroup.hidden = true;
-    customPromoFood.required = false;
+    updateCustomPromoFoodField();
+    updateCustomPromoCategoryField();
 
     document.getElementById('custom-promo-submit').textContent =
       '+ Create Promotion';
@@ -5316,12 +5466,10 @@ document.getElementById('custom-promo-cancel')
       return response.json();
     })
     .then(promotions => {
-      const frontendPromotions = promotions.map(promo => ({
-        ...promo,
-        itemId: promo.itemId ? menuIdFromFoodId(promo.itemId) : undefined,
-        itemIds: promo.itemIds
-          ? promo.itemIds.split(',').filter(Boolean).map(menuIdFromFoodId)
-          : undefined
+      const savedPromotions = getAllPromotions();
+      const frontendPromotions = promotions.map(promo => promotionFromBackend({
+        ...savedPromotions.find(saved => String(saved.id) === String(promo.id)),
+        ...promo
       }));
       localStorage.setItem(PROMO_KEY, JSON.stringify(frontendPromotions));
       renderPromotions();
@@ -5329,6 +5477,22 @@ document.getElementById('custom-promo-cancel')
     .catch(error => console.error('Unable to load backend promotions:', error));
 
   renderPromotions();
+  document.getElementById('run-smart-promo-btn')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = '⏳ Generating Promotions...';
+    try {
+      await loadAIRecommendations();
+    } finally {
+      button.textContent = '✦ Refresh Smart Recommendations';
+      button.disabled = false;
+    }
+  });
+  // Load AI recommendations after the menu is available.
+  window.addEventListener('smartbite:foods-loaded', loadAIRecommendations);
+  if (Array.isArray(vendorMenuItems) && vendorMenuItems.length > 0) {
+    loadAIRecommendations();
+  }
 })();
 
 // Staff Sidebar Toggle

@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <title>SmartBite | Order Confirmed</title>
+  <title>SmartBite | Confirming Order</title>
 <link rel="stylesheet" href="./src/ai-assistant.css">
   <link
     href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
@@ -29,13 +29,14 @@
     </a>
   </header>
 
-  <main class="confirmation-main">
+  <main class="confirmation-main" data-state="processing">
 
     <section class="confirmation-success">
-      <div class="success-icon">✓</div>
-      <p class="section-kicker">ORDER CONFIRMED</p>
-      <h1>Thank You for Your Order!</h1>
-      <p>Your pickup time has been reserved successfully.</p>
+      <div class="success-icon" id="confirmation-icon">…</div>
+      <p class="section-kicker" id="confirmation-kicker">CONFIRMING ORDER</p>
+      <h1 id="confirmation-title">Confirming Your Order</h1>
+      <p id="confirmation-message" role="status">Please wait while we save your order and reserve your pickup time.</p>
+      <a href="checkout.html" class="view-orders-button" id="review-checkout" hidden>Review Checkout</a>
 
       <div class="order-number-box">
         <span>ORDER NUMBER</span>
@@ -75,7 +76,7 @@
 
           <div class="detail-row">
             <span>Order Status</span>
-            <span class="order-status-demo">Confirmed</span>
+            <span class="order-status-demo">Processing</span>
           </div>
         </div>
 

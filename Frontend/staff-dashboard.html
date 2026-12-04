@@ -8,7 +8,59 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/ai-assistant.css">
   <link rel="stylesheet" href="./src/staff-dashboard.css">
+<link rel="stylesheet" href="./src/staff-dashboard.css">
+<style>
+    /* Deeper warm-orange styling for the top 3 AI recommendation cards */
+    #discount-recommendation-grid .discount-recommendation-card {
+      background: linear-gradient(145deg, #fff9f2 0%, #ffe6cc 100%) !important;
+      border: 2px solid #e07020 !important;
+      box-shadow: 0 6px 18px rgba(224, 112, 32, 0.16) !important;
+    }
+
+    #discount-recommendation-grid .promotion-category-label {
+      background-color: #fbd5b0 !important;
+      color: #9e4308 !important;
+      font-weight: 600;
+    }
+
+    #discount-recommendation-grid .discount-offer-label {
+      background-color: #d96214 !important;
+      color: #ffffff !important;
+      font-weight: 700;
+    }
+
+    #discount-recommendation-grid .recommendation-activate-button {
+      background: linear-gradient(135deg, #d96214 0%, #eb7d34 100%) !important;
+      color: #ffffff !important;
+      border: none !important;
+      box-shadow: 0 4px 10px rgba(217, 98, 20, 0.25) !important;
+    }
+
+    #discount-recommendation-grid .recommendation-activate-button:hover {
+      background: #bf520b !important;
+    }
+#discount-recommendation-grid .ai-promo-suggestion {
+      margin: 10px 0 14px;
+      padding: 8px 12px;
+      background-color: rgba(255, 255, 255, 0.72);
+      border-left: 3px solid #d96214;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #5a3821;
+    }
+
+    #discount-recommendation-grid .ai-promo-suggestion strong {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #b84d0a;
+      margin-bottom: 2px;
+    }
+  </style>
 </head>
+
 
 <body>
 
@@ -648,7 +700,7 @@
       <h2>AI Promotion Suggestions</h2>
       <p>Smart recommendations to grow your stall sales.</p>
     </div>
-    <span class="ai-badge">✦ AI Powered</span>
+    <button type="button" id="run-ai-insights-btn" class="ai-badge" style="cursor: pointer; border: none;">✦ Generate AI Insights</button>
   </div>
 
   
@@ -734,7 +786,7 @@
       <h2>Discount & Promotion Management</h2>
       <p>Review recommended promotions and manage active discounts.</p>
     </div>
-    <span class="ai-badge">✦ Smart Recommendations</span>
+    <button type="button" id="run-smart-promo-btn" class="ai-badge" style="cursor: pointer; border: none;">✦ Smart Recommendations</button>
   </div>
 
 
@@ -762,22 +814,24 @@
 
     <div class="form-group">
       <label for="custom-promo-category">Promotion Category</label>
+      <select id="custom-promo-category" required>
+        <option value="">Select promotion category</option>
+        <option value="Food Discount">Food Discount</option>
+        <option value="Bundle Deal">Bundle Deal</option>
+        <option value="Order Discount">Order Discount</option>
+        <option value="Student Special">Student Special</option>
+        <option value="Happy Hour">Happy Hour</option>
+        <option value="Seasonal Deal">Seasonal Deal</option>
+        <option value="custom">Custom Category</option>
+      </select>
       <input
         type="text"
-        id="custom-promo-category"
-        list="promo-category-options"
-        placeholder="e.g. Happy Hour"
-        required
+        id="custom-promo-category-name"
+        aria-label="Custom promotion category"
+        placeholder="Enter your promotion category"
+        hidden
+        disabled
       >
-
-      <datalist id="promo-category-options">
-        <option value="Food Discount">
-        <option value="Bundle Deal">
-        <option value="Order Discount">
-        <option value="Student Special">
-        <option value="Happy Hour">
-        <option value="Seasonal Deal">
-      </datalist>
     </div>
 
     <div class="form-group">
@@ -796,6 +850,7 @@
         <option value="">Select discount rule</option>
         <option value="percentage">Order Percentage Discount</option>
         <option value="item">Food Percentage Discount</option>
+        <option value="bundle">Bundle Discount</option>
       </select>
     </div>
 
@@ -805,6 +860,12 @@
         <option value="">Select a food item</option>
         <option value="ALL">All Foods</option>
       </select>
+      <div id="custom-promo-second-food-group" hidden>
+        <label for="custom-promo-second-food">Second Food</label>
+        <select id="custom-promo-second-food" disabled>
+          <option value="">Select a second food item</option>
+        </select>
+      </div>
     </div>
 
     <div class="form-group">
@@ -879,6 +940,30 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="./src/staff-dashboard.js"></script>
 <script type="module" src="./src/ai-staff-init.js"></script>
+<script>
+  document.getElementById("run-ai-insights-btn")?.addEventListener("click", async function () {
+    const btn = this;
+    btn.innerText = "⏳ Analysing Sales Data...";
+    btn.disabled = true;
+
+    try {
+      const response = await fetch("http://localhost:8080/api/ai/insights");
+      const data = await response.json();
+
+      if (data && data.success) {
+        document.getElementById("insight-bundle-action").innerText = data.bundle;
+        document.getElementById("insight-hour-action").innerText = data.happyHour;
+        document.getElementById("insight-slow-action").innerText = data.slowMoving;
+        document.getElementById("insight-trend-action").innerText = data.salesTrend;
+      }
+    } catch (err) {
+      alert("Unable to connect to Java backend. Please make sure Main.java is running!");
+    } finally {
+      btn.innerText = "✦ Refresh AI Insights";
+      btn.disabled = false;
+    }
+  });
+</script>
 
 </body>
 </html>

@@ -1,0 +1,162 @@
+=== [2026-12-03 02:05:06] Stall AI Insights JSON ===
+{
+  "bundleSuggestion": "Not enough food and drink orders together yet to identify a popular bundle.",
+  "happyHourSuggestion": "No orders were recorded between 9 AM and 5 PM this week. More data is needed to identify quiet hours.",
+  "slowMovingAlert": "No food sales have been recorded this week yet. Review this after receiving more orders.",
+  "salesTrendInsight": "Sales trends will appear when orders have been recorded this week."
+}
+
+=== [2026-12-03 02:05:21] Stall Smart Promotions JSON ===
+[
+  {
+    "category": "Food Discount",
+    "badge": "15% OFF",
+    "title": "Slow-Moving Food Promotion",
+    "name": "Nasi Lemak Special",
+    "type": "item",
+    "percent": 15.0,
+    "amount": 0.0,
+    "itemId": "F001",
+    "itemIds": "",
+    "bundlePrice": 0.0,
+    "minSpend": 0.0,
+    "maxDiscount": 0.0,
+    "description": "Enjoy 15% off our classic Nasi Lemak today!"
+  },
+  {
+    "category": "Bundle Deal",
+    "badge": "RM 9.90",
+    "title": "Smart Bundle Recommendation",
+    "name": "Meal & Drink Combo",
+    "type": "bundle",
+    "percent": 0.0,
+    "amount": 0.0,
+    "itemId": "",
+    "itemIds": "F001,F002",
+    "bundlePrice": 9.90,
+    "minSpend": 0.0,
+    "maxDiscount": 0.0,
+    "description": "Pair our popular main dish with a refreshing drink for just RM 9.90."
+  },
+  {
+    "category": "Order Discount",
+    "badge": "10% OFF",
+    "title": "Order Value Promotion",
+    "name": "Higher Cart Booster",
+    "type": "order",
+    "percent": 10.0,
+    "amount": 0.0,
+    "itemId": "",
+    "itemIds": "",
+    "bundlePrice": 0.0,
+    "minSpend": 20.0,
+    "maxDiscount": 5.0,
+    "description": "Get 10% off when you spend a minimum of RM 20.00 on your order."
+  }
+]
+
+=== [2026-12-03 02:05:24] Seller Chat (Which items are selling slowly and what stock is low?) ===
+Hello! Right now we don't have any sales data recorded to identify slow-selling items, and our inventory is currently empty so there are no low-stock alerts to report. Once you start logging orders and ingredients, I'll gladly provide a full update for you!
+
+=== [2026-12-03 02:05:52] Food Recommendation (RM2.00, Drink) ===
+Sorry, there are no Drink items available within your RM2.00 budget. Here are the closest affordable food alternatives from the menu:
+
+=== [2026-12-03 02:13:50] Stall AI Insights JSON ===
+{
+  "bundleSuggestion": "Not enough food and drink orders together yet to identify a popular bundle.",
+  "happyHourSuggestion": "No orders were recorded between 9 AM and 5 PM this week. More data is needed to identify quiet hours.",
+  "slowMovingAlert": "No food sales have been recorded this week yet. Review this after receiving more orders.",
+  "salesTrendInsight": "Sales trends will appear when orders have been recorded this week."
+}
+
+=== [2026-12-03 02:13:50] Stall Smart Promotions JSON ===
+API rate limit reached (429 Too Many Requests). Please wait 1 minute and try again.
+
+=== [2026-12-03 02:13:50] Seller Chat (Which items are selling slowly and what stock is low?) ===
+API rate limit reached (429 Too Many Requests). Please wait 1 minute and try again.
+
+=== [2026-12-03 02:13:50] Food Recommendation (RM2.00, Rice) ===
+API rate limit reached (429 Too Many Requests). Please wait 1 minute and try again.
+
+=== [2026-12-03 02:20:33] Stall AI Insights JSON ===
+{
+  "bundleSuggestion": "Not enough food and drink orders together yet to identify a popular bundle.",
+  "happyHourSuggestion": "No orders were recorded between 9 AM and 5 PM this week. More data is needed to identify quiet hours.",
+  "slowMovingAlert": "No food sales have been recorded this week yet. Review this after receiving more orders.",
+  "salesTrendInsight": "Sales trends will appear when orders have been recorded this week."
+}
+
+=== [2026-12-03 02:20:44] Stall Smart Promotions JSON ===
+[
+  {"category":"Food Discount","badge":"15% OFF","title":"Slow-Moving Food Promotion","name":"Special Item Promotion","type":"item","percent":15.0,"amount":0.0,"itemId":"F001","itemIds":"","bundlePrice":0.0,"minSpend":0.0,"maxDiscount":0.0,"description":"Enjoy 15% off on selected menu items today."},{"category":"Bundle Deal","badge":"RM 9.90","title":"Smart Bundle Recommendation","name":"Value Combo Deal","type":"bundle","percent":0.0,"amount":0.0,"itemId":"","itemIds":"F001,F002","bundlePrice":9.90,"minSpend":0.0,"maxDiscount":0.0,"description":"Pair a main dish with a refreshing beverage at a special bundle price."},{"category":"Order Discount","badge":"10% OFF","title":"Order Value Promotion","name":"Min Spend Savings","type":"order","percent":10.0,"amount":0.0,"itemId":"","itemIds":"","bundlePrice":0.0,"minSpend":20.0,"maxDiscount":5.0,"description":"Get 10% off your entire order with a minimum spend of RM 20.00."}
+]
+
+=== [2026-12-03 02:20:48] Seller Chat (Which items are selling slowly and what stock is low?) ===
+We currently have no order records to track which dishes are selling slowly, and no inventory data listed in our system. Once your foods and ingredients are updated, I can give you a complete breakdown of your sales and low stock alerts!
+
+=== [2026-12-03 02:20:53] Food Recommendation (RM2.00, Rice) ===
+Sorry, there are no Rice items available within your RM2.00 budget. Here are the closest affordable food alternatives from the menu:
+
+=== [2026-12-03 02:36:21] Stall AI Insights JSON ===
+{
+  "bundleSuggestion": "Not enough food and drink orders together yet to identify a popular bundle.",
+  "happyHourSuggestion": "No orders were recorded between 9 AM and 5 PM this week. More data is needed to identify quiet hours.",
+  "slowMovingAlert": "No food sales have been recorded this week yet. Review this after receiving more orders.",
+  "salesTrendInsight": "Sales trends will appear when orders have been recorded this week."
+}
+
+=== [2026-12-03 02:37:25] Stall Smart Promotions JSON ===
+[
+  {
+    "category": "Food Discount",
+    "badge": "15% OFF",
+    "title": "Slow-Moving Food Promotion",
+    "name": "Nasi Lemak Special",
+    "type": "item",
+    "percent": 15.0,
+    "amount": 0.0,
+    "itemId": "F001",
+    "itemIds": "",
+    "bundlePrice": 0.0,
+    "minSpend": 0.0,
+    "maxDiscount": 0.0,
+    "description": "Enjoy 15% off our classic Nasi Lemak to boost item popularity."
+  },
+  {
+    "category": "Bundle Deal",
+    "badge": "RM 9.90",
+    "title": "Smart Bundle Recommendation",
+    "name": "Nasi Lemak & Teh Tarik Combo",
+    "type": "bundle",
+    "percent": 0.0,
+    "amount": 0.0,
+    "itemId": "",
+    "itemIds": "F001,F002",
+    "bundlePrice": 9.90,
+    "minSpend": 0.0,
+    "maxDiscount": 0.0,
+    "description": "Get our popular Nasi Lemak and refreshing Teh Tarik together for a special bundle price."
+  },
+  {
+    "category": "Order Discount",
+    "badge": "10% OFF",
+    "title": "Order Value Promotion",
+    "name": "Spend & Save Saver",
+    "type": "order",
+    "percent": 10.0,
+    "amount": 0.0,
+    "itemId": "",
+    "itemIds": "",
+    "bundlePrice": 0.0,
+    "minSpend": 20.0,
+    "maxDiscount": 5.0,
+    "description": "Spend RM 20.00 or more and enjoy 10% off your entire order up to RM 5.00."
+  }
+]
+
+=== [2026-12-03 02:37:27] Seller Chat (Which items are selling slowly and what stock is low?) ===
+Hello! We currently don't have any sales data recorded yet, so we cannot identify slow-selling items. Additionally, there are no ingredients logged in the system to check for low stock levels. Once your menu and inventory are updated, I will gladly review them for you!
+
+=== [2026-12-03 02:37:36] Food Recommendation (RM2.00, Rice) ===
+Sorry, there are no Rice items available within your RM2.00 budget. Here are the closest affordable food alternatives from the menu:
+

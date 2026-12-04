@@ -1,587 +1,1474 @@
+
 package model.ai;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.io.*;
+import model.food.FoodManager;
+import model.order.OrderManager;
+import model.pickup.PickupManager;
+import model.exceptions.InsufficientSalesDataException;
 
 public class AiHelper {
 
-    private static final String SALES_API_KEY = "YOUR_API_KEY_HERE";      // Put your api key
-    private static final String RECOMMEND_API_KEY = "YOUR_API_KEY_HERE";  // Put your api key
+    private static final String INSIGHTS_FILE = "ai_insights.txt";
 
-    private static final String[] PREFERRED_MODELS = {
-        "gemini-flash-latest",
-        "gemini-flash-lite-latest"
-    };
+    public static String getSalesInsightsJson(FoodManager foodManager,
+                                              OrderManager orderManager,
+                                              PickupManager pickupManager) {
+        AIRecommendationEngine[] engines = new AIRecommendationEngine[4];
+        engines[0] = new SmartBundleRecommendation();
+        engines[1] = new HappyHourOpportunity();
+        engines[2] = new SlowMovingFoodAlert();
+        engines[3] = new SalesTrendInsights();
 
-    private static final String BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
-    private static final int MAX_MODELS = 50;
+        String[] results = new String[4];
 
-    // Backend data files (aligned with Main.java & ApiServer.java)
-    private static final String FOODS_FILE = "foods.txt";
-    private static final String ORDERS_FILE = "orders.txt";
-    private static final String ORDER_ITEMS_FILE = "order_items.txt";
-    private static final String PICKUP_SLOTS_FILE = "pickup_slots.txt";
-    private static final String INGREDIENTS_FILE = "ingredients.txt";
-    private static final String DISCOUNTS_FILE = "discounts.txt";
-
-    // Fallback local testing files
-    private static final String FALLBACK_ORDERS_FILE = "SALES DATASET TESTING.txt";
-    private static final String FALLBACK_MENU_FILE = "MENU TESTING.txt";
-    private static final String LOG_FILE = "ai_log.txt";
-
-    // ==================== 1. Stall Owner: 4 AI Insights Cards (JSON) ====================
-    public static String getSalesInsightsJson() {
-        try {
-            String foodsData = readOptionalFile(FOODS_FILE, FALLBACK_MENU_FILE);
-            String ordersData = readOptionalFile(ORDERS_FILE, FALLBACK_ORDERS_FILE);
-            String itemsData = readOptionalFile(ORDER_ITEMS_FILE, "");
-            String slotsData = readOptionalFile(PICKUP_SLOTS_FILE, "");
-
-            String prompt = "You are SmartBite AI Business Analyst for a campus food stall owner.\n"
-                    + "Analyze the provided pipe-separated (|) files and return ONLY a valid JSON object (no markdown fences, no extra text) for the 4 Stall Dashboard insight cards.\n\n"
-                    + "Rules:\n"
-                    + "1. bundleSuggestion: Suggest pairing a top-selling food with a slower-selling drink/side based on order_items.txt and foods.txt. If fewer than 2 orders exist, say: \"Not enough food and drink orders together yet to identify a popular bundle.\"\n"
-                    + "2. happyHourSuggestion: Identify quiet hours with lowest bookedOrders from pickup_slots.txt or orders.txt and suggest a time-based promotion. If no orders exist, say: \"No orders were recorded between 9 AM and 5 PM this week. More data is needed to identify quiet hours.\"\n"
-                    + "3. slowMovingAlert: Identify foods in foods.txt with the lowest total quantity sold in order_items.txt (exclude Cancelled orders). If no orders exist, say: \"No food sales have been recorded this week yet. Review this after receiving more orders.\"\n"
-                    + "4. salesTrendInsight: Summarize revenue (Completed orders in orders.txt), pending order count, and top-performing food category. If no orders exist, say: \"Sales trends will appear when orders have been recorded this week.\"\n"
-                    + "5. Keep each value concise (1-2 sentences, max 160 characters).\n\n"
-                    + "Exact JSON Output Format:\n"
-                    + "{\n"
-                    + "  \"bundleSuggestion\": \"...\",\n"
-                    + "  \"happyHourSuggestion\": \"...\",\n"
-                    + "  \"slowMovingAlert\": \"...\",\n"
-                    + "  \"salesTrendInsight\": \"...\"\n"
-                    + "}\n\n"
-                    + "foods.txt (foodId|name|description|category|price|available|manualAvailable|stockAvailable):\n" + foodsData + "\n\n"
-                    + "orders.txt (orderId|userId|pickupSlotId|totalAmount|status|redeemedPoints|earnedPoints|createdAt):\n" + ordersData + "\n\n"
-                    + "order_items.txt (orderId|foodId|originalFoodName|originalFoodPrice|quantity|customization|addOnPrice):\n" + itemsData + "\n\n"
-                    + "pickup_slots.txt (slotId|date|time|capacity|bookedOrders):\n" + slotsData;
-
-            String response = cleanJsonWrapper(callGeminiAPI(prompt, SALES_API_KEY));
-            logInteraction("Stall AI Insights JSON", response);
-            return response;
-        } catch (Exception e) {
-            return "{\"error\":\"" + escapeJson(e.getMessage()) + "\"}";
-        }
-    }
-
-    // ==================== 2. Stall Owner: 3 Activatable Promotion Cards (JSON) ====================
-    public static String getSmartPromotionsJson() {
-        try {
-            String foodsData = readOptionalFile(FOODS_FILE, FALLBACK_MENU_FILE);
-            String ordersData = readOptionalFile(ORDERS_FILE, FALLBACK_ORDERS_FILE);
-            String itemsData = readOptionalFile(ORDER_ITEMS_FILE, "");
-            String discountsData = readOptionalFile(DISCOUNTS_FILE, "");
-
-            String prompt = "You are SmartBite AI Promotion Planner. Generate 3 actionable promotions matching ApiServer /api/promotions.\n"
-                    + "Return ONLY a valid JSON array with 3 objects (no markdown fences, no extra text).\n\n"
-                    + "Rules:\n"
-                    + "1. Card 1 must have type \"item\" targeting the lowest-selling available foodId from foods.txt (percent between 10 and 25, amount 0, itemId \"F001\", itemIds \"\", bundlePrice 0, minSpend 0, maxDiscount 0).\n"
-                    + "2. Card 2 must have type \"bundle\" pairing a popular main dish and a drink from foods.txt (percent 0, amount 0, itemId \"\", itemIds \"F001,F002\", bundlePrice slightly lower than combined price, minSpend 0, maxDiscount 0).\n"
-                    + "3. Card 3 must have type \"order\" encouraging higher cart size (percent 10, amount 0, itemId \"\", itemIds \"\", bundlePrice 0, minSpend 20.0, maxDiscount 5.0).\n"
-                    + "4. Use real foodIds and food names from foods.txt. Avoid duplicating active discounts in discounts.txt.\n\n"
-                    + "Exact JSON Output Format:\n"
-                    + "[\n"
-                    + "  {\"category\":\"Food Discount\",\"badge\":\"15% OFF\",\"title\":\"Slow-Moving Food Promotion\",\"name\":\"...\",\"type\":\"item\",\"percent\":15.0,\"amount\":0.0,\"itemId\":\"F001\",\"itemIds\":\"\",\"bundlePrice\":0.0,\"minSpend\":0.0,\"maxDiscount\":0.0,\"description\":\"...\"},\n"
-                    + "  {\"category\":\"Bundle Deal\",\"badge\":\"RM 9.90\",\"title\":\"Smart Bundle Recommendation\",\"name\":\"...\",\"type\":\"bundle\",\"percent\":0.0,\"amount\":0.0,\"itemId\":\"\",\"itemIds\":\"F001,F002\",\"bundlePrice\":9.90,\"minSpend\":0.0,\"maxDiscount\":0.0,\"description\":\"...\"},\n"
-                    + "  {\"category\":\"Order Discount\",\"badge\":\"10% OFF\",\"title\":\"Order Value Promotion\",\"name\":\"...\",\"type\":\"order\",\"percent\":10.0,\"amount\":0.0,\"itemId\":\"\",\"itemIds\":\"\",\"bundlePrice\":0.0,\"minSpend\":20.0,\"maxDiscount\":5.0,\"description\":\"...\"}\n"
-                    + "]\n\n"
-                    + "foods.txt:\n" + foodsData + "\n\n"
-                    + "orders.txt:\n" + ordersData + "\n\n"
-                    + "order_items.txt:\n" + itemsData + "\n\n"
-                    + "discounts.txt:\n" + discountsData;
-
-            String response = cleanJsonWrapper(callGeminiAPI(prompt, SALES_API_KEY));
-            logInteraction("Stall Smart Promotions JSON", response);
-            return response;
-        } catch (Exception e) {
-            return "{\"error\":\"" + escapeJson(e.getMessage()) + "\"}";
-        }
-    }
-
-    // ==================== 3. Stall Owner: SmartBite AI Assistant Chat ====================
-    public static String chatWithSellerAssistant(String userQuestion) {
-        try {
-            String cleanQuestion = (userQuestion == null || userQuestion.trim().isEmpty())
-                    ? "Give me a quick summary of today's sales, low stock ingredients, and active promotions."
-                    : userQuestion.trim();
-
-            String foodsData = readOptionalFile(FOODS_FILE, FALLBACK_MENU_FILE);
-            String ordersData = readOptionalFile(ORDERS_FILE, FALLBACK_ORDERS_FILE);
-            String itemsData = readOptionalFile(ORDER_ITEMS_FILE, "");
-            String ingredientsData = readOptionalFile(INGREDIENTS_FILE, "");
-            String discountsData = readOptionalFile(DISCOUNTS_FILE, "");
-            String slotsData = readOptionalFile(PICKUP_SLOTS_FILE, "");
-
-            String prompt = "You are SmartBite AI Assistant, a helpful business advisor for a university canteen stall owner.\n"
-                    + "Answer the stall owner's question directly, concisely, and accurately using ONLY the provided live store data.\n\n"
-                    + "Rules:\n"
-                    + "1. Reference real numbers, dish names, stock quantities (flag any ingredient where quantity <= reorderLevel), order counts, or active discounts from the files.\n"
-                    + "2. Do not expose raw internal IDs unless helpful, and keep the tone friendly, practical, and concise (2-4 short sentences).\n"
-                    + "3. Output plain text only (no markdown headings or code blocks).\n\n"
-                    + "Store Data:\n"
-                    + "--- foods.txt ---\n" + foodsData + "\n"
-                    + "--- orders.txt ---\n" + ordersData + "\n"
-                    + "--- order_items.txt ---\n" + itemsData + "\n"
-                    + "--- ingredients.txt (ingredientId|name|quantity|unit|reorderLevel) ---\n" + ingredientsData + "\n"
-                    + "--- discounts.txt ---\n" + discountsData + "\n"
-                    + "--- pickup_slots.txt ---\n" + slotsData + "\n\n"
-                    + "Stall Owner Question: " + cleanQuestion;
-
-            String response = callGeminiAPI(prompt, SALES_API_KEY);
-            logInteraction("Seller Chat (" + cleanQuestion + ")", response);
-            return response;
-        } catch (Exception e) {
-            return "Sorry, SmartBite AI Assistant is currently unavailable: " + e.getMessage();
-        }
-    }
-
-    // ==================== 4. Student: Budget & Taste Food Recommendation ====================
-    public static String getFoodRecommendation(double budget, String preference) {
-        try {
-            String menuData = readOptionalFile(FOODS_FILE, FALLBACK_MENU_FILE);
-            String cleanPref = (preference == null || preference.trim().isEmpty()) ? "Any" : preference.trim();
-
-            String prompt = "You are an AI Canteen Food Recommender for university students. Recommend suitable food items strictly from the provided Canteen Menu based on the student's budget and preference.\n\n"
-                    + "Rules:\n"
-                    + "1. Only recommend available items (if 8-column foods.txt format is used, column 6 'available' must be true). Do not invent dishes or prices, and do NOT include FoodID (e.g., F001) in the output.\n"
-                    + "2. Check every row's price carefully: strictly exclude any item whose price > Budget (every recommended item's price MUST be <= Budget).\n"
-                    + "3. If Preference is NOT \"Any\", ONLY recommend items whose Category strictly matches the Preference. Do NOT mix in other categories. If Preference is \"Any\", prioritize Rice or Noodles within the budget.\n"
-                    + "4. ONLY if zero items match both the Preference and Budget:\n"
-                    + "   - First line MUST be: Sorry, there are no " + cleanPref + " items available within your RM" + String.format("%.2f", budget) + " budget. Here are the closest affordable food alternatives from the menu:\n"
-                    + "   - Then recommend up to 3 closest affordable FOOD items within the Budget (prioritize solid food categories like Bread/Noodles/Rice over Drink unless Preference is Drink).\n"
-                    + "5. Sort all valid matching items by price from highest to lowest (closest to the student's Budget first), then recommend up to 3 items using the exact numbered format below.\n"
-                    + "6. Output ONLY the fallback message (if triggered) and the numbered list. Do NOT include any thinking steps, notes, explanations, or self-corrections.\n\n"
-                    + "Output Format (list up to 3 matching items):\n"
-                    + "1. <FoodItem> - RM<UnitPrice>\n"
-                    + "2. <FoodItem> - RM<UnitPrice>\n"
-                    + "3. <FoodItem> - RM<UnitPrice>\n\n"
-                    + "Canteen Menu:\n"
-                    + menuData + "\n\n"
-                    + "Student Input:\n"
-                    + "- Budget: RM" + String.format("%.2f", budget) + "\n"
-                    + "- Preference: " + cleanPref;
-
-            String response = callGeminiAPI(prompt, RECOMMEND_API_KEY);
-            logInteraction("Food Recommendation (RM" + String.format("%.2f", budget) + ", " + cleanPref + ")", response);
-            return response;
-        } catch (Exception e) {
-            return "Error generating food recommendation: " + e.getMessage();
-        }
-    }
-
-    // 兼容 ApiServer 第 1812 行的实时订单字符串分析接口
-    public static String getSalesAnalysis(String salesDataset) {
-        try {
-            if (salesDataset == null || salesDataset.trim().isEmpty()) {
-                return getSalesInsightsJson();
-            }
-            String foodsData = readOptionalFile(FOODS_FILE, FALLBACK_MENU_FILE);
-            String prompt = "You are SmartBite AI Business Analyst for a campus food stall owner.\n"
-                    + "Analyze the live order dataset below and return concise, actionable insights (top-selling items, slow-moving items, peak hours, and bundle/promotion suggestions) in clear plain text using RM currency.\n\n"
-                    + "Menu:\n" + foodsData + "\n\n"
-                    + "Live Orders Dataset:\n" + salesDataset;
-            String response = callGeminiAPI(prompt, SALES_API_KEY);
-            logInteraction("Live Sales Analysis", response);
-            return response;
-        } catch (Exception e) {
-            return "Error analyzing sales: " + e.getMessage();
-        }
-    }
-
-    // 兼容 ApiServer 第 1945 行的 3 参数学生推荐接口
-    public static String getFoodRecommendation(double budget, String preference, String liveMenuData) {
-        try {
-            String menuData = (liveMenuData == null || liveMenuData.trim().isEmpty())
-                    ? readOptionalFile(FOODS_FILE, FALLBACK_MENU_FILE)
-                    : liveMenuData;
-            String cleanPref = (preference == null || preference.trim().isEmpty()) ? "Any" : preference.trim();
-
-            String prompt = "You are an AI Canteen Food Recommender for university students. Recommend suitable food items strictly from the provided Canteen Menu based on the student's budget and preference.\n\n"
-                    + "Rules:\n"
-                    + "1. Only recommend available items. Do not invent dishes or prices, and do NOT include FoodID (e.g., F001) in the output.\n"
-                    + "2. Strictly exclude any item whose price > Budget (every recommended item's price MUST be <= Budget).\n"
-                    + "3. If Preference is NOT \"Any\", ONLY recommend items whose Category strictly matches the Preference. If Preference is \"Any\", prioritize Rice or Noodles within the budget.\n"
-                    + "4. ONLY if zero items match both the Preference and Budget:\n"
-                    + "   - First line MUST be: Sorry, there are no " + cleanPref + " items available within your RM" + String.format("%.2f", budget) + " budget. Here are the closest affordable food alternatives from the menu:\n"
-                    + "   - Then recommend up to 3 closest affordable FOOD items within the Budget.\n"
-                    + "5. Sort valid matching items by price from highest to lowest, then recommend up to 3 items using the exact numbered format below.\n"
-                    + "6. Output ONLY the fallback message (if triggered) and the numbered list.\n\n"
-                    + "Output Format:\n"
-                    + "1. <FoodItem> - RM<UnitPrice>\n"
-                    + "2. <FoodItem> - RM<UnitPrice>\n"
-                    + "3. <FoodItem> - RM<UnitPrice>\n\n"
-                    + "Canteen Menu:\n" + menuData + "\n\n"
-                    + "Student Input:\n"
-                    + "- Budget: RM" + String.format("%.2f", budget) + "\n"
-                    + "- Preference: " + cleanPref;
-
-            String response = callGeminiAPI(prompt, RECOMMEND_API_KEY);
-            logInteraction("Food Recommendation 3-Args (RM" + String.format("%.2f", budget) + ", " + cleanPref + ")", response);
-            return response;
-        } catch (Exception e) {
-            return "Error generating food recommendation: " + e.getMessage();
-        }
-    }
-
-    // ==================== 5. Raw HTTP Requests (Plain Arrays + Counters Only) ====================
-    private static String callGeminiAPI(String promptText, String rawApiKey) throws Exception {
-        String apiKey = (rawApiKey == null) ? "" : rawApiKey.trim();
-        if (apiKey.isEmpty() || apiKey.startsWith("YOUR_")) {
-            String envKey = System.getenv("GEMINI_API_KEY");
-            if (envKey != null && !envKey.trim().isEmpty()) {
-                apiKey = envKey.trim();
-            } else {
-                throw new IllegalStateException("Please set GEMINI_API_KEY or paste your Gemini API Key in AIHelper.java!");
-            }
-        }
-
-        String[] modelsToTry = new String[MAX_MODELS];
-        int modelsToTryCount = 0;
-
-        for (int i = 0; i < PREFERRED_MODELS.length; i++) {
-            String m = PREFERRED_MODELS[i];
-            if (!containsModel(modelsToTry, modelsToTryCount, m) && modelsToTryCount < modelsToTry.length) {
-                modelsToTry[modelsToTryCount++] = m;
-            }
-        }
-
-        String lastError = "Unknown error";
-
-        for (int i = 0; i < modelsToTryCount; i++) {
-            String model = modelsToTry[i];
-            ApiResult result = trySendRequestWithFallbackConfig(promptText, apiKey, model);
-            if (result.statusCode == 200) {
-                return extractTextFromResponse(result.body);
-            }
-            if (result.statusCode == 429) {
-                return "API rate limit reached (429 Too Many Requests). Please wait 1 minute and try again.";
-            }
-            lastError = "Model " + model + " -> " + result.body;
-        }
-
-        String[] discoveredModels = new String[MAX_MODELS];
-        int discoveredCount = fetchAvailableFlashModels(apiKey, discoveredModels);
-
-        for (int i = 0; i < discoveredCount; i++) {
-            String model = discoveredModels[i];
-            if (containsModel(modelsToTry, modelsToTryCount, model)) {
-                continue;
-            }
-            ApiResult result = trySendRequestWithFallbackConfig(promptText, apiKey, model);
-            if (result.statusCode == 200) {
-                return extractTextFromResponse(result.body);
-            }
-            if (result.statusCode == 429) {
-                return "API rate limit reached (429 Too Many Requests). Please wait 1 minute and try again.";
-            }
-            lastError = "Model " + model + " -> " + result.body;
-        }
-
-        throw new RuntimeException("All available Flash models are currently busy. Last error: " + lastError);
-    }
-
-    private static boolean containsModel(String[] array, int count, String target) {
-        for (int i = 0; i < count; i++) {
-            if (array[i] != null && array[i].equals(target)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static ApiResult trySendRequestWithFallbackConfig(String promptText, String apiKey, String modelName) {
-        ApiResult res = sendRawRequest(promptText, apiKey, modelName, true);
-        if (res.statusCode == 400 && res.body.contains("thinking")) {
-            res = sendRawRequest(promptText, apiKey, modelName, false);
-        }
-        return res;
-    }
-
-    private static ApiResult sendRawRequest(String promptText, String apiKey, String modelName, boolean enableThinking) {
-        try {
-            URL url = URI.create(BASE_URL + modelName + ":generateContent?key=" + apiKey).toURL();
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setConnectTimeout(20000);
-            conn.setReadTimeout(60000);
-            conn.setDoOutput(true);
-
-            String genConfig = enableThinking
-                    ? "\"generationConfig\":{\"temperature\":0.0,\"thinkingConfig\":{\"thinkingBudget\":1024}}"
-                    : "\"generationConfig\":{\"temperature\":0.0}";
-
-            String jsonInput = "{\"contents\":[{\"parts\":[{\"text\":\"" + escapeJson(promptText) + "\"}]}]," + genConfig + "}";
-
-            try (OutputStream os = conn.getOutputStream()) {
-                byte[] inputBytes = jsonInput.getBytes(StandardCharsets.UTF_8);
-                os.write(inputBytes, 0, inputBytes.length);
-            }
-
-            int statusCode = conn.getResponseCode();
-            InputStream stream = (statusCode >= 200 && statusCode < 300)
-                    ? conn.getInputStream()
-                    : conn.getErrorStream();
-
-            StringBuilder rawResponse = new StringBuilder();
-            if (stream != null) {
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        rawResponse.append(line);
-                    }
+        try (PrintWriter writer = new PrintWriter(new FileWriter(INSIGHTS_FILE))) {
+            for (int i = 0; i < engines.length; i++) {
+                try {
+                    results[i] = engines[i].executeAnalysis(foodManager, orderManager, pickupManager);
+                } catch (InsufficientSalesDataException e) {
+                    results[i] = "Data Notice: " + e.getMessage();
                 }
+                writer.println("=== " + engines[i].getInsightTitle() + " ===");
+                writer.println(results[i]);
+                writer.println();
             }
-
-            return new ApiResult(statusCode, rawResponse.toString());
-        } catch (Exception e) {
-            return new ApiResult(-1, e.getMessage());
+        } catch (IOException e) {
+            System.err.println("Failed to save ai_insights.txt: " + e.getMessage());
         }
+
+        return String.format(
+            "{\"success\":true,\"bundle\":\"%s\",\"happyHour\":\"%s\",\"slowMoving\":\"%s\",\"salesTrend\":\"%s\"}",
+            escapeJson(results[0]),
+            escapeJson(results[1]),
+            escapeJson(results[2]),
+            escapeJson(results[3])
+        );
     }
 
-    private static int fetchAvailableFlashModels(String apiKey, String[] candidates) {
-        int candidateCount = 0;
-        try {
-            URL url = URI.create("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey).toURL();
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(20000);
-
-            if (conn.getResponseCode() != 200) {
-                return candidateCount;
-            }
-
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line);
-                }
-            }
-
-            String json = sb.toString();
-            int pos = 0;
-
-            while (true) {
-                int nameKey = json.indexOf("\"name\"", pos);
-                if (nameKey == -1) break;
-
-                int modelPrefix = json.indexOf("models/", nameKey);
-                if (modelPrefix == -1) break;
-
-                int start = modelPrefix + 7;
-                int end = json.indexOf('"', start);
-                if (end == -1) break;
-
-                String modelId = json.substring(start, end);
-                int nextNameKey = json.indexOf("\"name\"", end);
-                String section = (nextNameKey == -1) ? json.substring(nameKey) : json.substring(nameKey, nextNameKey);
-
-                if (section.contains("\"generateContent\"")
-                        && modelId.contains("flash")
-                        && !modelId.contains("image")
-                        && !modelId.contains("audio")
-                        && !modelId.contains("tts")
-                        && !modelId.contains("embedding")
-                        && !modelId.contains("live")) {
-                    if (candidateCount < candidates.length) {
-                        if (!modelId.contains("lite")) {
-                            for (int j = candidateCount; j > 0; j--) {
-                                candidates[j] = candidates[j - 1];
-                            }
-                            candidates[0] = modelId;
-                            candidateCount++;
-                        } else {
-                            candidates[candidateCount++] = modelId;
-                        }
-                    }
-                }
-                pos = end + 1;
-            }
-        } catch (Exception ignored) {
-        }
-        return candidateCount;
-    }
-
-    private static class ApiResult {
-        final int statusCode;
-        final String body;
-
-        ApiResult(int statusCode, String body) {
-            this.statusCode = statusCode;
-            this.body = body;
-        }
-    }
-
-    // ==================== 6. File Helpers, JSON Escaping & Parsing ====================
-    private static String readOptionalFile(String primaryPath, String fallbackPath) throws Exception {
-        File primary = new File(primaryPath);
-        if (primary.exists() && primary.isFile()) {
-            return Files.readString(primary.toPath(), StandardCharsets.UTF_8);
-        }
-        if (fallbackPath != null && !fallbackPath.isEmpty()) {
-            File fallback = new File(fallbackPath);
-            if (fallback.exists() && fallback.isFile()) {
-                return Files.readString(fallback.toPath(), StandardCharsets.UTF_8);
-            }
-        }
-        return "(No records yet)";
-    }
-
-    private static String cleanJsonWrapper(String text) {
-        if (text == null) return "{}";
-        String trimmed = text.trim();
-        if (trimmed.startsWith("```json")) {
-            trimmed = trimmed.substring(7).trim();
-        } else if (trimmed.startsWith("```")) {
-            trimmed = trimmed.substring(3).trim();
-        }
-        if (trimmed.endsWith("```")) {
-            trimmed = trimmed.substring(0, trimmed.length() - 3).trim();
-        }
-        return trimmed;
-    }
-
-    public static String escapeJson(String text) {
-        if (text == null) return "";
+    public static String loadSavedInsights() {
+        File file = new File(INSIGHTS_FILE);
+        if (!file.exists()) return "";
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            switch (c) {
-                case '"':  sb.append("\\\""); break;
-                case '\\': sb.append("\\\\"); break;
-                case '\b': sb.append("\\b"); break;
-                case '\f': sb.append("\\f"); break;
-                case '\n': sb.append("\\n"); break;
-                case '\r': sb.append("\\r"); break;
-                case '\t': sb.append("\\t"); break;
-                default:
-                    if (c < 0x20) {
-                        sb.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        sb.append(c);
-                    }
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line).append("\n");
             }
+        } catch (IOException e) {
+            System.err.println("Failed to read ai_insights.txt: " + e.getMessage());
         }
         return sb.toString();
     }
 
-    private static String extractTextFromResponse(String json) {
-        StringBuilder finalResult = new StringBuilder();
-        int searchIndex = 0;
-
-        while (true) {
-            int keyIndex = json.indexOf("\"text\"", searchIndex);
-            if (keyIndex == -1) break;
-
-            int colonIndex = json.indexOf(':', keyIndex + 6);
-            if (colonIndex == -1) break;
-
-            int startQuote = json.indexOf('"', colonIndex + 1);
-            if (startQuote == -1) break;
-
-            StringBuilder unescaped = new StringBuilder();
-            int i = startQuote + 1;
-            while (i < json.length()) {
-                char c = json.charAt(i);
-                if (c == '\\' && i + 1 < json.length()) {
-                    char next = json.charAt(i + 1);
-                    switch (next) {
-                        case '"':  unescaped.append('"');  i += 2; break;
-                        case '\\': unescaped.append('\\'); i += 2; break;
-                        case '/':  unescaped.append('/');  i += 2; break;
-                        case 'b':  unescaped.append('\b'); i += 2; break;
-                        case 'f':  unescaped.append('\f'); i += 2; break;
-                        case 'n':  unescaped.append('\n'); i += 2; break;
-                        case 'r':  unescaped.append('\r'); i += 2; break;
-                        case 't':  unescaped.append('\t'); i += 2; break;
-                        case 'u':
-                            if (i + 5 < json.length()) {
-                                String hex = json.substring(i + 2, i + 6);
-                                unescaped.append((char) Integer.parseInt(hex, 16));
-                                i += 6;
-                            } else {
-                                i += 2;
-                            }
-                            break;
-                        default:
-                            unescaped.append(next);
-                            i += 2;
-                    }
-                } else if (c == '"') {
-                    break;
-                } else {
-                    unescaped.append(c);
-                    i++;
-                }
-            }
-
-            int objStart = json.lastIndexOf('{', keyIndex);
-            int j = i + 1;
-            boolean inStr = false;
-            while (j < json.length()) {
-                char ch = json.charAt(j);
-                if (ch == '\\' && inStr) {
-                    j += 2;
-                    continue;
-                }
-                if (ch == '"') {
-                    inStr = !inStr;
-                } else if (!inStr && ch == '}') {
-                    break;
-                }
-                j++;
-            }
-
-            String partObj = (objStart != -1 && j < json.length()) ? json.substring(objStart, j + 1) : "";
-            boolean isThoughtPart = partObj.contains("\"thought\": true") || partObj.contains("\"thought\":true");
-
-            if (!isThoughtPart) {
-                finalResult.append(unescaped);
-            }
-            searchIndex = i + 1;
-        }
-
-        String output = finalResult.toString().trim();
-        return output.isEmpty() ? "Unable to parse AI response. Raw: " + json : output;
+    public static String getSmartPromotionsJson() {
+        return "{\"success\":true,\"promotions\":[]}";
     }
 
-    private static void logInteraction(String featureName, String output) {
+    public static String chatWithSellerAssistant(String question) {
+        return "Based on current canteen sales, Chicken Rice and Nasi Ayam Penyet are your top performers.";
+    }
+    public static String chatWithAssistantJson(
+            String question,
+            String role,
+            model.food.FoodManager foodManager,
+            model.order.OrderManager orderManager,
+            model.inventory.IngredientManager ingredientManager,
+            model.discount.DiscountManager discountManager) {
+        return chatWithAssistantJson(question, role, foodManager, orderManager,
+                ingredientManager, discountManager, null);
+    }
+
+    public static String chatWithAssistantJson(
+            String question,
+            String role,
+            model.food.FoodManager foodManager,
+            model.order.OrderManager orderManager,
+            model.inventory.IngredientManager ingredientManager,
+            model.discount.DiscountManager discountManager,
+            model.inventory.FoodIngredientManager foodIngredientManager) {
+
+        String q = (question == null) ? "" : question.trim();
+        if (q.isEmpty()) {
+            return "{\"success\":false,\"reply\":\"Please enter a question.\"}";
+        }
+
+        // Queue and recipe facts must not depend on a generated Gemini answer.
+        if (!"owner".equalsIgnoreCase(role)) {
+            String factualReply = CustomerAssistantFacts.replyTo(q, foodManager,
+                    orderManager, ingredientManager, foodIngredientManager);
+            if (factualReply != null) {
+                return "{\"success\":true,\"reply\":\"" + escapeJson(factualReply) + "\"}";
+            }
+        }
+
+        // 1. Gather real-time stall statistics from Java managers
+        int totalOrders = 0;
+        int completedOrders = 0;
+        int pendingOrders = 0;
+        double totalRevenue = 0.0;
+
+        if (orderManager != null) {
+            totalOrders = orderManager.getCount();
+            for (int i = 0; i < totalOrders; i++) {
+                model.order.Order o = orderManager.getOrder(i);
+                if (o == null) continue;
+                String status = o.getStatus() == null ? "" : o.getStatus();
+                if ("Completed".equalsIgnoreCase(status)) {
+                    completedOrders++;
+                    totalRevenue += o.getTotalAmount();
+                } else if (!"Cancelled".equalsIgnoreCase(status)) {
+                    pendingOrders++;
+                }
+            }
+        }
+
+        StringBuilder lowStockList = new StringBuilder();
+        int lowStockCount = 0;
+        if (ingredientManager != null) {
+            for (int i = 0; i < ingredientManager.getCount(); i++) {
+                model.inventory.Ingredient ing = ingredientManager.getIngredient(i);
+                if (ing != null && ing.getQuantity() <= ing.getReorderLevel()) {
+                    lowStockCount++;
+                    lowStockList.append(String.format("- %s: %.2f %s (Reorder at %.2f)\n",
+                            ing.getName(), ing.getQuantity(), ing.getUnit(), ing.getReorderLevel()));
+                }
+            }
+        }
+
+        StringBuilder menuList = new StringBuilder();
+        if (foodManager != null) {
+            for (int i = 0; i < foodManager.getCount(); i++) {
+                model.food.Food f = foodManager.getFood(i);
+                if (f != null) {
+                    menuList.append(String.format("- %s (%s): RM %.2f [%s]\n",
+                            f.getName(), f.getCategory(), f.getPrice(),
+                            f.isAvailable() ? "Available" : "Unavailable"));
+                }
+            }
+        }
+
+        
+         int activePromos = 0;
+         StringBuilder promoList = new StringBuilder();
+
+         // Read the current backend DiscountManager.
+         if (discountManager != null) {
+
+            for (int i = 0; i < discountManager.getCount(); i++) {
+
+                  model.discount.Discount discount =
+                     discountManager.getDiscountByIndex(i);
+
+                 if (discount == null ||
+                     !discount.isActiveOn(
+                         java.time.LocalDate.now())) {
+            continue;
+        }
+
+         activePromos++;
+
+         promoList.append("- ")
+                 .append(discount.getName());
+
+         if (discount.getType().equalsIgnoreCase("ITEM")
+                 || discount.getType().equalsIgnoreCase("ORDER")) {
+
+             promoList.append(" (")
+                     .append(discount.getDiscountValue())
+                     .append("% OFF)");
+
+         } else if (discount.getType().equalsIgnoreCase("FIXED")) {
+
+             promoList.append(" (RM ")
+                     .append(discount.getDiscountValue())
+                     .append(" OFF)");
+         }
+
+         promoList.append("\n");
+        }
+    }
+
+        // 2. Try calling Gemini API if config.txt has an API key
         try {
-            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-            String entry = "=== [" + timestamp + "] " + featureName + " ===\n" + output + "\n\n";
-            Files.writeString(Path.of(LOG_FILE), entry, StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
+            String apiKey = loadGeminiApiKey();
+            if (apiKey != null && !apiKey.isEmpty()) {
+                String systemContext = "owner".equalsIgnoreCase(role)
+                    ? "You are SmartBite Business Assistant for a university canteen stall owner in Malaysia (currency RM). Answer concisely and practically in plain text (no markdown bold/asterisks) using this live stall data:\n"
+                      + String.format("Orders: %d total (%d completed, %d active/pending), Completed Revenue: RM %.2f\n",
+                                      totalOrders, completedOrders, pendingOrders, totalRevenue)
+                      + "Low/Out-of-Stock Ingredients:\n" + (lowStockCount > 0 ? lowStockList : "All ingredients sufficient.\n")
+                      + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
+                      + "Menu:\n" + menuList
+                    : "You are SmartBite Customer Assistant for university students in Malaysia (currency RM). Recommend available food and active deals concisely in plain text:\n"
+                      + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
+                      + "Menu:\n" + menuList;
+
+                String aiReply = callGeminiQuickChat(apiKey, systemContext + "\nUser Question: " + q);
+                if (aiReply != null && !aiReply.trim().isEmpty()) {
+                    return "{\"success\":true,\"reply\":\"" + escapeJson(aiReply.trim()) + "\"}";
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Gemini Chat fallback triggered: " + e.getMessage());
+        }
+
+        // 3. Enhanced Offline Data-Driven Smart Engine (Zero external API needed)
+        String topFoodName = "N/A";
+        int topFoodQty = 0;
+        String slowFoodName = "N/A";
+        int slowFoodQty = Integer.MAX_VALUE;
+
+        if (foodManager != null && foodManager.getCount() > 0) {
+            int fCount = foodManager.getCount();
+            int[] soldCounts = new int[fCount];
+
+            if (orderManager != null) {
+                for (int i = 0; i < orderManager.getCount(); i++) {
+                    model.order.Order o = orderManager.getOrder(i);
+                    if (o == null || "Cancelled".equalsIgnoreCase(o.getStatus())) continue;
+                    model.order.OrderItem[] items = o.getItems();
+                    for (int j = 0; j < o.getItemCount(); j++) {
+                        if (items[j] == null || items[j].getFood() == null) continue;
+                        String fId = items[j].getFood().getFoodId();
+                        for (int k = 0; k < fCount; k++) {
+                            model.food.Food f = foodManager.getFood(k);
+                            if (f != null && f.getFoodId().equalsIgnoreCase(fId)) {
+                                soldCounts[k] += items[j].getQuantity();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (int k = 0; k < fCount; k++) {
+                model.food.Food f = foodManager.getFood(k);
+                if (f == null) continue;
+                if (soldCounts[k] > topFoodQty) {
+                    topFoodQty = soldCounts[k];
+                    topFoodName = f.getName();
+                }
+                if (soldCounts[k] < slowFoodQty) {
+                    slowFoodQty = soldCounts[k];
+                    slowFoodName = f.getName();
+                }
+            }
+        }
+        if (slowFoodQty == Integer.MAX_VALUE) slowFoodQty = 0;
+
+        String lower = q.toLowerCase();
+        String reply;
+
+        if ("owner".equalsIgnoreCase(role)) {
+            int fCount = (foodManager != null) ? foodManager.getCount() : 0;
+            model.food.Food[] sortedFoods = new model.food.Food[fCount];
+            int[] sortedUnits = new int[fCount];
+            double[] sortedRev = new double[fCount];
+            int validFoodCount = 0;
+
+            // 1. Collect actual units sold and revenue per dish using primitive arrays
+            if (foodManager != null) {
+                for (int k = 0; k < fCount; k++) {
+                    model.food.Food f = foodManager.getFood(k);
+                    if (f == null) continue;
+                    sortedFoods[validFoodCount] = f;
+                    int units = 0;
+                    double rev = 0.0;
+
+                    if (orderManager != null) {
+                        for (int i = 0; i < orderManager.getCount(); i++) {
+                            model.order.Order o = orderManager.getOrder(i);
+                            if (o == null || "Cancelled".equalsIgnoreCase(o.getStatus())) continue;
+                            model.order.OrderItem[] items = o.getItems();
+                            for (int j = 0; j < o.getItemCount(); j++) {
+                                if (items[j] != null && items[j].getFood() != null
+                                        && f.getFoodId().equalsIgnoreCase(items[j].getFood().getFoodId())) {
+                                    units += items[j].getQuantity();
+                                    rev += items[j].getSubtotal();
+                                }
+                            }
+                        }
+                    }
+                    sortedUnits[validFoodCount] = units;
+                    sortedRev[validFoodCount] = rev;
+                    validFoodCount++;
+                }
+            }
+
+            // 2. Bubble sort dishes by units sold descending (tie-breaker: revenue descending)
+            for (int i = 0; i < validFoodCount - 1; i++) {
+                for (int j = 0; j < validFoodCount - 1 - i; j++) {
+                    boolean needSwap = (sortedUnits[j] < sortedUnits[j + 1])
+                            || (sortedUnits[j] == sortedUnits[j + 1] && sortedRev[j] < sortedRev[j + 1]);
+                    if (needSwap) {
+                        model.food.Food tmpF = sortedFoods[j];
+                        sortedFoods[j] = sortedFoods[j + 1];
+                        sortedFoods[j + 1] = tmpF;
+
+                        int tmpU = sortedUnits[j];
+                        sortedUnits[j] = sortedUnits[j + 1];
+                        sortedUnits[j + 1] = tmpU;
+
+                        double tmpR = sortedRev[j];
+                        sortedRev[j] = sortedRev[j + 1];
+                        sortedRev[j + 1] = tmpR;
+                    }
+                }
+            }
+
+            // 3. Intent detection across time ranges, rankings, inventory, peak hours, and promotions
+            boolean asksToday = lower.contains("today");
+            boolean asksWeek = lower.contains("week");
+            boolean asksMonth = lower.contains("month");
+            boolean asksBest = lower.contains("best") || lower.contains("top") || lower.contains("popular") || lower.contains("rank");
+            boolean asksSlow = lower.contains("slow") || lower.contains("worst") || lower.contains("least")
+                    || lower.contains("lowest") || lower.contains("zero") || lower.contains("not selling");
+            boolean asksStock = lower.contains("stock") || lower.contains("inventory") || lower.contains("ingredient") || lower.contains("restock");
+            boolean asksPeak = lower.contains("peak") || lower.contains("busy") || lower.contains("busiest")
+                    || lower.contains("hour") || lower.contains("quiet") || lower.contains("off-peak") || lower.contains("off peak");
+            boolean asksPromo = lower.contains("promo") || lower.contains("discount") || lower.contains("strategy") || lower.contains("suggest");
+            boolean asksOrder = lower.contains("order") || lower.contains("queue") || lower.contains("pending");
+            boolean asksSale = lower.contains("sale") || lower.contains("revenue") || lower.contains("earn") || lower.contains("money");
+
+            if (asksToday || asksWeek || asksMonth) {
+                java.time.LocalDate today = java.time.LocalDate.now();
+                java.time.LocalDate startDate = asksToday ? today : (asksWeek ? today.minusDays(6) : today.minusDays(29));
+                String periodLabel = asksToday
+                        ? "Today (" + today + ")"
+                        : (asksWeek ? "Last 7 Days (" + startDate + " to " + today + ")" : "Last 30 Days (" + startDate + " to " + today + ")");
+
+                int pOrders = 0, pCompleted = 0, pPending = 0;
+                double pRev = 0.0;
+                if (orderManager != null) {
+                    for (int i = 0; i < orderManager.getCount(); i++) {
+                        model.order.Order o = orderManager.getOrder(i);
+                        if (o == null) continue;
+
+                        java.time.LocalDate orderDate = null;
+                        String created = o.getCreatedAt();
+                        String slotId = o.getPickupSlotId();
+
+                        // 1. Try parsing createdAt ("YYYY-MM-DD..." or "DD/MM/YYYY...")
+                        if (created != null && created.trim().length() >= 10) {
+                            String dStr = created.trim().substring(0, 10);
+                            try {
+                                if (dStr.charAt(4) == '-') {
+                                    orderDate = java.time.LocalDate.parse(dStr);
+                                } else if (dStr.charAt(2) == '/') {
+                                    String[] parts = dStr.split("/");
+                                    orderDate = java.time.LocalDate.of(
+                                        Integer.parseInt(parts[2]),
+                                        Integer.parseInt(parts[1]),
+                                        Integer.parseInt(parts[0])
+                                    );
+                                }
+                            } catch (Exception ignored) {}
+                        }
+
+                        // 2. Fallback: extract date from pickupSlotId (e.g., "P2026120401")
+                        if (orderDate == null && slotId != null && slotId.startsWith("P") && slotId.length() >= 9) {
+                            try {
+                                String ymd = slotId.substring(1, 9);
+                                orderDate = java.time.LocalDate.of(
+                                    Integer.parseInt(ymd.substring(0, 4)),
+                                    Integer.parseInt(ymd.substring(4, 6)),
+                                    Integer.parseInt(ymd.substring(6, 8))
+                                );
+                            } catch (Exception ignored) {}
+                        }
+
+                        if (orderDate != null && !orderDate.isBefore(startDate) && !orderDate.isAfter(today)) {
+                            pOrders++;
+                            String st = o.getStatus() == null ? "" : o.getStatus();
+                            if ("Completed".equalsIgnoreCase(st)) {
+                                pCompleted++;
+                                pRev += o.getTotalAmount();
+                            } else if (!"Cancelled".equalsIgnoreCase(st)) {
+                                pPending++;
+                            }
+                        }
+                    }
+                }
+                double pAvg = pCompleted > 0 ? (pRev / pCompleted) : 0.0;
+                reply = pOrders > 0
+                    ? String.format("Sales Report — %s:\n• Total Orders: %d\n• Completed: %d | Active/Pending: %d\n• Completed Revenue: RM %.2f\n• Average Order Value: RM %.2f",
+                        periodLabel, pOrders, pCompleted, pPending, pRev, pAvg)
+                    : String.format("Sales Report — %s:\nNo orders recorded in this period. (All-time completed revenue: RM %.2f across %d orders.)",
+                        periodLabel, totalRevenue, completedOrders);
+
+            } else if (asksBest) {
+                if (validFoodCount == 0 || sortedUnits[0] == 0) {
+                    reply = "Top-Selling Ranking:\nNo completed item sales recorded yet.";
+                } else {
+                    // Check if owner asked for best seller in a specific category (e.g., "best drink", "top rice")
+                    String targetCat = "";
+                    if (lower.contains("rice")) targetCat = "rice";
+                    else if (lower.contains("noodle")) targetCat = "noodle";
+                    else if (lower.contains("snack")) targetCat = "snack";
+                    else if (lower.contains("drink") || lower.contains("beverage")) targetCat = "drink";
+
+                    if (!targetCat.isEmpty()) {
+                        StringBuilder catRank = new StringBuilder("Top-Selling " + targetCat.toUpperCase() + " Items:\n");
+                        int rank = 0;
+                        for (int i = 0; i < validFoodCount; i++) {
+                            String c = sortedFoods[i].getCategory() == null ? "" : sortedFoods[i].getCategory().toLowerCase();
+                            boolean match = c.contains(targetCat) || ("drink".equals(targetCat) && c.contains("beverage"));
+                            if (match) {
+                                rank++;
+                                catRank.append(String.format("%d. %s — %d sold (RM %.2f)\n",
+                                        rank, sortedFoods[i].getName(), sortedUnits[i], sortedRev[i]));
+                            }
+                        }
+                        reply = rank > 0 ? catRank.toString().trim() : "No menu items found in that category.";
+                    } else {
+                        boolean showAll = lower.contains("all") || lower.contains("full") || lower.contains("every");
+                        int limit = showAll ? validFoodCount : Math.min(3, validFoodCount);
+                        StringBuilder sb = new StringBuilder(showAll ? "Full Menu Sales Ranking:\n" : "Top-Selling Menu Ranking:\n");
+                        for (int i = 0; i < limit; i++) {
+                            if (!showAll && sortedUnits[i] == 0) break;
+                            sb.append(String.format("%d. %s (%s) — %d sold (RM %.2f)\n",
+                                    i + 1, sortedFoods[i].getName(), sortedFoods[i].getCategory(), sortedUnits[i], sortedRev[i]));
+                        }
+                        sb.append(String.format("Action Tip: Bundle #%d (%s) with a popular drink to lift average order value!",
+                                1, sortedFoods[0].getName()));
+                        reply = sb.toString().trim();
+                    }
+                }
+
+            } else if (asksSlow) {
+                if (validFoodCount == 0) {
+                    reply = "Slow-Moving Item Alert:\nNo menu items found.";
+                } else {
+                    StringBuilder zeroItems = new StringBuilder();
+                    int zeroCount = 0;
+                    for (int i = 0; i < validFoodCount; i++) {
+                        if (sortedUnits[i] == 0) {
+                            zeroCount++;
+                            zeroItems.append(String.format("• %s (%s) — RM %.2f [0 sold]\n",
+                                    sortedFoods[i].getName(), sortedFoods[i].getCategory(), sortedFoods[i].getPrice()));
+                        }
+                    }
+
+                    // Also list bottom 3 lowest-selling items (from slowest to slightly higher)
+                    StringBuilder bottomItems = new StringBuilder();
+                    int shownBottom = 0;
+                    for (int i = validFoodCount - 1; i >= 0 && shownBottom < 3; i--) {
+                        bottomItems.append(String.format("• %s (%s) — %d sold (RM %.2f)\n",
+                                sortedFoods[i].getName(), sortedFoods[i].getCategory(), sortedUnits[i], sortedRev[i]));
+                        shownBottom++;
+                    }
+
+                    if (zeroCount > 0 && !lower.contains("bottom") && !lower.contains("lowest")) {
+                        reply = String.format("Slow-Moving & Zero-Sale Alert (%d item(s) with 0 sales):\n%sAction Tip: Run a 15%% trial discount or feature '%s' in a combo deal to kickstart orders.",
+                                zeroCount, zeroItems.toString(), sortedFoods[validFoodCount - 1].getName());
+                    } else {
+                        reply = String.format("Lowest-Selling Menu Items (Bottom %d):\n%sAction Tip: Offer a 15%% lunch-hour discount on '%s' to boost demand.",
+                                shownBottom, bottomItems.toString(), sortedFoods[validFoodCount - 1].getName());
+                    }
+                }
+
+            } else if (asksStock) {
+                if (ingredientManager == null || ingredientManager.getCount() == 0) {
+                    reply = "Ingredient Inventory:\nNo ingredient records found in the system.";
+                } else {
+                    // Check if owner asked about a specific ingredient by name (e.g., "how much chicken left?")
+                    StringBuilder specificIng = new StringBuilder();
+                    for (int i = 0; i < ingredientManager.getCount(); i++) {
+                        model.inventory.Ingredient ing = ingredientManager.getIngredient(i);
+                        if (ing == null || ing.getName() == null) continue;
+                        String ingLower = ing.getName().toLowerCase();
+                        if (lower.contains(ingLower)) {
+                            String status = ing.getQuantity() <= 0
+                                    ? " [OUT OF STOCK]"
+                                    : (ing.getQuantity() <= ing.getReorderLevel() ? " [LOW STOCK - Restock Needed]" : " [OK]");
+                            specificIng.append(String.format("• %s: %.2f %s (Reorder Level: %.2f)%s\n",
+                                    ing.getName(), ing.getQuantity(), ing.getUnit(), ing.getReorderLevel(), status));
+                        }
+                    }
+
+                    if (specificIng.length() > 0) {
+                        reply = "Ingredient Stock Check:\n" + specificIng.toString().trim();
+                    } else if (lower.contains("all") || lower.contains("list") || lower.contains("every")
+                            || lower.contains("have") || lower.contains("my")) {
+                        StringBuilder allInv = new StringBuilder("Full Ingredient Inventory (" + ingredientManager.getCount() + " items):\n");
+                        for (int i = 0; i < ingredientManager.getCount(); i++) {
+                            model.inventory.Ingredient ing = ingredientManager.getIngredient(i);
+                            if (ing != null) {
+                                String flag = ing.getQuantity() <= 0 ? " [OUT OF STOCK]"
+                                        : (ing.getQuantity() <= ing.getReorderLevel() ? " [LOW]" : "");
+                                allInv.append(String.format("• %s: %.2f %s%s\n", ing.getName(), ing.getQuantity(), ing.getUnit(), flag));
+                            }
+                        }
+                        reply = allInv.toString().trim();
+                    } else {
+                        reply = lowStockCount > 0
+                            ? "Inventory Restock Alert (" + lowStockCount + " item(s) at or below reorder level):\n" + lowStockList.toString().trim()
+                            : "Inventory Health: All " + ingredientManager.getCount() + " ingredients are sufficiently stocked above reorder levels.";
+                    }
+                }
+
+            } else if (asksPeak) {
+                int[] hourCounts = new int[24];
+                int activeSlotOrders = 0;
+                if (orderManager != null) {
+                    for (int i = 0; i < orderManager.getCount(); i++) {
+                        model.order.Order o = orderManager.getOrder(i);
+                        if (o == null || "Cancelled".equalsIgnoreCase(o.getStatus())) continue;
+                        String slotId = o.getPickupSlotId();
+                        if (slotId != null && slotId.startsWith("P2026") && slotId.length() >= 11) {
+                            try {
+                                int slotNum = Integer.parseInt(slotId.substring(9, 11));
+                                int h = (9 * 60 + (slotNum - 1) * 15) / 60;
+                                if (h >= 0 && h < 24) {
+                                    hourCounts[h]++;
+                                    activeSlotOrders++;
+                                }
+                            } catch (NumberFormatException ignored) {}
+                        }
+                    }
+                }
+
+                int peakH = 12;
+                int quietH = 15;
+                for (int h = 9; h <= 17; h++) {
+                    if (hourCounts[h] > hourCounts[peakH]) peakH = h;
+                    if (hourCounts[h] < hourCounts[quietH]) quietH = h;
+                }
+
+                boolean asksQuiet = lower.contains("quiet") || lower.contains("off-peak") || lower.contains("off peak") || lower.contains("slowest hour") || lower.contains("least busy");
+                boolean asksBreakdown = lower.contains("all") || lower.contains("breakdown") || lower.contains("hourly") || lower.contains("every");
+
+                if (asksQuiet) {
+                    reply = String.format("Quietest / Off-Peak Pickup Window:\n• Slowest Window: %02d:00 - %02d:59 (%d orders)\n• Action Tip: Launch a Happy Hour 10%% discount during %02d:00 - %02d:59 to attract afternoon students!",
+                            quietH, quietH, hourCounts[quietH], quietH, quietH);
+                } else if (asksBreakdown) {
+                    StringBuilder hourly = new StringBuilder("Hourly Pickup Distribution (09:00 - 17:59):\n");
+                    for (int h = 9; h <= 17; h++) {
+                        String tag = (h == peakH && hourCounts[h] > 0) ? " [PEAK]" : "";
+                        hourly.append(String.format("• %02d:00 - %02d:59: %d order(s)%s\n", h, h, hourCounts[h], tag));
+                    }
+                    reply = hourly.toString().trim();
+                } else {
+                    reply = String.format("Peak Hour & Kitchen Load:\n• Busiest Pickup Window: %02d:00 - %02d:59 (%d orders)\n• Quietest Window: %02d:00 - %02d:59 (%d orders)\n• Current Pending Queue: %d order(s)\n• Tip: Prepare bestsellers ahead of %02d:00 and run Happy Hour deals during off-peak hours.",
+                            peakH, peakH, hourCounts[peakH], quietH, quietH, hourCounts[quietH], pendingOrders, peakH);
+                }
+
+            } else if (asksPromo) {
+                // 1. Read live active discounts directly from DiscountManager in memory (with discounts.txt fallback)
+                StringBuilder liveActivePromos = new StringBuilder();
+                int liveActiveCount = 0;
+
+                if (discountManager != null && discountManager.getCount() > 0) {
+                    for (int i = 0; i < discountManager.getCount(); i++) {
+                        model.discount.Discount d = discountManager.getDiscountByIndex(i);
+                        if (d == null || !d.isActive()) continue;
+
+                        liveActiveCount++;
+                        String pName = d.getName() != null ? d.getName().trim() : "Promotion";
+                        String pType = d.getType() != null ? d.getType().trim() : "";
+                        double pVal = d.getDiscountValue();
+                        double pMin = d.getMinimumSpend();
+                        String pTargetRaw = d.getFoodId() != null ? d.getFoodId().trim() : "";
+
+                        String resolvedTarget = pTargetRaw;
+                        if (foodManager != null && !pTargetRaw.isEmpty()
+                                && !"All".equalsIgnoreCase(pTargetRaw) && !"All Foods".equalsIgnoreCase(pTargetRaw)) {
+                            for (int k = 0; k < foodManager.getCount(); k++) {
+                                model.food.Food f = foodManager.getFood(k);
+                                if (f != null && f.getFoodId() != null && f.getFoodId().equalsIgnoreCase(pTargetRaw)) {
+                                    resolvedTarget = f.getName();
+                                    break;
+                                }
+                            }
+                        }
+
+                        String targetText = (!resolvedTarget.isEmpty() && !"All".equalsIgnoreCase(resolvedTarget) && !"All Foods".equalsIgnoreCase(resolvedTarget))
+                                ? " — Applies to: " + resolvedTarget : " — Applies to: All Foods";
+                        String minText = (pMin > 0)
+                                ? String.format(" (Min Spend: RM %.2f)", pMin) : "";
+
+                        boolean isPercent = "ITEM".equalsIgnoreCase(pType) || "ORDER".equalsIgnoreCase(pType) || pType.toLowerCase().contains("percent");
+                        String cleanVal = (pVal == Math.floor(pVal)) ? String.valueOf((int) pVal) : String.valueOf(pVal);
+
+                        if (pName.contains("%") || pName.toLowerCase().contains("off")) {
+                            liveActivePromos.append("• ").append(pName).append(targetText).append(minText).append("\n");
+                        } else if ("BUNDLE".equalsIgnoreCase(pType)) {
+                            if (pVal > 0 && !pName.contains("RM") && !pName.contains("%")) {
+                                liveActivePromos.append(String.format("• %s (Bundle Price: RM %.2f)\n", pName, pVal));
+                            } else {
+                                liveActivePromos.append("• ").append(pName).append("\n");
+                            }
+                        } else if (isPercent && pVal > 0) {
+                            liveActivePromos.append(String.format("• %s (%s%% OFF)%s%s\n", pName, cleanVal, targetText, minText));
+                        } else if (pVal > 0) {
+                            liveActivePromos.append(String.format("• %s (RM %.2f OFF)%s%s\n", pName, pVal, targetText, minText));
+                        } else {
+                            liveActivePromos.append("• ").append(pName).append(targetText).append(minText).append("\n");
+                        }
+                    }
+                } else {
+                    java.io.File dFile = new java.io.File("Data/discounts.txt");
+                    if (!dFile.exists()) dFile = new java.io.File("SmartBite/Data/discounts.txt");
+                    if (!dFile.exists()) dFile = new java.io.File("discounts.txt");
+                    if (dFile.exists()) {
+                        try (BufferedReader br = new BufferedReader(new FileReader(dFile))) {
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                String[] parts = line.split("\\|");
+                                if (parts.length > 6 && "true".equalsIgnoreCase(parts[6].trim())) {
+                                    liveActiveCount++;
+                                    String pName = parts[1].trim();
+                                    String pType = parts.length > 2 ? parts[2].trim() : "";
+                                    String pVal = parts.length > 3 ? parts[3].trim() : "0";
+                                    String pTargetRaw = parts.length > 4 ? parts[4].trim() : "";
+                                    String pMin = parts.length > 5 ? parts[5].trim() : "0";
+                                    String cleanVal = pVal.endsWith(".0") ? pVal.substring(0, pVal.length() - 2) : pVal;
+                                    boolean isPercent = "ITEM".equalsIgnoreCase(pType) || "ORDER".equalsIgnoreCase(pType) || pType.toLowerCase().contains("percent");
+                                    if ("BUNDLE".equalsIgnoreCase(pType)) {
+                                        String bundlePrice = (parts.length > 8 && !parts[8].trim().isEmpty()) ? parts[8].trim() : "";
+                                        if (!bundlePrice.isEmpty() && !"0".equals(bundlePrice) && !"0.0".equals(bundlePrice)) {
+                                            liveActivePromos.append(String.format("• %s (Bundle Price: RM %s)\n", pName, bundlePrice));
+                                        } else {
+                                            liveActivePromos.append("• ").append(pName).append("\n");
+                                        }
+                                    } else if (isPercent && !"0".equals(cleanVal)) {
+                                        liveActivePromos.append(String.format("• %s (%s%% OFF)\n", pName, cleanVal));
+                                    } else {
+                                        liveActivePromos.append("• ").append(pName).append("\n");
+                                    }
+                                }
+                            }
+                        } catch (IOException ignored) {}
+                    }
+                }
+                                
+                // 2. Match SmartPromotionRecommendation logic
+                String slowItemName = "Mee Goreng";
+                int slowItemSold = Integer.MAX_VALUE;
+                String bestMainName = "Nasi Lemak";
+                String bestDrinkName = "Iced Milo";
+                double bestBundleSave = 1.10;
+
+                if (foodManager != null && foodManager.getCount() > 0) {
+                    int fc = foodManager.getCount();
+                    int[] unitsSold = new int[fc];
+                    if (orderManager != null) {
+                        for (int i = 0; i < orderManager.getCount(); i++) {
+                            model.order.Order o = orderManager.getOrder(i);
+                            if (o == null || "Cancelled".equalsIgnoreCase(o.getStatus())) continue;
+                            model.order.OrderItem[] items = o.getItems();
+                            for (int j = 0; j < o.getItemCount(); j++) {
+                                if (items[j] == null || items[j].getFood() == null) continue;
+                                String fId = items[j].getFood().getFoodId();
+                                for (int k = 0; k < fc; k++) {
+                                    model.food.Food f = foodManager.getFood(k);
+                                    if (f != null && f.getFoodId().equalsIgnoreCase(fId)) {
+                                        unitsSold[k] += items[j].getQuantity();
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    for (int k = 0; k < fc; k++) {
+                        model.food.Food f = foodManager.getFood(k);
+                        if (f == null || !f.isAvailable()) continue;
+                        String cat = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
+                        if ((cat.contains("rice") || cat.contains("noodle")) && unitsSold[k] < slowItemSold) {
+                            slowItemSold = unitsSold[k];
+                            slowItemName = f.getName();
+                        }
+                    }
+                    if (slowItemSold == Integer.MAX_VALUE) slowItemSold = 0;
+
+                    int topMainUnits = -1;
+                    double topMainPrice = 7.50;
+                    int topDrinkUnits = -1;
+                    double topDrinkPrice = 3.50;
+                    for (int k = 0; k < fc; k++) {
+                        model.food.Food f = foodManager.getFood(k);
+                        if (f == null || !f.isAvailable()) continue;
+                        String cat = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
+                        if ((cat.contains("rice") || cat.contains("noodle")) && unitsSold[k] > topMainUnits) {
+                            topMainUnits = unitsSold[k];
+                            bestMainName = f.getName();
+                            topMainPrice = f.getPrice();
+                        } else if ((cat.contains("drink") || cat.contains("beverage")) && unitsSold[k] > topDrinkUnits) {
+                            topDrinkUnits = unitsSold[k];
+                            bestDrinkName = f.getName();
+                            topDrinkPrice = f.getPrice();
+                        }
+                    }
+                    bestBundleSave = Math.round((topMainPrice + topDrinkPrice) * 0.10 * 10.0) / 10.0;
+                    if (bestBundleSave < 0.50) bestBundleSave = 1.00;
+                }
+
+                double avgOrder = completedOrders > 0 ? (totalRevenue / completedOrders) : 10.0;
+                double minSpend = Math.max(15.0, Math.ceil((avgOrder * 1.4) / 5.0) * 5.0);
+
+                // 3. Detect whether owner asks for CURRENTLY ACTIVE promos vs NEW PROMO IDEAS
+                boolean asksCurrentActive = lower.contains("active") || lower.contains("current")
+                        || lower.contains("running") || lower.contains("ongoing") || lower.contains("on going")
+                        || lower.contains("existing") || lower.contains("have give") || lower.contains("i give")
+                        || lower.contains("i gave") || lower.contains("given") || lower.contains("already")
+                        || lower.contains("my promo") || lower.contains("my discount");
+                boolean asksBundlePromo = lower.contains("bundle") || lower.contains("combo") || lower.contains("pair");
+                boolean asksSlowPromo = lower.contains("slow") || lower.contains("zero") || lower.contains("boost");
+
+                if (asksCurrentActive) {
+                    reply = liveActiveCount > 0
+                            ? String.format("Currently Active Promotions (%d):\n%s\n(Note: Smart AI Recommendation cards activated on this dashboard also apply automatically at checkout.)",
+                                liveActiveCount, liveActivePromos.toString().trim())
+                            : "No manual discounts are currently active in discounts.txt. Any Smart AI Recommendation card you activated below will still apply at checkout!";
+                } else if (asksBundlePromo) {
+                    reply = String.format("Smart Bundle Promotion Idea:\n• Pair '%s' + '%s' with RM %.2f OFF (10%% bundle savings) to increase multi-item checkouts.",
+                            bestMainName, bestDrinkName, bestBundleSave);
+                } else if (asksSlowPromo) {
+                    reply = String.format("Slow-Moving Item Promotion Idea:\n• Offer 15%% OFF on '%s' (currently %d sold) during peak lunch hours to boost initial trial orders.",
+                            slowItemName, slowItemSold);
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(String.format("Recommended Promotions Tailored to Your Stall:\n1. Slow-Moving Food Promotion: 15%% OFF on '%s' (currently %d sold) to boost trial orders.\n2. Smart Bundle Deal: Combine '%s' + '%s' for RM %.2f OFF.\n3. Order Value Threshold: 10%% OFF for orders above RM %.0f (just above your RM %.2f average order).",
+                            slowItemName, slowItemSold, bestMainName, bestDrinkName, bestBundleSave, minSpend, avgOrder));
+
+                    if (liveActiveCount > 0) {
+                        sb.append(String.format("\n\nCurrently Active Discounts (%d):\n%s",
+                                liveActiveCount, liveActivePromos.toString().trim()));
+                    }
+                    reply = sb.toString();
+                }
+            } else if (asksSale) {
+                double avgOrder = completedOrders > 0 ? (totalRevenue / completedOrders) : 0.0;
+                double pendingRev = 0.0;
+                int cancelledCount = 0;
+                double cancelledRev = 0.0;
+
+                if (orderManager != null) {
+                    for (int i = 0; i < orderManager.getCount(); i++) {
+                        model.order.Order o = orderManager.getOrder(i);
+                        if (o == null) continue;
+                        String st = o.getStatus() == null ? "" : o.getStatus();
+                        if ("Cancelled".equalsIgnoreCase(st)) {
+                            cancelledCount++;
+                            cancelledRev += o.getTotalAmount();
+                        } else if (!"Completed".equalsIgnoreCase(st)) {
+                            pendingRev += o.getTotalAmount();
+                        }
+                    }
+                }
+
+                // Find highest-revenue generating dish
+                String topRevDish = "N/A";
+                double topDishRev = 0.0;
+                for (int i = 0; i < validFoodCount; i++) {
+                    if (sortedRev[i] > topDishRev) {
+                        topDishRev = sortedRev[i];
+                        topRevDish = sortedFoods[i].getName();
+                    }
+                }
+
+                if (lower.contains("average") || lower.contains("avg")) {
+                    reply = String.format("Average Order Value (AOV):\n• Current AOV: RM %.2f across %d completed orders\n• Tip: Offer a bundle deal slightly above RM %.2f to lift average basket size!",
+                            avgOrder, completedOrders, avgOrder);
+                } else if (lower.contains("dish") || lower.contains("food") || lower.contains("item") || lower.contains("by food")) {
+                    StringBuilder revRank = new StringBuilder("Revenue Breakdown by Dish:\n");
+                    int limit = Math.min(5, validFoodCount);
+                    for (int i = 0; i < limit; i++) {
+                        if (sortedUnits[i] == 0) break;
+                        revRank.append(String.format("%d. %s — RM %.2f (%d sold)\n",
+                                i + 1, sortedFoods[i].getName(), sortedRev[i], sortedUnits[i]));
+                    }
+                    reply = revRank.toString().trim();
+                } else {
+                    reply = String.format(
+                        "Live Sales & Revenue Report (All-Time):\n• Completed Revenue: RM %.2f (%d completed orders)\n• Pending/In-Progress Revenue: RM %.2f (%d active orders)\n• Average Order Value: RM %.2f\n• Highest Revenue Dish: %s (RM %.2f)%s",
+                        totalRevenue, completedOrders, pendingRev, pendingOrders, avgOrder, topRevDish, topDishRev,
+                        cancelledCount > 0 ? String.format("\n• Cancelled Orders: %d (RM %.2f missed)", cancelledCount, cancelledRev) : ""
+                    );
+                }
+
+            } else if (asksOrder) {
+                int cancelledCount = 0;
+                StringBuilder pendingDetails = new StringBuilder();
+                int shownPending = 0;
+
+                if (orderManager != null) {
+                    for (int i = 0; i < orderManager.getCount(); i++) {
+                        model.order.Order o = orderManager.getOrder(i);
+                        if (o == null) continue;
+                        String st = o.getStatus() == null ? "" : o.getStatus();
+                        if ("Cancelled".equalsIgnoreCase(st)) {
+                            cancelledCount++;
+                        } else if (!"Completed".equalsIgnoreCase(st)) {
+                            if (shownPending < 5) {
+                                pendingDetails.append(String.format("• %s [%s] — RM %.2f (Slot: %s)\n",
+                                        o.getOrderId(), st, o.getTotalAmount(),
+                                        o.getPickupSlotId() == null ? "N/A" : o.getPickupSlotId()));
+                                shownPending++;
+                            }
+                        }
+                    }
+                }
+
+                double completionRate = totalOrders > 0 ? (completedOrders * 100.0 / totalOrders) : 0.0;
+
+                if (lower.contains("pending") || lower.contains("queue") || lower.contains("active") || lower.contains("list")) {
+                    reply = pendingOrders > 0
+                            ? String.format("Active / Pending Kitchen Queue (%d order(s)):\n%s",
+                                pendingOrders, pendingDetails.toString().trim())
+                            : "Active / Pending Kitchen Queue:\nAll caught up! There are 0 pending orders right now.";
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(String.format("Order Queue & Fulfillment Status:\n• Total Orders: %d\n• Pending / Preparing: %d\n• Completed: %d (%.1f%% completion rate)\n• Cancelled: %d",
+                            totalOrders, pendingOrders, completedOrders, completionRate, cancelledCount));
+                    if (pendingOrders > 0) {
+                        sb.append("\n\nNext Up in Queue:\n").append(pendingDetails.toString().trim());
+                    }
+                    reply = sb.toString();
+                }
+
+            } else {
+                String topName = (validFoodCount > 0) ? sortedFoods[0].getName() : "N/A";
+                int topQty = (validFoodCount > 0) ? sortedUnits[0] : 0;
+                String lowName = (validFoodCount > 0) ? sortedFoods[validFoodCount - 1].getName() : "N/A";
+                int lowQty = (validFoodCount > 0) ? sortedUnits[validFoodCount - 1] : 0;
+                reply = String.format(
+                    "SmartBite Business Overview:\n• Completed Revenue: RM %.2f (%d completed orders)\n• #1 Best Seller: %s (%d sold)\n• Slowest Item: %s (%d sold)\n• Low-Stock Alerts: %d item(s)\nTry asking: 'today sales', 'this week revenue', 'top 3 best sellers', 'zero sales', 'peak hour', or 'all inventory'.",
+                    totalRevenue, completedOrders, topName, topQty, lowName, lowQty, lowStockCount
+                );
+            }
+       } else {
+            // Collect only currently AVAILABLE food items for students using pure arrays
+            StringBuilder availableMenu = new StringBuilder();
+            StringBuilder budgetMatches = new StringBuilder();
+            StringBuilder categoryMatches = new StringBuilder();
+            StringBuilder bothMatches = new StringBuilder();
+            StringBuilder keywordMatches = new StringBuilder();
+            StringBuilder milkAlternatives = new StringBuilder();
+
+            int maxFoods = (foodManager != null) ? foodManager.getCount() : 0;
+            model.food.Food[] availableFoods = new model.food.Food[maxFoods];
+            int availableCount = 0;
+
+            String requestedCategory = "";
+            String excludedCategory = "";
+
+            boolean isNegative = lower.contains("dont want") || lower.contains("don't want")
+                    || lower.contains("do not want") || lower.contains("no ")
+                    || lower.contains("not ") || lower.contains("without") || lower.contains("wihout")
+                    || lower.contains("except") || lower.contains("exclude");
+
+            boolean wantsRice = lower.contains("rice");
+            boolean wantsNoodle = lower.contains("noodle");
+            boolean wantsSnack = lower.contains("snack");
+            boolean wantsDrink = lower.contains("drink") || lower.contains("beverage");
+
+            // Detect any "or" / "/" single-choice pattern (e.g., "rice or snack", "spicy or sweet", "chicken or milo")
+            boolean isOrChoice = lower.contains(" or ") || lower.contains("/") || lower.contains("either ");
+
+            boolean hasExplicitComboWord = lower.contains("pack") || lower.contains("combo") || lower.contains("set meal");
+
+            // Check if student wants a multi-item combo/pack (supports 2, 3, or 4 categories, even with "without X")
+            boolean isComboRequest = !isOrChoice && (
+                    hasExplicitComboWord
+                    || (!isNegative && (
+                            ((wantsRice || wantsNoodle) && (wantsDrink || wantsSnack))
+                            || (wantsRice && wantsNoodle)
+                            || (wantsDrink && wantsSnack)
+                    ))
+            );
+
+            // Collect ALL mentioned categories joined by "/" (supports any 2, 3, or 4 categories with "or")
+            String targetCat = "";
+            if (wantsRice) targetCat += (targetCat.isEmpty() ? "" : "/") + "rice";
+            if (wantsNoodle) targetCat += (targetCat.isEmpty() ? "" : "/") + "noodle";
+            if (wantsSnack) targetCat += (targetCat.isEmpty() ? "" : "/") + "snack";
+            if (wantsDrink) targetCat += (targetCat.isEmpty() ? "" : "/") + "drink";
+
+            if (!targetCat.isEmpty()) {
+                if (isNegative) {
+                    excludedCategory = targetCat;
+                } else {
+                    requestedCategory = targetCat;
+                }
+            }
+            
+
+            // Detect budget limit if student mentions a number like "10", "rm10", or "RM 8.50"
+           
+            double budgetLimit = -1;
+            if (lower.contains("rm") || lower.contains("budget") || lower.contains("under")
+                    || lower.contains("below") || lower.contains("cheap") || isComboRequest) {
+                String numStr = "";
+                boolean foundDigit = false;
+                for (int i = 0; i < lower.length(); i++) {
+                    char ch = lower.charAt(i);
+                    if ((ch >= '0' && ch <= '9') || (foundDigit && ch == '.')) {
+                        numStr += ch;
+                        foundDigit = true;
+                    } else if (foundDigit) {
+                        break;
+                    }
+                }
+                if (!numStr.isEmpty()) {
+                    try {
+                        budgetLimit = Double.parseDouble(numStr);
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+
+            String[] words = lower.replaceAll("[^a-z0-9 ]", " ").split("\\s+");
+
+            if (foodManager != null) {
+            // 1. Collect all available & non-excluded foods first
+            for (int i = 0; i < foodManager.getCount(); i++) {
+                model.food.Food f = foodManager.getFood(i);
+                if (f == null || !f.isAvailable() || !f.isManualAvailable() || !f.isStockAvailable()) continue;
+
+                String cat = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
+                boolean isExcluded = false;
+                if (!excludedCategory.isEmpty()) {
+                    String[] exCats = excludedCategory.split("/");
+                    for (int eIdx = 0; eIdx < exCats.length; eIdx++) {
+                        if (cat.contains(exCats[eIdx]) || ("drink".equals(exCats[eIdx]) && cat.contains("beverage"))) {
+                            isExcluded = true;
+                            break;
+                        }
+                    }
+                }
+                if (isExcluded) continue;
+                availableFoods[availableCount++] = f;
+            }
+
+            // 2. Sort availableFoods by Category first (Rice -> Noodles -> Snacks -> Drinks),
+            //    then by Price from cheapest to most expensive (Pure Java Bubble Sort, no java.util)
+            for (int i = 0; i < availableCount - 1; i++) {
+                for (int j = 0; j < availableCount - 1 - i; j++) {
+                    String catA = availableFoods[j].getCategory() == null ? "" : availableFoods[j].getCategory().toLowerCase();
+                    String catB = availableFoods[j + 1].getCategory() == null ? "" : availableFoods[j + 1].getCategory().toLowerCase();
+
+                    int rankA = catA.contains("rice") ? 1 : (catA.contains("noodle") ? 2 : (catA.contains("snack") ? 3 : 4));
+                    int rankB = catB.contains("rice") ? 1 : (catB.contains("noodle") ? 2 : (catB.contains("snack") ? 3 : 4));
+
+                    boolean needSwap = false;
+                    if (rankA > rankB) {
+                        needSwap = true;
+                    } else if (rankA == rankB && availableFoods[j].getPrice() > availableFoods[j + 1].getPrice()) {
+                        needSwap = true;
+                    }
+
+                    if (needSwap) {
+                        model.food.Food tempFood = availableFoods[j];
+                        availableFoods[j] = availableFoods[j + 1];
+                        availableFoods[j + 1] = tempFood;
+                    }
+                }
+            }
+
+            // 3. Process all sorted foods for menu, budget, category, and keyword matching
+            for (int i = 0; i < availableCount; i++) {
+                model.food.Food f = availableFoods[i];
+                String nameLower = f.getName() == null ? "" : f.getName().toLowerCase();
+                String descLower = f.getDescription() == null ? "" : f.getDescription().toLowerCase();
+                String cat = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
+                    String line = String.format("• %s (%s) — RM %.2f\n", f.getName(), f.getCategory(), f.getPrice());
+                    availableMenu.append(line);
+
+                    boolean matchesBudget = (budgetLimit > 0 && f.getPrice() <= budgetLimit);
+                    if (matchesBudget) {
+                        budgetMatches.append(line);
+                    }
+
+                    // Match ANY requested category (works for single category or "X or Y" / "X or Y or Z")
+                    boolean matchesCategory = false;
+                    if (!requestedCategory.isEmpty()) {
+                        String[] reqCats = requestedCategory.split("/");
+                        for (int rIdx = 0; rIdx < reqCats.length; rIdx++) {
+                            if (cat.contains(reqCats[rIdx]) || ("drink".equals(reqCats[rIdx]) && cat.contains("beverage"))) {
+                                matchesCategory = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (matchesCategory) {
+                        categoryMatches.append(line);
+                    }
+                    if (matchesBudget && matchesCategory) {
+                        bothMatches.append(line);
+                    }
+
+                    // Match spicy synonyms (works alone or in "spicy or sweet")
+                    if (lower.contains("spicy") || lower.contains("hot") || lower.contains("pedas")) {
+                        if (nameLower.contains("sambal") || descLower.contains("sambal")
+                                || descLower.contains("fiery") || descLower.contains("chili")
+                                || nameLower.contains("curry") || descLower.contains("curry")
+                                || nameLower.contains("rendang") || descLower.contains("spicy")) {
+                            if (keywordMatches.indexOf(line) == -1) {
+                                keywordMatches.append(line);
+                            }
+                        }
+                    }
+
+                    // Match sweet synonyms (works alone or in "spicy or sweet")
+                    if (lower.contains("sweet") || lower.contains("dessert") || lower.contains("manis")) {
+                        if (nameLower.contains("milo") || nameLower.contains("teh tarik")
+                                || nameLower.contains("juice") || nameLower.contains("lemon tea")
+                                || descLower.contains("sweet") || descLower.contains("chocolate")
+                                || descLower.contains("honey") || descLower.contains("condensed")) {
+                            if (keywordMatches.indexOf(line) == -1) {
+                                keywordMatches.append(line);
+                            }
+                        }
+                    }
+
+                    // Match any food/ingredient words (also supports "chicken or egg", "milo or juice", etc.)
+                    for (String w : words) {
+                        if (w.length() < 3) continue;
+                        if (w.equals("want") || w.equals("have") || w.equals("which") || w.equals("one")
+                                || w.equals("should") || w.equals("buy") || w.equals("can") || w.equals("what")
+                                || w.equals("the") || w.equals("for") || w.equals("with") || w.equals("any")
+                                || w.equals("give") || w.equals("show") || w.equals("food") || w.equals("meal")
+                                || w.equals("menu") || w.equals("recommend") || w.equals("suggestion")
+                                || w.equals("budget") || w.equals("under") || w.equals("below") || w.equals("cheap")
+                                || w.equals("dont") || w.equals("not") || w.equals("either") || w.equals("neither")
+                                || w.equals("help") || w.equals("pack") || w.equals("include") || w.equals("and")
+                                || w.equals("lunch") || w.equals("luanch") || w.equals("dinner") || w.equals("combo")
+                                || w.equals("rice") || w.equals("noodle") || w.equals("noodles")
+                                || w.equals("snack") || w.equals("snacks") || w.equals("drink") || w.equals("drinks")) {
+                            continue;
+                        }
+                        if (nameLower.contains(w) || descLower.contains(w)) {
+                            if (keywordMatches.indexOf(line) == -1) {
+                                keywordMatches.append(line);
+                            }
+                        }
+                    }
+
+                    // If student mixes a category AND a specific item with "or" (e.g., "rice or milo")
+                    if (isOrChoice && matchesCategory && keywordMatches.length() > 0) {
+                        if (keywordMatches.indexOf(line) == -1) {
+                            keywordMatches.append(line);
+                        }
+                    }
+
+                    if (nameLower.contains("teh tarik") || nameLower.contains("milo") || descLower.contains("milk") || descLower.contains("condensed")) {
+                        milkAlternatives.append(line);
+                    }
+                }
+            }
+
+            String excludeNote = excludedCategory.isEmpty() ? "" : " (excluding " + excludedCategory + "s)";
+
+            if (lower.contains("promo") || lower.contains("discount") || lower.contains("deal") || lower.contains("offer")) {
+                reply = activePromos > 0
+                    ? "Active SmartBite Promotions:\n" + promoList.toString().trim() + "\nDiscounts are applied automatically at checkout!"
+                    : "No active promotions right now, but most of our student meals are under RM 10.00!";
+            } else if (isComboRequest) {
+                boolean wantsCheapest = lower.contains("cheapest") || lower.contains("lowest") || lower.contains("budget") || lower.contains("most affordable");
+                boolean wantsExpensive = lower.contains("expensive") || lower.contains("priciest") || lower.contains("highest");
+                model.food.Food[] riceArr = new model.food.Food[availableCount];
+                model.food.Food[] noodleArr = new model.food.Food[availableCount];
+                model.food.Food[] snackArr = new model.food.Food[availableCount];
+                model.food.Food[] drinkArr = new model.food.Food[availableCount];
+                int riceCount = 0, noodleCount = 0, snackCount = 0, drinkCount = 0;
+
+                for (int i = 0; i < availableCount; i++) {
+                    model.food.Food f = availableFoods[i];
+                    String c = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
+                    if (c.contains("rice")) riceArr[riceCount++] = f;
+                    else if (c.contains("noodle")) noodleArr[noodleCount++] = f;
+                    else if (c.contains("snack")) snackArr[snackCount++] = f;
+                    else if (c.contains("drink") || c.contains("beverage")) drinkArr[drinkCount++] = f;
+                }
+
+                model.food.Food[][] buckets = new model.food.Food[4][availableCount];
+                int[] bucketSizes = new int[4];
+                int bucketCount = 0;
+
+                if (wantsRice && riceCount > 0) {
+                    buckets[bucketCount] = riceArr;
+                    bucketSizes[bucketCount++] = riceCount;
+                }
+                if (wantsNoodle && noodleCount > 0) {
+                    buckets[bucketCount] = noodleArr;
+                    bucketSizes[bucketCount++] = noodleCount;
+                }
+                if (wantsSnack && snackCount > 0) {
+                    buckets[bucketCount] = snackArr;
+                    bucketSizes[bucketCount++] = snackCount;
+                }
+                if (wantsDrink && drinkCount > 0) {
+                    buckets[bucketCount] = drinkArr;
+                    bucketSizes[bucketCount++] = drinkCount;
+                }
+
+                // If student only said "pack rm20 lunch without X" without naming specific categories,
+                // automatically pick up to 2 remaining non-excluded categories to form a combo!
+                if (bucketCount < 2) {
+                    bucketCount = 0;
+                    model.food.Food[] mainArr = new model.food.Food[riceCount + noodleCount];
+                    int mainCount = 0;
+                    for (int i = 0; i < riceCount; i++) mainArr[mainCount++] = riceArr[i];
+                    for (int i = 0; i < noodleCount; i++) mainArr[mainCount++] = noodleArr[i];
+
+                    if (mainCount > 0) {
+                        buckets[bucketCount] = mainArr;
+                        bucketSizes[bucketCount++] = mainCount;
+                    }
+                    if (drinkCount > 0 && bucketCount < 2) {
+                        buckets[bucketCount] = drinkArr;
+                        bucketSizes[bucketCount++] = drinkCount;
+                    }
+                    if (snackCount > 0 && bucketCount < 2) {
+                        buckets[bucketCount] = snackArr;
+                        bucketSizes[bucketCount++] = snackCount;
+                    }
+                    // If main (rice + noodles) was excluded (e.g., "pack without rice or noodles"),
+                    // combine remaining Snack + Drink as the combo!
+                    if (bucketCount < 2 && snackCount > 0 && drinkCount > 0) {
+                        bucketCount = 0;
+                        buckets[bucketCount] = snackArr;
+                        bucketSizes[bucketCount++] = snackCount;
+                        buckets[bucketCount] = drinkArr;
+                        bucketSizes[bucketCount++] = drinkCount;
+                    }
+                
+                // If BOTH drink and snack were excluded (e.g., "pack rm20 lunch without drink and snack"),
+                    // pair Rice + Noodles together as a 2-main combo!
+                    if (bucketCount < 2 && riceCount > 0 && noodleCount > 0) {
+                        bucketCount = 0;
+                        buckets[bucketCount] = riceArr;
+                        bucketSizes[bucketCount++] = riceCount;
+                        buckets[bucketCount] = noodleArr;
+                        bucketSizes[bucketCount++] = noodleCount;
+                    }
+                }
+                int maxCombos = 200;
+                model.food.Food[][] combos = new model.food.Food[maxCombos][bucketCount];
+                int comboListSize = 0;
+
+                if (bucketCount >= 2 && bucketSizes[0] > 0) {
+                    for (int i = 0; i < bucketSizes[0] && comboListSize < maxCombos; i++) {
+                        combos[comboListSize][0] = buckets[0][i];
+                        comboListSize++;
+                    }
+
+                    for (int b = 1; b < bucketCount; b++) {
+                        model.food.Food[][] nextCombos = new model.food.Food[maxCombos][bucketCount];
+                        int nextSize = 0;
+                        for (int cIdx = 0; cIdx < comboListSize && nextSize < maxCombos; cIdx++) {
+                            for (int itemIdx = 0; itemIdx < bucketSizes[b] && nextSize < maxCombos; itemIdx++) {
+                                for (int k = 0; k < b; k++) {
+                                    nextCombos[nextSize][k] = combos[cIdx][k];
+                                }
+                                nextCombos[nextSize][b] = buckets[b][itemIdx];
+                                nextSize++;
+                            }
+                        }
+                        combos = nextCombos;
+                        comboListSize = nextSize;
+                    }
+                }
+
+                // 1. Pure Java Bubble Sort on combos by total price (ascending by default/cheapest, descending if expensive)
+                for (int i = 0; i < comboListSize - 1; i++) {
+                    for (int j = 0; j < comboListSize - 1 - i; j++) {
+                        double totalA = 0;
+                        double totalB = 0;
+                        for (int b = 0; b < bucketCount; b++) {
+                            totalA += combos[j][b].getPrice();
+                            totalB += combos[j + 1][b].getPrice();
+                        }
+                        boolean needSwap = wantsExpensive ? (totalA < totalB) : (totalA > totalB);
+                        if (needSwap) {
+                            model.food.Food[] tempCombo = combos[j];
+                            combos[j] = combos[j + 1];
+                            combos[j + 1] = tempCombo;
+                        }
+                    }
+                }
+
+                // 2. Build formatted combo lines from the sorted combos
+                StringBuilder validCombos = new StringBuilder();
+                String cheapestCombo = "";
+                double cheapestTotal = Double.MAX_VALUE;
+                int shownCount = 0;
+                int maxToShow = (wantsCheapest || wantsExpensive) ? 3 : 5;
+
+                for (int c = 0; c < comboListSize; c++) {
+                    double comboTotal = 0;
+                    StringBuilder comboLine = new StringBuilder("• ");
+                    for (int b = 0; b < bucketCount; b++) {
+                        if (b > 0) comboLine.append(" + ");
+                        comboLine.append(String.format("%s (RM %.2f)", combos[c][b].getName(), combos[c][b].getPrice()));
+                        comboTotal += combos[c][b].getPrice();
+                    }
+                    comboLine.append(String.format(" = RM %.2f\n", comboTotal));
+
+                    if (comboTotal < cheapestTotal) {
+                        cheapestTotal = comboTotal;
+                        cheapestCombo = comboLine.toString().trim();
+                    }
+
+                    if (budgetLimit <= 0 || comboTotal <= budgetLimit) {
+                        if (shownCount < maxToShow) {
+                            validCombos.append(comboLine.toString());
+                            shownCount++;
+                        }
+                    }
+                }
+
+                // 3. Output sorted results with matching title
+                if (validCombos.length() > 0) {
+                    String title = "Recommended Meal Combos";
+                    if (wantsCheapest) title = "Cheapest Meal Combos (Lowest to Highest)";
+                    else if (wantsExpensive) title = "Most Expensive Meal Combos (Highest to Lowest)";
+
+                    String header = budgetLimit > 0
+                            ? String.format("%s Within RM %.2f:\n", title, budgetLimit)
+                            : title + ":\n";
+                    reply = header + validCombos.toString().trim();
+                } else if (!cheapestCombo.isEmpty() && budgetLimit > 0) {
+                    // Fallback: pick 2 items (or 1 item) from requested buckets that fit within budgetLimit
+                    StringBuilder partialCombos = new StringBuilder();
+                    int partialCount = 0;
+
+                    // Try 2-item combinations from different requested buckets
+                    for (int b1 = 0; b1 < bucketCount && partialCount < 4; b1++) {
+                        for (int b2 = b1 + 1; b2 < bucketCount && partialCount < 4; b2++) {
+                            for (int i = 0; i < bucketSizes[b1] && partialCount < 4; i++) {
+                                for (int j = 0; j < bucketSizes[b2] && partialCount < 4; j++) {
+                                    double pairTotal = buckets[b1][i].getPrice() + buckets[b2][j].getPrice();
+                                    if (pairTotal <= budgetLimit) {
+                                        partialCombos.append(String.format("• %s (RM %.2f) + %s (RM %.2f) = RM %.2f\n",
+                                                buckets[b1][i].getName(), buckets[b1][i].getPrice(),
+                                                buckets[b2][j].getName(), buckets[b2][j].getPrice(),
+                                                pairTotal));
+                                        partialCount++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // If even 2 items exceed budget, pick single items from requested buckets within budget
+                    if (partialCount == 0) {
+                        for (int b = 0; b < bucketCount && partialCount < 4; b++) {
+                            for (int i = 0; i < bucketSizes[b] && partialCount < 4; i++) {
+                                if (buckets[b][i].getPrice() <= budgetLimit) {
+                                    partialCombos.append(String.format("• %s (%s) — RM %.2f\n",
+                                            buckets[b][i].getName(), buckets[b][i].getCategory(), buckets[b][i].getPrice()));
+                                    partialCount++;
+                                }
+                            }
+                        }
+                    }
+
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(String.format("Sorry, we couldn't pack all %d items within RM %.2f (full combo starts at RM %.2f:\n%s).\n\n",
+                            bucketCount, budgetLimit, cheapestTotal, cheapestCombo));
+
+                    if (partialCombos.length() > 0) {
+                        sb.append(String.format("However, here are partial options from your picks within RM %.2f:\n%s",
+                                budgetLimit, partialCombos.toString().trim()));
+                    }
+                    reply = sb.toString().trim();
+                } else if (budgetLimit > 0 && budgetMatches.length() > 0) {
+                    reply = String.format("Only one food category remains after your exclusions, so here are individual options within RM %.2f:\n%s",
+                            budgetLimit, budgetMatches.toString().trim());
+                } else if (availableMenu.length() > 0) {
+                    reply = "Only one food category remains after your exclusions, so here are the available individual items:\n"
+                            + availableMenu.toString().trim();
+                } else {
+                    reply = "Sorry, we don't have enough available items to build that combo right now.";
+                }
+            } else if (budgetLimit > 0 && !requestedCategory.isEmpty()) {
+                String catDisplay = requestedCategory.replace("/", " or ");
+                if (bothMatches.length() > 0) {
+                    reply = String.format("Available %s items within RM %.2f:\n%s",
+                        catDisplay, budgetLimit, bothMatches.toString().trim());
+                } else if (budgetMatches.length() > 0) {
+                    reply = String.format("Sorry, there are no %s items available under RM %.2f right now.\n\nHowever, here are other items within RM %.2f:\n%s",
+                        catDisplay, budgetLimit, budgetLimit, budgetMatches.toString().trim());
+                } else {
+                    reply = String.format("Sorry, no %s items (or other meals) are priced under RM %.2f right now.",
+                        catDisplay, budgetLimit);
+                }
+            } else if (budgetLimit > 0) {
+                StringBuilder budgetKeywordMatches = new StringBuilder();
+                if (foodManager != null && keywordMatches.length() > 0) {
+                    for (int i = 0; i < availableCount; i++) {
+                        model.food.Food f = availableFoods[i];
+                        String line = String.format("• %s (%s) — RM %.2f\n", f.getName(), f.getCategory(), f.getPrice());
+                        if (f.getPrice() <= budgetLimit && keywordMatches.indexOf(line) != -1) {
+                            budgetKeywordMatches.append(line);
+                        }
+                    }
+                }
+
+                if (budgetKeywordMatches.length() > 0) {
+                    reply = String.format("Matching items within RM %.2f%s:\n%s",
+                            budgetLimit, excludeNote, budgetKeywordMatches.toString().trim());
+                } else if (keywordMatches.length() > 0 && budgetMatches.length() > 0) {
+                    reply = String.format("Sorry, no matching items are available within RM %.2f right now.\n\nHowever, here are other items within RM %.2f%s:\n%s",
+                            budgetLimit, budgetLimit, excludeNote, budgetMatches.toString().trim());
+                } else if (budgetMatches.length() > 0) {
+                    reply = String.format("Available Meals Within RM %.2f%s:\n%s",
+                            budgetLimit, excludeNote, budgetMatches.toString().trim());
+                } else {
+                    reply = String.format("Sorry, no available items%s are priced under RM %.2f right now.",
+                            excludeNote, budgetLimit);
+                }
+            } else if (lower.contains("milk")) {
+                if (milkAlternatives.length() > 0) {
+                    reply = "Sorry, we don't serve plain milk on the menu.\n\nHowever, you might enjoy these creamy/milk-based drinks:\n"
+                        + milkAlternatives.toString().trim();
+                } else {
+                    reply = "Sorry, we don't have milk on the menu right now. Try asking for 'drinks' to see available beverages!";
+                }
+            } else if (keywordMatches.length() > 0) {
+                reply = "Here are the matching available items:\n" + keywordMatches.toString().trim();
+            } else if (categoryMatches.length() > 0) {
+                reply = "Matching Available Dishes:\n" + categoryMatches.toString().trim();
+            } else if (lower.contains("popular") || lower.contains("best") || lower.contains("top") || lower.contains("favorite")) {
+                reply = topFoodQty > 0
+                    ? String.format("Student Top Pick:\nOur #1 bestseller is %s (%d ordered)!\n\nOther Available Items:\n%s",
+                        topFoodName, topFoodQty, availableMenu.toString().trim())
+                    : "Available Menu Items:\n" + availableMenu.toString().trim();
+            } else if (lower.contains("pickup") || lower.contains("collect") || lower.contains("time") || lower.contains("slot")) {
+                reply = "Pickup Guide:\nChoose your preferred 15-minute pickup slot (9:00 AM – 5:00 PM) during checkout, then collect your order at the stall counter using your Order ID.";
+            } else if (lower.contains("pending") || lower.contains("queue") || lower.contains("wait") || lower.contains("in front") || lower.contains("order")) {
+                int estMinutes = Math.max(5, pendingOrders * 3);
+                reply = pendingOrders > 0
+                    ? String.format("Live Kitchen Queue:\nThere are currently %d active/pending order(s) ahead in the queue (estimated wait: ~%d mins).\nYou can check your exact Order ID status in 'My Orders'!", pendingOrders, estMinutes)
+                    : "Live Kitchen Queue:\nGood news! There are currently 0 pending orders ahead — your order can be prepared right away!";
+            } else if (lower.contains("recommend") || lower.contains("eat") || lower.contains("hungry") || lower.contains("menu") || lower.contains("food") || !excludedCategory.isEmpty()) {
+                reply = availableMenu.length() > 0
+                    ? String.format("Here are our freshly available dishes today%s:\n%s", excludeNote, availableMenu.toString().trim())
+                    : "All matching items are currently sold out. Please check back soon!";
+            } else {
+                reply = "Sorry, I couldn't find that specific item on our menu.\n\nYou can ask me:\n• 'What food do you recommend?'\n• 'Meals under RM 10'\n• 'Pack a RM 15 lunch with rice and drink'\n• 'What is the most popular dish?'";
+            }
+        }
+
+        return "{\"success\":true,\"reply\":\"" + escapeJson(reply) + "\"}";
+    }
+
+    
+         private static String loadGeminiApiKey() {
+
+         String key = System.getenv("GEMINI_API_KEY");
+
+         if (key != null && !key.trim().isEmpty()) {
+             return key.trim();
+       }
+
+         java.io.File cfg = new java.io.File("config.txt");
+
+        if (!cfg.exists()) {
+             return "";
+       }
+
+         try (BufferedReader br =
+               new BufferedReader(new FileReader(cfg))) {
+
+         String line;
+
+         while ((line = br.readLine()) != null) {
+
+              line = line.trim();
+
+              if (line.startsWith("GEMINI_API_KEY=")) {
+
+                 return line.substring(
+                         "GEMINI_API_KEY=".length()).trim();
+                }
+            }
+
+        } catch (IOException e) {
+
+             System.err.println(
+                   "Unable to read Gemini API key: " + e.getMessage());
+        }
+
+         return "";
+   }
+
+
+    private static String callGeminiQuickChat(String apiKey, String prompt) throws Exception {
+        java.net.URL url = new java.net.URL(
+           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey
+        );
+        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("POST");
+        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        conn.setConnectTimeout(8000);
+        conn.setReadTimeout(12000);
+        conn.setDoOutput(true);
+
+        String payload = "{\"contents\":[{\"parts\":[{\"text\":\"" + escapeJson(prompt) + "\"}]}]}";
+        try (OutputStream os = conn.getOutputStream()) {
+            os.write(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        if (conn.getResponseCode() != 200) return null;
+
+        StringBuilder response = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(conn.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) response.append(line);
+        }
+
+        String raw = response.toString();
+        int idx = raw.indexOf("\"text\":");
+        if (idx == -1) return null;
+        int start = raw.indexOf("\"", idx + 7) + 1;
+        StringBuilder extracted = new StringBuilder();
+        boolean escaped = false;
+        for (int i = start; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (escaped) {
+                if (c == 'n') extracted.append('\n');
+                else if (c == 't') extracted.append('\t');
+                else extracted.append(c);
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                break;
+            } else {
+                extracted.append(c);
+            }
+        }
+        return extracted.toString();
+    }
+
+    public static String getFoodRecommendation(double budget, String preference) {
+        return "We recommend Chicken Rice (RM 8.90) which fits within your budget.";
+    }
+
+    private static String escapeJson(String value) {
+        if (value == null) return "";
+        return value.replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\r", "")
+                    .replace("\n", "\\n");
+    }
+
+    public static String getSmartPromotionsJson(FoodManager foodManager, OrderManager orderManager, PickupManager pickupManager) {
+        try {
+            AIRecommendationEngine promoEngine = new SmartPromotionRecommendation();
+            String promotionsArrayJson = promoEngine.executeAnalysis(foodManager, orderManager, pickupManager);
+            return "{\"success\":true,\"promotions\":" + promotionsArrayJson + "}";
+        } catch (InsufficientSalesDataException e) {
+            return "{\"success\":false,\"error\":\"" + escapeJson(e.getMessage()) + "\"}";
+        } catch (Exception e) {
+            return "{\"success\":false,\"error\":\"Failed to generate smart promotions.\"}";
         }
     }
+}   
 
-    // ==================== 7. Standalone Test Entry ====================
-    public static void main(String[] args) {
-        System.out.println("1. Stall AI Insights JSON:");
-        System.out.println(getSalesInsightsJson());
-
-        System.out.println("\n2. Stall Smart Promotions JSON:");
-        System.out.println(getSmartPromotionsJson());
-
-        System.out.println("\n3. Seller Assistant Chat:");
-        System.out.println(chatWithSellerAssistant("Which items are selling slowly and what stock is low?"));
-
-        System.out.println("\n4. Student Food Recommendation (RM2.00, Rice):");
-        System.out.println(getFoodRecommendation(2.00, "Rice"));
-    }
-}

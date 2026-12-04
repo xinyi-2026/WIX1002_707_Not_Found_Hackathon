@@ -22,6 +22,8 @@ import model.exceptions.InvalidPickupException;
 import model.exceptions.InvalidIngredientException;
 import model.exceptions.InsufficientStockException;
 import model.exceptions.InvalidCartException;
+import model.exceptions.InvalidOrderException;
+import model.exceptions.InvalidRewardException;
 import model.user.UserManager;
 import model.user.User;
 import model.user.UserFileManager;
@@ -30,6 +32,7 @@ import model.user.StallOwner;
 import model.reward.RewardManager;
 import model.reward.RewardAccount;
 import model.reward.RewardFileManager;
+import model.ai.AiHelper;
 import model.discount.Discount;
 import model.discount.DiscountManager;
 import model.discount.DiscountFileManager;
@@ -483,6 +486,7 @@ public class ApiServer {
             for (int i = 0; i < foodManager.getCount(); i++) {
 
                 Food food = foodManager.getFood(i);
+                refreshFoodStockAvailability(food);
 
                 if (i > 0) {
                     json.append(",");
@@ -1657,11 +1661,142 @@ public class ApiServer {
                     statusCode = 400;
                 }
 
+                String message = "Order could not be processed. Please try again.";
+                if (e instanceof IllegalArgumentException
+                        || e instanceof InvalidFoodException
+                        || e instanceof InvalidCartException
+                        || e instanceof InvalidOrderException
+                        || e instanceof InvalidPickupException
+                        || e instanceof InvalidRewardException
+                        || e instanceof InsufficientStockException) {
+                    message = e.getMessage();
+                }
+
                 sendResponse(exchange, statusCode,
-                        "{\"success\":false,\"message\":\"Order could not be processed\"}");
+                        "{\"success\":false,\"message\":\""
+                        + jsonEscape(message) + "\"}");
             }
         });
-        
+        // 1. Stall Owner: 4 AI Insights Cards
+        server.createContext("/api/ai/insights", exchange -> {
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+            sendResponse(exchange, 200, AiHelper.getSalesInsightsJson(foodManager, orderManager, pickupManager));
+        });
+
+        // 2. Stall Owner: 3 Smart Promotion Cards
+        server.createContext("/api/ai/promotions", exchange -> {
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+            sendResponse(exchange, 200, AiHelper.getSmartPromotionsJson(foodManager, orderManager, pickupManager));
+        });
+
+        // 3. Stall Owner & Customer: SmartBite AI Assistant Chat
+        server.createContext("/api/ai/chat", exchange -> {
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, OPTIONS");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    body.append(line);
+                }
+            }
+
+            String json = body.toString();
+            String question = "";
+            String role = "owner";
+
+            try {
+                question = extractJsonValue(json, "message");
+            } catch (Exception e) {
+                try {
+                    question = extractJsonValue(json, "question");
+                } catch (Exception ignored) {}
+            }
+
+            try {
+                role = extractJsonValue(json, "role");
+            } catch (Exception ignored) {}
+
+            String responseJson = AiHelper.chatWithAssistantJson(
+                question,
+                role,
+                foodManager,
+                orderManager,
+                ingredientManager,
+                discountManager,
+                foodIngredientManager
+            );
+            sendResponse(exchange, 200, responseJson);
+        });
+
+        // 4. Student: Budget & Taste Food Recommendation
+        server.createContext("/api/ai/recommend", exchange -> {
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, OPTIONS");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    body.append(line);
+                }
+            }
+
+            String json = body.toString();
+            double budget = Double.parseDouble(extractJsonValue(json, "budget"));
+            String preference = extractJsonValue(json, "preference");
+            String recommendation = AiHelper.getFoodRecommendation(budget, preference);
+            sendResponse(exchange, 200, "{\"success\":true,\"recommendation\":\"" + jsonEscape(recommendation) + "\"}");
+        });
     }
     
     
@@ -2763,6 +2898,18 @@ private void handleUpdateOrderStatus(HttpExchange exchange)
     }
     
     
+    // Availability is derived from current ingredients, including after restocking.
+    // A persisted flag can be stale by the time a customer checks out.
+    private void refreshFoodStockAvailability(Food food) {
+        boolean inStock;
+        try {
+            inStock = foodIngredientManager.hasEnoughIngredients(food.getFoodId(), 1);
+        } catch (InvalidFoodException | InvalidIngredientException e) {
+            inStock = false;
+        }
+        food.setStockAvailable(inStock);
+    }
+
     private Cart buildOrderCart(String[] itemObjects)
         throws InvalidFoodException,
                InvalidIngredientException,
@@ -2804,9 +2951,8 @@ private void handleUpdateOrderStatus(HttpExchange exchange)
                         "Food not found: " + foodId);
             }
 
-            if (!food.isAvailable() ||
-                    !food.isManualAvailable() ||
-                    !food.isStockAvailable()) {
+            refreshFoodStockAvailability(food);
+            if (!food.isManualAvailable()) {
                 throw new InvalidFoodException(
                         food.getName() + " is unavailable!");
             }
@@ -2814,8 +2960,8 @@ private void handleUpdateOrderStatus(HttpExchange exchange)
             if (!foodIngredientManager.hasEnoughIngredients(
                     foodId, quantity)) {
                 throw new InsufficientStockException(
-                        "Insufficient ingredients for "
-                        + food.getName());
+                        "Not enough stock for " + food.getName()
+                        + ". Please reduce the quantity or choose another food.");
             }
             
             String customization =

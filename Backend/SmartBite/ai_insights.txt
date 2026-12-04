@@ -1,0 +1,41 @@
+=== Smart Bundle Recommendation ===
+Top Paired Items: Chicken Rice & Nasi Ayam Penyet (2 orders, RM 37.1)
+Bundle Analysis:
+The analysis reveals that Chicken Rice and Nasi Ayam Penyet are the most frequently co-ordered main dishes in multi-item purchases.
+This pairing generated a combined revenue of RM 37.10 from valid completed and confirmed orders, alongside several pending transactions.
+Promotion Recommendation:
+Introduce a dual-main combo discount featuring Chicken Rice and Nasi Ayam Penyet to capitalize on their strong pairing demand.
+Cross-sell popular beverages like Teh Tarik and Iced Milo with snack items to further increase average order values.
+
+=== Happy Hour Opportunity ===
+Peak Hour: 12:00-12:15 (28 orders, RM 267.86)
+Quiet Window: 09:00-09:15 (1 orders, RM 3.44)
+Traffic Analysis:
+Active demand is heavily concentrated during the 12:00 to 12:15 lunchtime window with high sales volume.
+The morning hours between 9 AM and 10 AM experience significantly lower traffic and minimal orders.
+The dataset contains a mix of completed transactions alongside a few cancelled and pending orders.
+Promotion Recommendation:
+Introduce a Happy Hour discount during the quiet morning and afternoon windows to drive engagement.
+Offer an off-peak beverage or snack deal to attract student foot traffic during slow periods.
+
+=== Slow-Moving Food Alert ===
+Best-selling Food: Nasi Lemak (7 units, RM 52.5)
+Lowest-selling Food: Curry Puff (0 units, RM 0.0)
+Sales Analysis:
+Nasi Lemak dominates total completed unit sales while generating the highest overall revenue across the menu.
+Several items including Curry Puff, Mee Goreng, Lemon Tea, and Orange Juice registered zero completed sales and require immediate attention.
+Active orders include a small number of Pending and Confirmed transactions that should be monitored for fulfillment.
+Promotion Recommendation:
+Introduce a bundle discount pairing slow-moving snacks like Curry Puff with popular drinks to stimulate trial.
+Increase menu visibility for underperforming items by featuring them prominently on digital display boards and promotional flyers.
+
+=== Sales Trend Insights ===
+Highest-Revenue Category: Rice (RM 141.6, 16 units)
+Trend Analysis:
+The Rice category dominates overall sales driven by high demand for staples like Nasi Lemak and Chicken Rice.
+In contrast, categories like Drinks and Snacks generate significantly lower revenue compared to main meals.
+There are a few Pending and Confirmed orders that will provide additional revenue once fully completed.
+Promotion Recommendation:
+Introduce loyalty discounts or meal-deal combos for the top-performing Rice category to maintain strong purchasing momentum.
+Bundle lower-revenue snacks and drinks with popular rice or noodle dishes at a discounted rate to boost overall category uptake.
+
