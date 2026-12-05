@@ -111,17 +111,22 @@ function sbGetItemDetails(order) {
   const items = Array.isArray(order.items) ? order.items : [];
 
   return items.map(item => {
+    const rawFoodId = item.foodId ?? item.id;
+    const foodId = Number(
+      String(rawFoodId ?? '').replace(/^F/i, '')
+    );
+
     const quantity = Math.max(0, Number(item.quantity) || 0);
     const price = Math.max(0, Number(item.price) || 0);
 
     return {
-      id: Number(item.id),
-      name: item.name || `Food #${item.id || '?'}`,
+      id: foodId,
+      name: item.name || `Food #${rawFoodId || '?'}`,
       category: item.category || 'Others',
       quantity,
       subtotal: price * quantity
     };
-  }).filter(item => item.quantity > 0);
+  }).filter(item => item.quantity > 0 && Number.isFinite(item.id));
 }
 
 // Allocate order discounts proportionally to each item.
@@ -541,8 +546,8 @@ const orders = sbLoadOrders().filter(order => {
   }
 
   popularFoodGrid.innerHTML = topFoods.map((food, index) => {
-    const image = sbFoodImages[food.id] || ['expanded', '0% 0%'];
-
+   const imageId = Number(String(food.id).replace(/^F/i, ''));
+const image = sbFoodImages[imageId] || ['expanded', '0% 0%'];
     return `
       <div class="food-performance-card">
         <div class="food-rank">
