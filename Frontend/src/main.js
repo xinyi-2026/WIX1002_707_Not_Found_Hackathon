@@ -289,6 +289,7 @@ const formHeading = document.querySelector('.form-heading')
 const switchPrompt = document.querySelector('.switch-prompt')
 const forgotPasswordButton = document.querySelector('#forgot-password')
 const submitButton = document.querySelector('#submit-button')
+
 const passwordChecks = {
   length: (password) => password.length >= 9,
   letter: (password) => /[A-Za-z]/.test(password),
@@ -609,6 +610,7 @@ recoveryForm.addEventListener('submit', async (event) => {
 
 
 authForm.addEventListener('submit', async (event) => {
+  
   event.preventDefault();
   status.textContent = '';
 
@@ -697,11 +699,11 @@ authForm.addEventListener('submit', async (event) => {
       : 'Login successful!';
 
     status.className = 'form-status is-info';
+    console.log('Login successful');
 
     window.location.href = role === 'owner'
-      ? 'staff-dashboard.html'
-      : 'food-menu.html';
-
+  ? 'staff-dashboard.html'
+  : 'home.html';
 
   } catch (error) {
     status.textContent =
