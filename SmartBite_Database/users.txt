@@ -1,2 +1,0 @@
-U001,Ali,ali@gmail.com,123456
-U900,Test Student,test900@gmail.com,test123

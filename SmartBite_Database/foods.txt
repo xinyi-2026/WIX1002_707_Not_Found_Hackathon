@@ -1,2 +1,0 @@
-F001,Nasi Lemak,5.5,Rice,true
-F900,Test Burger,10.0,Burger,true
