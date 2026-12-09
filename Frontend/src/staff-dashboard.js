@@ -3491,6 +3491,7 @@ async function refreshBackendOrders() {
       <option
         value="${option}"
         ${option === status ? 'selected' : ''}
+        ${option === 'Cancelled' && status !== 'Pending' ? 'disabled' : ''}
       >
         ${option}
       </option>
@@ -3828,6 +3829,15 @@ tableBody.addEventListener('change', async (event) => {
 
   if (!statuses.includes(newStatus)) return;
 
+  if (
+  newStatus === 'Cancelled' &&
+  order.status !== 'Pending'
+) {
+  renderStaffOrders();
+  alert('Only pending orders can be cancelled.');
+  return;
+}
+
   const statusOrder = {
   Pending: 0,
   Confirmed: 1,
@@ -3873,10 +3883,6 @@ if (newStatus === 'Cancelled') {
 
   // Restore inventory only after backend cancellation succeeds.
   restoreOrderInventory(order);
-
-  order.status = 'Cancelled';
-  order.cancelledAt = new Date().toISOString();
-  order.capacityReleased = true;
 }
 
 
