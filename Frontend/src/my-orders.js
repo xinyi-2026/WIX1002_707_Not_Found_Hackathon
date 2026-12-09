@@ -268,8 +268,8 @@ function renderFoodImage(item) {
     : `F${rawId.padStart(3, '0')}`;
 
   const imageInfo = foodImages[foodId] || {};
-  const sheet = item.sheet || imageInfo.sheet;
-  const position = item.position || imageInfo.position;
+  const sheet = imageInfo.sheet || item.sheet;
+  const position = imageInfo.position || item.position;
 
   if (sheet) {
     const isClassic = sheet === 'classic';
