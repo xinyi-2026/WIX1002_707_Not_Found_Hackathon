@@ -93,6 +93,24 @@ public class AiHelper {
             return "{\"success\":false,\"reply\":\"Please enter a question.\"}";
         }
 
+        String customerQuestionLower = q.toLowerCase();
+        boolean isCustomerRankedComboQuestion = !"owner".equalsIgnoreCase(role)
+                && (customerQuestionLower.contains("combo")
+                    || customerQuestionLower.contains("set meal")
+                    || customerQuestionLower.contains("bundle"))
+                && (customerQuestionLower.contains("cheap")
+                    || customerQuestionLower.contains("lowest")
+                    || customerQuestionLower.contains("affordable")
+                    || customerQuestionLower.contains("expensive")
+                    || customerQuestionLower.contains("priciest")
+                    || customerQuestionLower.contains("highest"));
+        boolean wantsCheapestCombo = customerQuestionLower.contains("cheap")
+                || customerQuestionLower.contains("lowest")
+                || customerQuestionLower.contains("affordable");
+        boolean wantsMostExpensiveCombo = customerQuestionLower.contains("expensive")
+                || customerQuestionLower.contains("priciest")
+                || customerQuestionLower.contains("highest");
+
         // Queue and recipe facts must not depend on a generated Gemini answer.
         if (!"owner".equalsIgnoreCase(role)) {
             String factualReply = CustomerAssistantFacts.replyTo(q, foodManager,
@@ -189,6 +207,136 @@ public class AiHelper {
         }
     }
 
+    // Pre-calculate exact Top 3 Cheapest (lowest to highest) & Most Expensive combos
+        StringBuilder precomputedCombos = new StringBuilder();
+        String exactComboReply = null;
+        if (!"owner".equalsIgnoreCase(role) && foodManager != null) {
+            int maxF = foodManager.getCount();
+            model.food.Food[] mains = new model.food.Food[maxF];
+            double[] mainPrices = new double[maxF];
+            int mainCnt = 0;
+
+            model.food.Food[] snacks = new model.food.Food[maxF];
+            double[] snackPrices = new double[maxF];
+            int snackCnt = 0;
+
+            model.food.Food[] drinks = new model.food.Food[maxF];
+            double[] drinkPrices = new double[maxF];
+            int drinkCnt = 0;
+
+            for (int i = 0; i < maxF; i++) {
+                model.food.Food f = foodManager.getFood(i);
+                if (f == null || !f.isAvailable() || !f.isManualAvailable() || !f.isStockAvailable()) continue;
+
+                double bestItemDiscountPercent = 0.0;
+                if (discountManager != null) {
+                    for (int dIdx = 0; dIdx < discountManager.getCount(); dIdx++) {
+                        model.discount.Discount d = discountManager.getDiscountByIndex(dIdx);
+                        if (d != null && d.isActiveOn(java.time.LocalDate.now())
+                                && "ITEM".equalsIgnoreCase(d.getType())
+                                && ("ALL".equalsIgnoreCase(d.getFoodId())
+                                    || (d.getFoodId() != null
+                                        && d.getFoodId().equalsIgnoreCase(f.getFoodId())))) {
+                            bestItemDiscountPercent = Math.max(
+                                    bestItemDiscountPercent, d.getDiscountValue());
+                        }
+                    }
+                }
+                double finalPrice = Math.round(f.getPrice()
+                        * (1.0 - bestItemDiscountPercent / 100.0) * 100.0) / 100.0;
+
+                String c = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
+                if (c.contains("rice") || c.contains("noodle")) {
+                    mains[mainCnt] = f;
+                    mainPrices[mainCnt++] = finalPrice;
+                } else if (c.contains("snack")) {
+                    snacks[snackCnt] = f;
+                    snackPrices[snackCnt++] = finalPrice;
+                } else if (c.contains("drink") || c.contains("beverage")) {
+                    drinks[drinkCnt] = f;
+                    drinkPrices[drinkCnt++] = finalPrice;
+                }
+            }
+
+            int maxCombos = Math.max(1, mainCnt * drinkCnt * Math.max(snackCnt, 1));
+            String[] comboDesc = new String[maxCombos];
+            double[] comboTotals = new double[maxCombos];
+            int totalCombos = 0;
+
+            for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
+                for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
+                    if (snackCnt > 0) {
+                        for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
+                            double sum = Math.round((mainPrices[m] + snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
+                            comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f) + %s (RM %.2f)",
+                                    mains[m].getName(), mainPrices[m], snacks[s].getName(), snackPrices[s], drinks[d].getName(), drinkPrices[d]);
+                            comboTotals[totalCombos++] = sum;
+                        }
+                    } else {
+                        double sum = Math.round((mainPrices[m] + drinkPrices[d]) * 100.0) / 100.0;
+                        comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
+                                mains[m].getName(), mainPrices[m], drinks[d].getName(), drinkPrices[d]);
+                        comboTotals[totalCombos++] = sum;
+                    }
+                }
+            }
+
+            // Bubble sort all combos from lowest to highest total price
+            for (int i = 0; i < totalCombos - 1; i++) {
+                for (int j = 0; j < totalCombos - 1 - i; j++) {
+                    if (comboTotals[j] > comboTotals[j + 1]) {
+                        double tmpT = comboTotals[j];
+                        comboTotals[j] = comboTotals[j + 1];
+                        comboTotals[j + 1] = tmpT;
+
+                        String tmpD = comboDesc[j];
+                        comboDesc[j] = comboDesc[j + 1];
+                        comboDesc[j + 1] = tmpD;
+                    }
+                }
+            }
+
+            if (totalCombos > 0) {
+                precomputedCombos.append("Exact Cheapest Combos (Ranked Lowest to Highest):\n");
+                int topN = Math.min(3, totalCombos);
+                for (int i = 0; i < topN; i++) {
+                    precomputedCombos.append(String.format("%d. Total = RM %.2f: %s\n", i + 1, comboTotals[i], comboDesc[i]));
+                }
+                precomputedCombos.append("Exact Most Expensive Combos (Ranked Highest to Lowest):\n");
+                for (int i = 0; i < topN; i++) {
+                    int comboIndex = totalCombos - 1 - i;
+                    precomputedCombos.append(String.format("%d. Total = RM %.2f: %s\n",
+                            i + 1, comboTotals[comboIndex], comboDesc[comboIndex]));
+                }
+
+                if (isCustomerRankedComboQuestion) {
+                    StringBuilder exactReply = new StringBuilder(
+                            "Current available menu prices (active item discounts included):\n");
+                    int rankedCount = Math.min(3, totalCombos);
+                    if (wantsCheapestCombo) {
+                        exactReply.append("Cheapest combos (lowest to highest):\n");
+                        for (int i = 0; i < rankedCount; i++) {
+                            exactReply.append(String.format("%d. %s = RM %.2f\n",
+                                    i + 1, comboDesc[i], comboTotals[i]));
+                        }
+                    }
+                    if (wantsMostExpensiveCombo) {
+                        exactReply.append("Most expensive combos (highest to lowest):\n");
+                        for (int i = 0; i < rankedCount; i++) {
+                            int comboIndex = totalCombos - 1 - i;
+                            exactReply.append(String.format("%d. %s = RM %.2f\n",
+                                    i + 1, comboDesc[comboIndex], comboTotals[comboIndex]));
+                        }
+                    }
+                    exactComboReply = exactReply.toString().trim();
+                }
+            }
+        }
+
+        if (isCustomerRankedComboQuestion && exactComboReply == null) {
+            exactComboReply = "There are not enough currently available menu items to build a combo.";
+        }
+
         // 2. Try calling Gemini API if config.txt has an API key
         try {
             String apiKey = loadGeminiApiKey();
@@ -200,17 +348,25 @@ public class AiHelper {
                       + "Low/Out-of-Stock Ingredients:\n" + (lowStockCount > 0 ? lowStockList : "All ingredients sufficient.\n")
                       + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
                       + "Menu:\n" + menuList
-                    : "You are SmartBite Customer Assistant for university students in Malaysia (currency RM). Recommend available food and active deals concisely in plain text:\n"
+                    : "You are SmartBite Customer Assistant for university students in Malaysia (currency RM). Recommend available food and active deals concisely in plain text. The server-provided menu prices and combo totals are authoritative: do not recalculate or invent prices, discounts, or combos. If the user requests ranked combos, show up to three cheapest combos from lowest to highest and up to three most expensive combos from highest to lowest, using these exact pre-calculated totals:\n"
+                      + precomputedCombos
                       + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
                       + "Menu:\n" + menuList;
 
                 String aiReply = callGeminiQuickChat(apiKey, systemContext + "\nUser Question: " + q);
                 if (aiReply != null && !aiReply.trim().isEmpty()) {
+                    if (exactComboReply != null) {
+                        return "{\"success\":true,\"reply\":\"" + escapeJson(exactComboReply) + "\"}";
+                    }
                     return "{\"success\":true,\"reply\":\"" + escapeJson(aiReply.trim()) + "\"}";
                 }
             }
         } catch (Exception e) {
             System.err.println("Gemini Chat fallback triggered: " + e.getMessage());
+        }
+
+        if (exactComboReply != null) {
+            return "{\"success\":true,\"reply\":\"" + escapeJson(exactComboReply) + "\"}";
         }
 
         // 3. Enhanced Offline Data-Driven Smart Engine (Zero external API needed)
