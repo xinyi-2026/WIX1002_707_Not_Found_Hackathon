@@ -2883,6 +2883,7 @@ renderDailyFoodSalesTable();
 
 (() => {
   const STORAGE_KEY = 'smartbitePickupCapacity';
+  const ORDERS_STORAGE_KEY = 'smartbiteOrders';
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
   let editingPromotionId = null;
 
@@ -3262,7 +3263,7 @@ renderDailyFoodSalesTable();
   function loadOrders() {
     try {
       const data = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || '[]'
+        localStorage.getItem(ORDERS_STORAGE_KEY) || '[]'
       );
 
       return Array.isArray(data) ? data : [];
@@ -3372,7 +3373,7 @@ renderDailyFoodSalesTable();
 
 
       localStorage.setItem(
-        STORAGE_KEY,
+        ORDERS_STORAGE_KEY,
         JSON.stringify(mergedOrders)
       );
 
@@ -3439,6 +3440,7 @@ renderDailyFoodSalesTable();
     return otherNumber > 0 && otherNumber < currentNumber;
   }).length;
 }
+
   function renderStaffOrders() {
     const orders = loadOrders();
 

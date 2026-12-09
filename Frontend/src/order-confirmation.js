@@ -203,15 +203,35 @@ let pointsDiscount = Math.max(
 
 
   // Check whether this order has already been confirmed
-const previouslySavedOrder = readJSON(
-  'smartbiteOrders',
-  []
-).find(order => order.orderId === draft.orderId);
 
-// Save the order in the Java backend only once
+// Check whether the order already exists in Java backend.
+// Do not rely on browser Local Storage for backend verification.
+
 let backendOrderResult = null;
-if (!previouslySavedOrder) {
-  try {
+
+try {
+  const existingOrdersResponse = await fetch(
+    `${API_BASE_URL}/orders`,
+    { cache: 'no-store' }
+  );
+
+  if (!existingOrdersResponse.ok) {
+    throw new Error('Unable to check backend orders.');
+  }
+
+  const existingBackendOrders = await existingOrdersResponse.json();
+
+  if (!Array.isArray(existingBackendOrders)) {
+    throw new Error('Invalid backend order response.');
+  }
+
+  const alreadySavedOnBackend = existingBackendOrders.some(
+    order =>
+      String(order.orderId) === String(draft.orderId)
+  );
+
+  // Only skip POST if Java backend already has this order.
+  if (!alreadySavedOnBackend) {
     const response = await fetch(`${API_BASE_URL}/orders`, {
       method: 'POST',
       headers: {
@@ -223,24 +243,34 @@ if (!previouslySavedOrder) {
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-      showConfirmationFailure(result.message || 'Unable to confirm your order. Please review your checkout.');
+      showConfirmationFailure(
+        result.message || 'Unable to confirm your order.'
+      );
       return;
     }
 
     backendOrderResult = result;
+
     total = Number(result.total);
     discountTotal = Number(result.promotionDiscount) || 0;
     pointsDiscount = Number(result.pointsDiscount) || 0;
+
     draft.total = total;
     draft.discountTotal = discountTotal;
     draft.pointsDiscount = pointsDiscount;
     draft.earnedPoints = Number(result.earnedPoints) || 0;
-
-  } catch (error) {
-    showConfirmationFailure('Cannot connect to the SmartBite server. Check My Orders before trying again.');
-    return;
   }
+
+} catch (error) {
+  console.error('Backend order submission failed:', error);
+
+  showConfirmationFailure(
+    'Cannot connect to the SmartBite server. Please try again.'
+  );
+
+  return;
 }
+
   // Store the confirmed order only once
 const savedOrders = readJSON('smartbiteOrders', []);
 
