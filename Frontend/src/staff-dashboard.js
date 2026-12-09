@@ -419,8 +419,14 @@ function renderWeeklySalesChart() {
   if (sbDonutChart) {
     sbDonutChart.data.labels = categoryLabels;
     sbDonutChart.data.datasets[0].data = categoryValues;
+
+    sbDonutChart.data.datasets[0].backgroundColor =
+        categoryLabels.map(
+            (_, index) => categoryColors[index % categoryColors.length]
+        );
+
     sbDonutChart.update();
-  } else {
+  }else {
     sbDonutChart = new Chart(donutCanvas, {
       type: 'doughnut',
       data: {
