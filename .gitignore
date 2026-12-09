@@ -1,1 +1,19 @@
+# API configuration (protect your Gemini API key)
 config.txt
+
+# Frontend dependencies and generated files
+Frontend/node_modules/
+Frontend/dist/
+
+# Java compiled files
+Backend/SmartBite/build/
+Backend/SmartBite/dist/
+
+# IDE files
+.vscode/
+.idea/
+*.class
+
+# Operating system files
+.DS_Store
+Thumbs.db
