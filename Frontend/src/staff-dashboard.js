@@ -3882,7 +3882,6 @@ if (newStatus === 'Cancelled') {
   }
 
   // Restore inventory only after backend cancellation succeeds.
-  restoreOrderInventory(order);
 }
 
 
