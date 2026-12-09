@@ -1187,8 +1187,8 @@ if (editingFoodId !== null) {
       console.log('Editing Food ID:', editingFoodId);
       console.log('Selected ingredients:', ingredients);
       for (const ingredient of ingredients) {
-        const relationshipResponse = await fetch(
-          'http://localhost:8080/api/food-ingredients',
+       const relationshipResponse = await fetch(
+        `${API_BASE_URL}/food-ingredients`,
           {
             method: 'POST',
             headers: {
@@ -1231,8 +1231,8 @@ if (editingFoodId !== null) {
   saveVendorMenuItems();
 
   const url = editingFoodId !== null
-  ? `http://localhost:8080/api/foods?foodId=${encodeURIComponent(newFood.foodId)}`
-  : 'http://localhost:8080/api/foods';
+  ? `${API_BASE_URL}/foods?foodId=${encodeURIComponent(newFood.foodId)}`
+  : `${API_BASE_URL}/foods`;
   
   const response = await fetch(url, {
     method: editingFoodId !== null ? 'PUT' : 'POST',
@@ -1261,8 +1261,8 @@ if (editingFoodId !== null) {
   for (let i = 0; i < ingredients.length; i++) {
     const ingredient = ingredients[i];
 
-    const relationshipResponse = await fetch(
-      'http://localhost:8080/api/food-ingredients',
+   const relationshipResponse = await fetch(
+      `${API_BASE_URL}/food-ingredients`,
       {
         method: 'POST',
         headers: {
@@ -1401,7 +1401,7 @@ if (editButton) {
 
   try {
     const response = await fetch(
-      'http://localhost:8080/api/food-ingredients'
+      `${API_BASE_URL}/food-ingredients`
     );
 
     if (!response.ok) {
@@ -1465,13 +1465,13 @@ console.log('Available ingredients:', vendorIngredients);
 
 if (!confirmed) return;
 
-try {
-    const response = await fetch(
-      `http://localhost:8080/api/foods?foodId=${encodeURIComponent(food.foodId)}`,
-      {
-        method: 'DELETE'
-      }
-    );
+try{
+  const response = await fetch(
+    `${API_BASE_URL}/foods?foodId=${encodeURIComponent(food.foodId)}`,
+    {
+      method: 'DELETE'
+    }
+  );
 
     if (!response.ok) {
       throw new Error(await response.text());
@@ -1631,7 +1631,7 @@ addIngredientForm?.addEventListener('submit', async event => {
 
   try {
     const response = await fetch(
-      'http://localhost:8080/api/ingredients',
+      `${API_BASE_URL}/ingredients`,
       {
         method: 'POST',
         headers: {
@@ -1916,7 +1916,7 @@ if (vendorIngredients.length !== originalIngredientCount) {
 async function loadFoodsFromBackend() {
   try {
     const response = await fetch(
-      'http://localhost:8080/api/foods'
+      `${API_BASE_URL}/foods`
     );
 
     if (!response.ok) {
@@ -1971,7 +1971,7 @@ loadFoodsFromBackend();
 async function loadIngredientsFromBackend() {
   try {
     const response = await fetch(
-      'http://localhost:8080/api/ingredients'
+      `${API_BASE_URL}/ingredients`
     );
 
     if (!response.ok) {
@@ -2013,7 +2013,7 @@ async function loadIngredientsFromBackend() {
 
     // Load food-ingredient relationships
     const relationshipResponse = await fetch(
-      'http://localhost:8080/api/food-ingredients'
+      `${API_BASE_URL}/food-ingredients`
     );
 
     if (!relationshipResponse.ok) {
@@ -2218,8 +2218,8 @@ inventoryList.addEventListener('click', async event => {
 
     try {
       const response = await fetch(
-        'http://localhost:8080/api/ingredients',
-        {
+      `${API_BASE_URL}/ingredients`,
+      {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json'
@@ -2266,12 +2266,12 @@ inventoryList.addEventListener('click', async event => {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/ingredients?ingredientId=${encodeURIComponent(ingredientId)}`,
-        {
-          method: 'DELETE'
-        }
-      );
+    const response = await fetch(
+      `${API_BASE_URL}/ingredients?ingredientId=${encodeURIComponent(ingredientId)}`,
+      {
+        method: 'DELETE'
+      }
+    );
 
       if (!response.ok) {
         const error = await response.json();
@@ -2880,7 +2880,7 @@ renderDailyFoodSalesTable();
 
 (() => {
   const STORAGE_KEY = 'smartbitePickupCapacity';
-  const API_BASE_URL = 'http://localhost:8080/api';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
   let editingPromotionId = null;
 
   const table = document.querySelector('.pickup-capacity-table');
@@ -3239,7 +3239,7 @@ renderDailyFoodSalesTable();
 
 (() => {
   const STORAGE_KEY = 'smartbiteOrders';
-  const API_BASE_URL = 'http://localhost:8080/api';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
   const tableBody = document.querySelector(
     '.orders-table tbody'
@@ -3615,7 +3615,7 @@ async function saveCurrentInventory(inventory) {
   try {
     for (const updated of inventory) {
       const response = await fetch(
-        'http://localhost:8080/api/ingredients',
+        `${API_BASE_URL}/ingredients`,
         {
           method: 'PUT',
           headers: {
@@ -4359,7 +4359,7 @@ window.addEventListener('smartbite:orders-updated', () => {
 
 (() => {
   const PROMO_KEY = 'smartbiteActivePromotions';
-  const API_BASE_URL = 'http://localhost:8080/api';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
   let editingPromotionId = null;
 

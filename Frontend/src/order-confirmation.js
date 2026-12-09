@@ -17,7 +17,7 @@ const isLoggedIn =
 
 const user = readJSON('smartbiteStudentUser', null);
 const draft = readJSON('smartbiteOrderDraft', null);
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
 function showConfirmationFailure(message) {
   document.querySelector('.confirmation-main').dataset.state = 'error';

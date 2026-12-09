@@ -188,7 +188,7 @@ let backendFoodItems = null;
 
 async function loadBackendFoods() {
   try {
-    const response = await fetch('http://localhost:8080/api/foods');
+    const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/foods`)
 
     if (!response.ok) {
       throw new Error('Failed to load foods from backend');
