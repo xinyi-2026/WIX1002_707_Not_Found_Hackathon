@@ -620,6 +620,7 @@ ordersList?.addEventListener('click', async (event) => {
 // Initial display
 renderOrders();
 // Automatically refresh orders when Staff updates their status
+
 async function refreshOrders() {
   if (!currentUser?.userId) {
     console.error('Campus user ID is missing.');
@@ -642,7 +643,29 @@ async function refreshOrders() {
       throw new Error('Invalid orders response from backend.');
     }
 
-    // Keep extra display information from existing local orders.
+    // Keep existing locally saved orders if backend is empty.
+    if (backendOrders.length === 0) {
+      console.warn(
+        'Backend returned no student orders. Keeping saved orders.'
+      );
+
+      if (viewingOrderId) {
+        const currentOrder = orders.find(
+          order => order.id === viewingOrderId
+        );
+
+        if (currentOrder) {
+          showOrderDetails(viewingOrderId);
+        } else {
+          renderOrders();
+        }
+      } else {
+        renderOrders();
+      }
+
+      return;
+    }
+
     const localOrders = readJSON('smartbiteOrders', []);
 
     const localOrderMap = new Map(
@@ -653,6 +676,7 @@ async function refreshOrders() {
     );
 
     const refreshedOrders = backendOrders.map(backendOrder => {
+
       const localOrder = localOrderMap.get(
         String(backendOrder.orderId)
       ) || {};
@@ -663,7 +687,6 @@ async function refreshOrders() {
         ...localOrder,
         ...backendOrder,
 
-        // Backend data takes priority for actual order contents.
         items: (backendOrder.items || []).map((item, index) => ({
           ...(localItems[index] || {}),
           ...item
@@ -701,9 +724,13 @@ async function refreshOrders() {
     }
 
   } catch (error) {
-    console.error('Unable to refresh campus user orders:', error);
+    console.error(
+      'Unable to refresh campus user orders:',
+      error
+    );
   }
 }
+
 
 window.addEventListener('storage', (event) => {
   if (event.key === 'smartbiteOrders') {
