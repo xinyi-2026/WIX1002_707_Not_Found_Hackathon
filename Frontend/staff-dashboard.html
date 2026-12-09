@@ -947,7 +947,7 @@
     btn.disabled = true;
 
     try {
-      const response = await fetch("http://localhost:8080/api/ai/insights");
+      const response = await fetch(`${API_BASE_URL}/ai/insights`);
       const data = await response.json();
 
       if (data && data.success) {
