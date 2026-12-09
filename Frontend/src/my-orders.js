@@ -234,74 +234,118 @@ function getProgressIndex(status) {
 ========================= */
 
 
+
 function renderFoodImage(item) {
   const foodImages = {
-    F001: { sheet: 'classic', position: '0% 0%' },
-    F002: { sheet: 'expanded', position: '0% 0%' },
-    F003: { sheet: 'expanded', position: '33.333% 0%' },
-    F004: { sheet: 'expanded', position: '66.666% 0%' },
-    F005: { sheet: 'expanded', position: '100% 0%' },
-    F006: { sheet: 'expanded', position: '100% 100%' },
-    F007: { sheet: 'expanded', position: '0% 50%' },
-    F008: { sheet: 'expanded', position: '33.333% 50%' },
-    F009: { sheet: 'expanded', position: '66.666% 50%' },
-    F010: { sheet: 'expanded', position: '100% 50%' },
-    F011: { sheet: 'classic', position: '0% 100%' },
-    F012: { sheet: 'expanded', position: '0% 100%' },
-    F013: { sheet: 'classic', position: '50% 100%' },
-    F014: { sheet: 'classic', position: '100% 100%' },
-    F015: { sheet: 'expanded', position: '33.333% 100%' }
+    F001: { sheet: 'classic', position: '0% 0%', name: 'chicken rice' },
+    F002: { sheet: 'expanded', position: '0% 0%', name: 'nasi lemak' },
+    F003: { sheet: 'expanded', position: '33.333% 0%', name: 'nasi ayam penyet' },
+    F004: { sheet: 'expanded', position: '66.666% 0%', name: 'mee goreng' },
+    F005: { sheet: 'expanded', position: '100% 0%', name: 'char kuey teow' },
+    F006: { sheet: 'expanded', position: '100% 100%', name: 'curry mee' },
+    F007: { sheet: 'expanded', position: '0% 50%', name: 'chicken noodle soup' },
+    F008: { sheet: 'expanded', position: '33.333% 50%', name: 'curry puff' },
+    F009: { sheet: 'expanded', position: '66.666% 50%', name: 'french fries' },
+    F010: { sheet: 'expanded', position: '100% 50%', name: 'chicken nuggets' },
+    F011: { sheet: 'classic', position: '0% 100%', name: 'spring rolls' },
+    F012: { sheet: 'expanded', position: '0% 100%', name: 'iced milo' },
+    F013: { sheet: 'classic', position: '50% 100%', name: 'teh tarik' },
+    F014: { sheet: 'classic', position: '100% 100%', name: 'lemon tea' },
+    F015: { sheet: 'expanded', position: '33.333% 100%', name: 'orange juice' }
   };
 
+  // Normalize Food ID, e.g. 3 -> F003
+  function normalizeFoodId(value) {
+    if (value === undefined || value === null || value === '') {
+      return '';
+    }
+
+    const raw = String(value).trim().toUpperCase();
+
+    if (/^F\d+$/.test(raw)) {
+      return `F${raw.slice(1).padStart(3, '0')}`;
+    }
+
+    if (/^\d+$/.test(raw)) {
+      return `F${raw.padStart(3, '0')}`;
+    }
+
+    return '';
+  }
+
+  const possibleIds = [
+    item.foodId,
+    item.id
+  ];
+
+  let imageInfo = null;
+
+  // First try matching Food ID
+  for (const value of possibleIds) {
+    const id = normalizeFoodId(value);
+
+    if (id && foodImages[id]) {
+      imageInfo = foodImages[id];
+      break;
+    }
+  }
+
+  // If Food ID is unavailable, match by food name
+  if (!imageInfo) {
+    const normalizedName = String(item.name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+
+    imageInfo = Object.values(foodImages).find(food =>
+      food.name.replace(/[^a-z0-9]/g, '') === normalizedName
+    );
+  }
+
+  // Use a direct image URL if available
   if (item.image) {
     return `
       <img
+        class="order-item-food-image"
         src="${escapeHTML(item.image)}"
         alt="${escapeHTML(item.name)}"
       >
     `;
   }
 
-  const rawId = String(item.foodId || item.id || '');
-  const foodId = rawId.startsWith('F')
-    ? rawId
-    : `F${rawId.padStart(3, '0')}`;
-
-  const imageInfo = foodImages[foodId] || {};
-  const sheet = imageInfo.sheet || item.sheet;
-  const position = imageInfo.position || item.position;
-
-  if (sheet) {
-    const isClassic = sheet === 'classic';
-
-    const imageFile = isClassic
-      ? '/menu-foods.png'
-      : '/menu-foods-expanded.png';
-
-    const backgroundSize = isClassic
-      ? '300% 200%'
-      : '400% 300%';
-
-    return `
-      <div
-        class="order-item-food-image"
-        role="img"
-        aria-label="${escapeHTML(item.name)}"
-        style="
-          width: 65px;
-          height: 65px;
-          flex-shrink: 0;
-          border-radius: 10px;
-          background-image: url('${imageFile}');
-          background-size: ${backgroundSize};
-          background-position: ${escapeHTML(position || '0% 0%')};
-          background-repeat: no-repeat;
-        "
-      ></div>
-    `;
+  // Do not display an incorrect food picture
+  if (!imageInfo) {
+    return `<div class="order-item-placeholder">🍽️</div>`;
   }
 
-  return `<div class="order-item-placeholder">🍽️</div>`;
+  const sheet = imageInfo.sheet;
+  const position = imageInfo.position;
+
+  const imageFile = sheet === 'classic'
+    ? '/menu-foods.png'
+    : '/menu-foods-expanded.png';
+
+  const backgroundSize = sheet === 'classic'
+    ? '300% 200%'
+    : '400% 300%';
+
+  return `
+    <div
+      class="order-item-food-image"
+      role="img"
+      aria-label="${escapeHTML(item.name)}"
+      style="
+        width: 65px;
+        height: 65px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background-image: url('${imageFile}');
+        background-size: ${backgroundSize};
+        background-position: ${position};
+        background-repeat: no-repeat;
+      "
+    ></div>
+  `;
 }
 
 
