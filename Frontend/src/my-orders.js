@@ -687,10 +687,23 @@ async function refreshOrders() {
         ...localOrder,
         ...backendOrder,
 
-        items: (backendOrder.items || []).map((item, index) => ({
-          ...(localItems[index] || {}),
-          ...item
-        }))
+        items: (backendOrder.items || []).map((item, index) => {
+  const localItem = localItems.find(local =>
+    String(local.foodId || local.id) ===
+    String(item.foodId || item.id)
+  ) || localItems[index] || {};
+
+          return {
+            ...item,
+            ...localItem,
+            ...item,
+
+            // Preserve image information from the saved order.
+            image: localItem.image || item.image || null,
+            sheet: localItem.sheet || item.sheet || null,
+            position: localItem.position || item.position || '0% 0%'
+          };
+        })
       });
     });
 
