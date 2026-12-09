@@ -233,7 +233,26 @@ function getProgressIndex(status) {
    Food Image
 ========================= */
 
+
 function renderFoodImage(item) {
+  const foodImages = {
+    F001: { sheet: 'classic', position: '0% 0%' },
+    F002: { sheet: 'expanded', position: '0% 0%' },
+    F003: { sheet: 'expanded', position: '33.333% 0%' },
+    F004: { sheet: 'expanded', position: '66.666% 0%' },
+    F005: { sheet: 'expanded', position: '100% 0%' },
+    F006: { sheet: 'expanded', position: '100% 100%' },
+    F007: { sheet: 'expanded', position: '0% 50%' },
+    F008: { sheet: 'expanded', position: '33.333% 50%' },
+    F009: { sheet: 'expanded', position: '66.666% 50%' },
+    F010: { sheet: 'expanded', position: '100% 50%' },
+    F011: { sheet: 'classic', position: '0% 100%' },
+    F012: { sheet: 'expanded', position: '0% 100%' },
+    F013: { sheet: 'classic', position: '50% 100%' },
+    F014: { sheet: 'classic', position: '100% 100%' },
+    F015: { sheet: 'expanded', position: '33.333% 100%' }
+  };
+
   if (item.image) {
     return `
       <img
@@ -243,8 +262,18 @@ function renderFoodImage(item) {
     `;
   }
 
-  if (item.sheet) {
-    const isClassic = item.sheet === 'classic';
+  const rawId = String(item.foodId || item.id || '');
+  const foodId = rawId.startsWith('F')
+    ? rawId
+    : `F${rawId.padStart(3, '0')}`;
+
+  const imageInfo = foodImages[foodId] || {};
+  const sheet = item.sheet || imageInfo.sheet;
+  const position = item.position || imageInfo.position;
+
+  if (sheet) {
+    const isClassic = sheet === 'classic';
+
     const imageFile = isClassic
       ? '/menu-foods.png'
       : '/menu-foods-expanded.png';
@@ -265,17 +294,16 @@ function renderFoodImage(item) {
           border-radius: 10px;
           background-image: url('${imageFile}');
           background-size: ${backgroundSize};
-          background-position: ${escapeHTML(item.position || '0% 0%')};
+          background-position: ${escapeHTML(position || '0% 0%')};
           background-repeat: no-repeat;
         "
       ></div>
     `;
   }
 
-  return `
-    <div class="order-item-placeholder">🍽️</div>
-  `;
+  return `<div class="order-item-placeholder">🍽️</div>`;
 }
+
 
 /* =========================
    Render Orders
