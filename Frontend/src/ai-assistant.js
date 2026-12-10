@@ -6,7 +6,7 @@
 ========================= */
 
 const AI_CONFIG = {
-  apiUrl: 'http://localhost:8080/api/ai/chat',
+  apiUrl: `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/ai/chat`,
   demoMode: false
 };
 

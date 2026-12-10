@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
+import model.storage.SupabaseStorage;
 
 public class UserFileManager {
 
@@ -40,6 +41,7 @@ public class UserFileManager {
         }
 
         writer.close();
+        SupabaseStorage.uploadFile(fileName);
 
         System.out.println("Users saved successfully!");
     }

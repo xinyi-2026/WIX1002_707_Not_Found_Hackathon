@@ -938,32 +938,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="./src/staff-dashboard.js"></script>
+<script type="module" src="./src/staff-dashboard.js"></script>
 <script type="module" src="./src/ai-staff-init.js"></script>
-<script>
-  document.getElementById("run-ai-insights-btn")?.addEventListener("click", async function () {
-    const btn = this;
-    btn.innerText = "⏳ Analysing Sales Data...";
-    btn.disabled = true;
-
-    try {
-      const response = await fetch("http://localhost:8080/api/ai/insights");
-      const data = await response.json();
-
-      if (data && data.success) {
-        document.getElementById("insight-bundle-action").innerText = data.bundle;
-        document.getElementById("insight-hour-action").innerText = data.happyHour;
-        document.getElementById("insight-slow-action").innerText = data.slowMoving;
-        document.getElementById("insight-trend-action").innerText = data.salesTrend;
-      }
-    } catch (err) {
-      alert("Unable to connect to Java backend. Please make sure Main.java is running!");
-    } finally {
-      btn.innerText = "✦ Refresh AI Insights";
-      btn.disabled = false;
-    }
-  });
-</script>
 
 </body>
 </html>
