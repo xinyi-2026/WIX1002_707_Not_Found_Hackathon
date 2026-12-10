@@ -298,6 +298,7 @@ if (mainCnt > 0 && drinkCnt > 0) {
             }
         }
     }
+// If there are no available drinks, still build combos from a main and a snack.
 } else if (mainCnt > 0 && snackCnt > 0) {
     for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
         for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
