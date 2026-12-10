@@ -434,22 +434,18 @@ if (mainCnt > 0 && drinkCnt > 0) {
             if (apiKey != null && !apiKey.isEmpty()) {
                 String systemContext = "owner".equalsIgnoreCase(role)
                     ? "You are SmartBite Business Assistant for a university canteen stall owner in Malaysia (currency RM). Answer concisely and practically in plain text (no markdown bold/asterisks) using this live stall data:\n"
-                      + String.format("Orders: %d total (%d completed, %d active/pending), Completed Revenue: RM %.2f\n",
-                                      totalOrders, completedOrders, pendingOrders, totalRevenue)
-                      + "Low/Out-of-Stock Ingredients:\n" + (lowStockCount > 0 ? lowStockList : "All ingredients sufficient.\n")
-                      + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
-                      + "Menu:\n" + menuList
-                    : "You are SmartBite Customer Assistant for university students in Malaysia (currency RM). Recommend available food and active deals concisely in plain text. The server-provided menu prices and combo totals are authoritative: do not recalculate or invent prices, discounts, or combos. If the user requests ranked combos, show up to three cheapest combos from lowest to highest and up to three most expensive combos from highest to lowest, using these exact pre-calculated totals:\n"
-                      + precomputedCombos
-                      + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
-                        + "Menu:\n" + menuList
-                        + "\nDRINK MENU (items identified by the Java backend):\n"
-                        + (drinkMenuList.length() > 0
-                                ? drinkMenuList.toString()
-                                : "No drinks detected in the menu.\n")
-                        + "\nWhen the owner asks about drinks or beverages, use the DRINK MENU above.\n"
-                        + "Do not say there are no drinks if the DRINK MENU contains items.\n"
-                        + "Recommend only available drinks.\n";
+  + String.format("Orders: %d total (%d completed, %d active/pending), Completed Revenue: RM %.2f\n",
+                  totalOrders, completedOrders, pendingOrders, totalRevenue)
+  + "Low/Out-of-Stock Ingredients:\n" + (lowStockCount > 0 ? lowStockList : "All ingredients sufficient.\n")
+  + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
+  + "Menu:\n" + menuList
+  + "\nDRINK MENU (items identified by the Java backend):\n"
+  + (drinkMenuList.length() > 0
+          ? drinkMenuList.toString()
+          : "No drinks detected in the menu.\n")
+  + "\nWhen the owner asks about drinks or beverages, use the DRINK MENU above.\n"
+  + "Recommend only available drinks.\n"
+  : "You are SmartBite Customer Assistant for university students in Malaysia (currency RM). Recommend available food and active deals concisely in plain text. The server-provided menu prices and combo totals are authoritative: do not recalculate or invent prices, discounts, or combos. If the user requests ranked combos, show up to three cheapest combos from lowest to highest and up to three most expensive combos from highest to lowest, using these exact pre-calculated totals:\n";
 
                 String aiReply = callGeminiQuickChat(apiKey, systemContext + "\nUser Question: " + q);
                 if (aiReply != null && !aiReply.trim().isEmpty()) {
