@@ -16,7 +16,7 @@ function readJSON(key, fallback) {
 }
 
 const currentUser = readJSON('smartbiteStudentUser', null);
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 const savedOrders = readJSON('smartbiteOrders', []);
 
 const ordersList = document.querySelector('#orders-list');
@@ -233,49 +233,121 @@ function getProgressIndex(status) {
    Food Image
 ========================= */
 
+
+
 function renderFoodImage(item) {
+  const foodImages = {
+    F001: { sheet: 'classic', position: '0% 0%', name: 'chicken rice' },
+    F002: { sheet: 'expanded', position: '0% 0%', name: 'nasi lemak' },
+    F003: { sheet: 'expanded', position: '33.333% 0%', name: 'nasi ayam penyet' },
+    F004: { sheet: 'expanded', position: '66.666% 0%', name: 'mee goreng' },
+    F005: { sheet: 'expanded', position: '100% 0%', name: 'char kuey teow' },
+    F006: { sheet: 'expanded', position: '100% 100%', name: 'curry mee' },
+    F007: { sheet: 'expanded', position: '0% 50%', name: 'chicken noodle soup' },
+    F008: { sheet: 'expanded', position: '33.333% 50%', name: 'curry puff' },
+    F009: { sheet: 'expanded', position: '66.666% 50%', name: 'french fries' },
+    F010: { sheet: 'expanded', position: '100% 50%', name: 'chicken nuggets' },
+    F011: { sheet: 'classic', position: '0% 100%', name: 'spring rolls' },
+    F012: { sheet: 'expanded', position: '0% 100%', name: 'iced milo' },
+    F013: { sheet: 'classic', position: '50% 100%', name: 'teh tarik' },
+    F014: { sheet: 'classic', position: '100% 100%', name: 'lemon tea' },
+    F015: { sheet: 'expanded', position: '33.333% 100%', name: 'orange juice' }
+  };
+
+  // Normalize Food ID, e.g. 3 -> F003
+  function normalizeFoodId(value) {
+    if (value === undefined || value === null || value === '') {
+      return '';
+    }
+
+    const raw = String(value).trim().toUpperCase();
+
+    if (/^F\d+$/.test(raw)) {
+      return `F${raw.slice(1).padStart(3, '0')}`;
+    }
+
+    if (/^\d+$/.test(raw)) {
+      return `F${raw.padStart(3, '0')}`;
+    }
+
+    return '';
+  }
+
+  const possibleIds = [
+    item.foodId,
+    item.id
+  ];
+
+  let imageInfo = null;
+
+  // First try matching Food ID
+  for (const value of possibleIds) {
+    const id = normalizeFoodId(value);
+
+    if (id && foodImages[id]) {
+      imageInfo = foodImages[id];
+      break;
+    }
+  }
+
+  // If Food ID is unavailable, match by food name
+  if (!imageInfo) {
+    const normalizedName = String(item.name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+
+    imageInfo = Object.values(foodImages).find(food =>
+      food.name.replace(/[^a-z0-9]/g, '') === normalizedName
+    );
+  }
+
+  // Use a direct image URL if available
   if (item.image) {
     return `
       <img
+        class="order-item-food-image"
         src="${escapeHTML(item.image)}"
         alt="${escapeHTML(item.name)}"
       >
     `;
   }
 
-  if (item.sheet) {
-    const isClassic = item.sheet === 'classic';
-    const imageFile = isClassic
-      ? '/menu-foods.png'
-      : '/menu-foods-expanded.png';
-
-    const backgroundSize = isClassic
-      ? '300% 200%'
-      : '400% 300%';
-
-    return `
-      <div
-        class="order-item-food-image"
-        role="img"
-        aria-label="${escapeHTML(item.name)}"
-        style="
-          width: 65px;
-          height: 65px;
-          flex-shrink: 0;
-          border-radius: 10px;
-          background-image: url('${imageFile}');
-          background-size: ${backgroundSize};
-          background-position: ${escapeHTML(item.position || '0% 0%')};
-          background-repeat: no-repeat;
-        "
-      ></div>
-    `;
+  // Do not display an incorrect food picture
+  if (!imageInfo) {
+    return `<div class="order-item-placeholder">🍽️</div>`;
   }
 
+  const sheet = imageInfo.sheet;
+  const position = imageInfo.position;
+
+  const imageFile = sheet === 'classic'
+    ? '/menu-foods.png'
+    : '/menu-foods-expanded.png';
+
+  const backgroundSize = sheet === 'classic'
+    ? '300% 200%'
+    : '400% 300%';
+
   return `
-    <div class="order-item-placeholder">🍽️</div>
+    <div
+      class="order-item-food-image"
+      role="img"
+      aria-label="${escapeHTML(item.name)}"
+      style="
+        width: 65px;
+        height: 65px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background-image: url('${imageFile}');
+        background-size: ${backgroundSize};
+        background-position: ${position};
+        background-repeat: no-repeat;
+      "
+    ></div>
   `;
 }
+
 
 /* =========================
    Render Orders
@@ -620,6 +692,7 @@ ordersList?.addEventListener('click', async (event) => {
 // Initial display
 renderOrders();
 // Automatically refresh orders when Staff updates their status
+
 async function refreshOrders() {
   if (!currentUser?.userId) {
     console.error('Campus user ID is missing.');
@@ -642,7 +715,29 @@ async function refreshOrders() {
       throw new Error('Invalid orders response from backend.');
     }
 
-    // Keep extra display information from existing local orders.
+    // Keep existing locally saved orders if backend is empty.
+    if (backendOrders.length === 0) {
+      console.warn(
+        'Backend returned no student orders. Keeping saved orders.'
+      );
+
+      if (viewingOrderId) {
+        const currentOrder = orders.find(
+          order => order.id === viewingOrderId
+        );
+
+        if (currentOrder) {
+          showOrderDetails(viewingOrderId);
+        } else {
+          renderOrders();
+        }
+      } else {
+        renderOrders();
+      }
+
+      return;
+    }
+
     const localOrders = readJSON('smartbiteOrders', []);
 
     const localOrderMap = new Map(
@@ -653,6 +748,7 @@ async function refreshOrders() {
     );
 
     const refreshedOrders = backendOrders.map(backendOrder => {
+
       const localOrder = localOrderMap.get(
         String(backendOrder.orderId)
       ) || {};
@@ -663,11 +759,23 @@ async function refreshOrders() {
         ...localOrder,
         ...backendOrder,
 
-        // Backend data takes priority for actual order contents.
-        items: (backendOrder.items || []).map((item, index) => ({
-          ...(localItems[index] || {}),
-          ...item
-        }))
+        items: (backendOrder.items || []).map((item, index) => {
+  const localItem = localItems.find(local =>
+    String(local.foodId || local.id) ===
+    String(item.foodId || item.id)
+  ) || localItems[index] || {};
+
+          return {
+            ...item,
+            ...localItem,
+            ...item,
+
+            // Preserve image information from the saved order.
+            image: localItem.image || item.image || null,
+            sheet: localItem.sheet || item.sheet || null,
+            position: localItem.position || item.position || '0% 0%'
+          };
+        })
       });
     });
 
@@ -701,9 +809,13 @@ async function refreshOrders() {
     }
 
   } catch (error) {
-    console.error('Unable to refresh campus user orders:', error);
+    console.error(
+      'Unable to refresh campus user orders:',
+      error
+    );
   }
 }
+
 
 window.addEventListener('storage', (event) => {
   if (event.key === 'smartbiteOrders') {

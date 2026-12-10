@@ -54,7 +54,7 @@ export function loadActivePromotions() {
 
 
 export async function syncBackendPromotions() {
-  const response = await fetch('http://localhost:8080/api/promotions');
+  const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/promotions`);
 
   if (!response.ok) {
     throw new Error('Unable to load promotions from backend.');

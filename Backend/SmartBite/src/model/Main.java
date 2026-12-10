@@ -13,6 +13,7 @@ import model.api.ApiServer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import model.exceptions.InvalidPickupException;
+import model.storage.SupabaseStorage;
 
 public class Main {
 
@@ -67,6 +68,21 @@ public class Main {
 
         DiscountFileManager discountFileManager =
                 new DiscountFileManager("discounts.txt");
+        
+        // Synchronize TXT files with Supabase before loading data.
+        String[] dataFiles = {
+            "users.txt",
+            "foods.txt",
+            "ingredients.txt",
+            "food_ingredients.txt",
+            "orders.txt",
+            "order_items.txt",
+            "pickup_slots.txt",
+            "rewards.txt",
+            "discounts.txt"
+        };
+
+        SupabaseStorage.syncFiles(dataFiles);
 
         // Load data in dependency order
         System.out.println("\n===== LOADING SAVED DATA =====");

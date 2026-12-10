@@ -17,3 +17,26 @@ Backend/SmartBite/dist/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+
+# Root Node.js dependencies
+/node_modules/
+
+# Frontend generated files
+/Frontend/node_modules/
+/Frontend/dist/
+/Frontend/.vite/
+
+# Backend generated files
+/Backend/SmartBite/build/
+/Backend/SmartBite/dist/
+*.class
+*.jar
+
+# NetBeans private settings
+/Backend/SmartBite/nbproject/private/
+
+# Environment and API configuration
+.env
+.env.*
+config.txt

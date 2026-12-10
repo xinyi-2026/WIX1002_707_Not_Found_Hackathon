@@ -1,3 +1,6 @@
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL;
+
 const dateElement = document.getElementById('current-date');
 
 if (dateElement) {
@@ -7,6 +10,42 @@ if (dateElement) {
     month: 'long',
     year: 'numeric'
   });
+}
+
+const runAIInsightsButton = document.getElementById('run-ai-insights-btn');
+
+if (runAIInsightsButton) {
+  runAIInsightsButton.onclick = async () => {
+    runAIInsightsButton.textContent = '⏳ Analysing Sales Data...';
+    runAIInsightsButton.disabled = true;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/ai/insights`);
+      if (!response.ok) {
+        throw new Error(`The backend returned HTTP ${response.status}.`);
+      }
+
+      const data = await response.json();
+      if (!data?.success) {
+        throw new Error(data?.error || 'The backend could not generate insights.');
+      }
+
+      document.getElementById('insight-bundle-action').textContent = data.bundle || '';
+      document.getElementById('insight-hour-action').textContent = data.happyHour || '';
+      document.getElementById('insight-slow-action').textContent = data.slowMoving || '';
+      document.getElementById('insight-trend-action').textContent = data.salesTrend || '';
+    } catch (error) {
+      console.error('Unable to load AI insights:', error);
+      const detail = error instanceof Error ? error.message : String(error);
+      alert(
+        `Could not load AI insights: ${detail}\n` +
+        `Check that the Java backend is running at ${API_BASE_URL}.`
+      );
+    } finally {
+      runAIInsightsButton.textContent = '✦ Refresh AI Insights';
+      runAIInsightsButton.disabled = false;
+    }
+  };
 }
 
 
@@ -416,8 +455,14 @@ function renderWeeklySalesChart() {
   if (sbDonutChart) {
     sbDonutChart.data.labels = categoryLabels;
     sbDonutChart.data.datasets[0].data = categoryValues;
+
+    sbDonutChart.data.datasets[0].backgroundColor =
+        categoryLabels.map(
+            (_, index) => categoryColors[index % categoryColors.length]
+        );
+
     sbDonutChart.update();
-  } else {
+  }else {
     sbDonutChart = new Chart(donutCanvas, {
       type: 'doughnut',
       data: {
@@ -1187,8 +1232,8 @@ if (editingFoodId !== null) {
       console.log('Editing Food ID:', editingFoodId);
       console.log('Selected ingredients:', ingredients);
       for (const ingredient of ingredients) {
-        const relationshipResponse = await fetch(
-          'http://localhost:8080/api/food-ingredients',
+       const relationshipResponse = await fetch(
+        `${API_BASE_URL}/food-ingredients`,
           {
             method: 'POST',
             headers: {
@@ -1231,8 +1276,8 @@ if (editingFoodId !== null) {
   saveVendorMenuItems();
 
   const url = editingFoodId !== null
-  ? `http://localhost:8080/api/foods?foodId=${encodeURIComponent(newFood.foodId)}`
-  : 'http://localhost:8080/api/foods';
+  ? `${API_BASE_URL}/foods?foodId=${encodeURIComponent(newFood.foodId)}`
+  : `${API_BASE_URL}/foods`;
   
   const response = await fetch(url, {
     method: editingFoodId !== null ? 'PUT' : 'POST',
@@ -1261,8 +1306,8 @@ if (editingFoodId !== null) {
   for (let i = 0; i < ingredients.length; i++) {
     const ingredient = ingredients[i];
 
-    const relationshipResponse = await fetch(
-      'http://localhost:8080/api/food-ingredients',
+   const relationshipResponse = await fetch(
+      `${API_BASE_URL}/food-ingredients`,
       {
         method: 'POST',
         headers: {
@@ -1401,7 +1446,7 @@ if (editButton) {
 
   try {
     const response = await fetch(
-      'http://localhost:8080/api/food-ingredients'
+      `${API_BASE_URL}/food-ingredients`
     );
 
     if (!response.ok) {
@@ -1465,13 +1510,13 @@ console.log('Available ingredients:', vendorIngredients);
 
 if (!confirmed) return;
 
-try {
-    const response = await fetch(
-      `http://localhost:8080/api/foods?foodId=${encodeURIComponent(food.foodId)}`,
-      {
-        method: 'DELETE'
-      }
-    );
+try{
+  const response = await fetch(
+    `${API_BASE_URL}/foods?foodId=${encodeURIComponent(food.foodId)}`,
+    {
+      method: 'DELETE'
+    }
+  );
 
     if (!response.ok) {
       throw new Error(await response.text());
@@ -1631,7 +1676,7 @@ addIngredientForm?.addEventListener('submit', async event => {
 
   try {
     const response = await fetch(
-      'http://localhost:8080/api/ingredients',
+      `${API_BASE_URL}/ingredients`,
       {
         method: 'POST',
         headers: {
@@ -1916,7 +1961,7 @@ if (vendorIngredients.length !== originalIngredientCount) {
 async function loadFoodsFromBackend() {
   try {
     const response = await fetch(
-      'http://localhost:8080/api/foods'
+      `${API_BASE_URL}/foods`
     );
 
     if (!response.ok) {
@@ -1971,7 +2016,7 @@ loadFoodsFromBackend();
 async function loadIngredientsFromBackend() {
   try {
     const response = await fetch(
-      'http://localhost:8080/api/ingredients'
+      `${API_BASE_URL}/ingredients`
     );
 
     if (!response.ok) {
@@ -2013,7 +2058,7 @@ async function loadIngredientsFromBackend() {
 
     // Load food-ingredient relationships
     const relationshipResponse = await fetch(
-      'http://localhost:8080/api/food-ingredients'
+      `${API_BASE_URL}/food-ingredients`
     );
 
     if (!relationshipResponse.ok) {
@@ -2030,7 +2075,7 @@ async function loadIngredientsFromBackend() {
 
     console.log('Ingredients loaded from Java backend');
 
-  } catch (error) {
+    } catch (error) {
     console.error('Unable to load ingredients:', error);
 
     alert(
@@ -2039,6 +2084,15 @@ async function loadIngredientsFromBackend() {
     );
   }
 }
+
+// Automatically refresh ingredient inventory when a student places an order
+window.addEventListener('storage', (event) => {
+  if (event.key === 'smartbiteInventoryRefresh') {
+    console.log('New order detected. Refreshing ingredient inventory...');
+
+    loadIngredientsFromBackend();
+  }
+});
 
 
 loadIngredientsFromBackend();
@@ -2218,8 +2272,8 @@ inventoryList.addEventListener('click', async event => {
 
     try {
       const response = await fetch(
-        'http://localhost:8080/api/ingredients',
-        {
+      `${API_BASE_URL}/ingredients`,
+      {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json'
@@ -2266,12 +2320,12 @@ inventoryList.addEventListener('click', async event => {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/ingredients?ingredientId=${encodeURIComponent(ingredientId)}`,
-        {
-          method: 'DELETE'
-        }
-      );
+    const response = await fetch(
+      `${API_BASE_URL}/ingredients?ingredientId=${encodeURIComponent(ingredientId)}`,
+      {
+        method: 'DELETE'
+      }
+    );
 
       if (!response.ok) {
         const error = await response.json();
@@ -2446,6 +2500,8 @@ function renderDailyReportCharts() {
 
   const report = sbGetDailySalesData(dateString);
 
+  console.log("Selected Report Date:", dateString);
+
   dailyFoodSales = report.foods;
   dailyHourlySales = report.hourly;
   dailyCategorySales = report.categories;
@@ -2575,7 +2631,13 @@ const dailyReportTab = document.querySelector(
 );
 
 dailyReportTab?.addEventListener('click', () => {
-  requestAnimationFrame(renderDailyReportCharts);
+  requestAnimationFrame(() => {
+    renderDailyReportCharts();
+
+    // Resize charts after the hidden tab becomes visible.
+    dailyHourlyChart?.resize();
+    dailyCategoryChart?.resize();
+  });
 });
 
 // Keep report data current if another tab creates an order.
@@ -2880,7 +2942,8 @@ renderDailyFoodSalesTable();
 
 (() => {
   const STORAGE_KEY = 'smartbitePickupCapacity';
-  const API_BASE_URL = 'http://localhost:8080/api';
+  const ORDERS_STORAGE_KEY = 'smartbiteOrders';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
   let editingPromotionId = null;
 
   const table = document.querySelector('.pickup-capacity-table');
@@ -3239,7 +3302,7 @@ renderDailyFoodSalesTable();
 
 (() => {
   const STORAGE_KEY = 'smartbiteOrders';
-  const API_BASE_URL = 'http://localhost:8080/api';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
   const tableBody = document.querySelector(
     '.orders-table tbody'
@@ -3256,131 +3319,122 @@ renderDailyFoodSalesTable();
     'Cancelled'
   ];
 
-  function loadOrders() {
-    try {
-      const data = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || '[]'
-      );
+  
+function loadOrders() {
+  try {
+    const data = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || '[]'
+    );
 
-      return Array.isArray(data) ? data : [];
-    } catch (error) {
-      console.error('Unable to load orders:', error);
-      return [];
-    }
+    return Array.isArray(data) ? data : [];
+
+  } catch (error) {
+    console.error('Unable to load orders:', error);
+    return [];
   }
+}
+
 
 
   // Load the authoritative order list from the Java backend.
-  async function refreshBackendOrders() {
-    try {
-      const response = await fetch(`${API_BASE_URL}/orders`);
+  
+async function refreshBackendOrders() {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/orders`,
+      { cache: 'no-store' }
+    );
 
-      if (!response.ok) {
-        throw new Error('Unable to retrieve backend orders.');
-      }
+    if (!response.ok) {
+      throw new Error('Unable to retrieve backend orders.');
+    }
 
-      const backendOrders = await response.json();
+    const backendOrders = await response.json();
 
-      if (!Array.isArray(backendOrders)) {
-        throw new Error('Invalid backend order response.');
-      }
+    if (!Array.isArray(backendOrders)) {
+      throw new Error('Invalid backend order response.');
+    }
 
-      const localOrders = loadOrders();
+    const localOrders = loadOrders();
 
-      const mergedOrders = backendOrders.map(serverOrder => {
-
-        const localOrder = localOrders.find(order =>
-          String(order.orderId || order.id) ===
-          String(serverOrder.orderId)
-        );
-
-        return {
-          ...localOrder,
-          ...serverOrder,
-
-          id: serverOrder.orderId,
-
-          // Keep frontend-only customer details if necessary.
-          customer: serverOrder.customer?.fullName
-            ? serverOrder.customer
-            : localOrder?.customer,
-
-          // Keep the queue number generated by the frontend.
-          queueNumber: localOrder?.queueNumber || '',
-
-          // Prefer the creation timestamp stored by Java backend.
-          createdAt:
-            serverOrder.createdAt ||
-            localOrder?.createdAt ||
-            localOrder?.confirmedAt ||
-            '',
-
-          confirmedAt:
-            serverOrder.createdAt ||
-            localOrder?.confirmedAt ||
-            localOrder?.createdAt ||
-  '',
-
-          // Preserve useful local pickup information.
-          pickup: {
-            ...(localOrder?.pickup || {}),
-            ...(serverOrder.pickup || {})
-          },
-
-          // Preserve frontend item information when available.
-          items: localOrder?.items?.length
-            ? localOrder.items
-            : serverOrder.items,
-
-          // Java already deducts inventory when creating an order.
-          inventoryDeducted: true,
-
-          inventoryUsage: localOrder?.inventoryUsage || {}
-        };
-      });
-
-
-      // Save a staff status change in the Java backend.
-      async function updateBackendOrderStatus(orderId, status) {
-
-        const response = await fetch(`${API_BASE_URL}/orders`, {
-          method: 'PUT',
-
-          headers: {
-            'Content-Type': 'application/json'
-          },
-
-          body: JSON.stringify({
-            orderId,
-            status
-          })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(
-            result.message || 'Unable to update backend order status.'
-          );
-        }
-
-        return result;
-      }
-
-
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(mergedOrders)
+    // Do not erase locally saved orders if the backend
+    // temporarily returns an empty list.
+    if (backendOrders.length === 0 && localOrders.length > 0) {
+      console.warn(
+        'Backend returned no orders. Keeping locally saved orders.'
       );
 
-      // Refresh order list and Sales Analytics using backend data.
       renderStaffOrders();
       renderSalesDashboard();
-
-    } catch (error) {
-      console.error('Unable to refresh backend orders:', error);
+      return;
     }
+
+    const mergedOrders = backendOrders.map(serverOrder => {
+
+      const localOrder = localOrders.find(order =>
+        String(order.orderId || order.id) ===
+        String(serverOrder.orderId)
+      );
+
+      return {
+        ...localOrder,
+        ...serverOrder,
+
+        id: serverOrder.orderId,
+
+        customer: serverOrder.customer?.fullName
+          ? serverOrder.customer
+          : localOrder?.customer,
+
+        queueNumber: localOrder?.queueNumber || '',
+
+        createdAt:
+          serverOrder.createdAt ||
+          localOrder?.createdAt ||
+          localOrder?.confirmedAt ||
+          '',
+
+        confirmedAt:
+          serverOrder.createdAt ||
+          localOrder?.confirmedAt ||
+          localOrder?.createdAt ||
+          '',
+
+        pickup: {
+          ...(localOrder?.pickup || {}),
+          ...(serverOrder.pickup || {})
+        },
+
+        items: localOrder?.items?.length
+          ? localOrder.items
+          : serverOrder.items,
+
+        inventoryDeducted: true,
+
+        inventoryUsage: localOrder?.inventoryUsage || {}
+      };
+    });
+
+    // Save backend orders using the correct Orders storage key.
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(mergedOrders)
+    );
+
+    renderStaffOrders();
+    renderSalesDashboard();
+
+    // Refresh Daily Sales Report using the latest backend orders.
+    renderDailyReportCharts();
+
+  } catch (error) {
+    console.error(
+      'Unable to refresh backend orders:',
+      error
+    );
   }
+}
+
 
 
   function escapeHTML(value) {
@@ -3436,6 +3490,7 @@ renderDailyFoodSalesTable();
     return otherNumber > 0 && otherNumber < currentNumber;
   }).length;
 }
+
   function renderStaffOrders() {
     const orders = loadOrders();
 
@@ -3498,6 +3553,7 @@ renderDailyFoodSalesTable();
       <option
         value="${option}"
         ${option === status ? 'selected' : ''}
+        ${option === 'Cancelled' && status !== 'Pending' ? 'disabled' : ''}
       >
         ${option}
       </option>
@@ -3615,7 +3671,7 @@ async function saveCurrentInventory(inventory) {
   try {
     for (const updated of inventory) {
       const response = await fetch(
-        'http://localhost:8080/api/ingredients',
+        `${API_BASE_URL}/ingredients`,
         {
           method: 'PUT',
           headers: {
@@ -3835,6 +3891,15 @@ tableBody.addEventListener('change', async (event) => {
 
   if (!statuses.includes(newStatus)) return;
 
+  if (
+  newStatus === 'Cancelled' &&
+  order.status !== 'Pending'
+) {
+  renderStaffOrders();
+  alert('Only pending orders can be cancelled.');
+  return;
+}
+
   const statusOrder = {
   Pending: 0,
   Confirmed: 1,
@@ -3879,76 +3944,43 @@ if (newStatus === 'Cancelled') {
   }
 
   // Restore inventory only after backend cancellation succeeds.
-  restoreOrderInventory(order);
-
-  order.status = 'Cancelled';
-  order.cancelledAt = new Date().toISOString();
-  order.capacityReleased = true;
 }
 
 
   // Save every non-cancellation status change to Java first.
   if (newStatus !== 'Cancelled') {
+  try {
+    await updateBackendOrderStatus(orderId, newStatus);
+  } catch (error) {
+    console.error('Backend status update failed:', error);
 
-    try {
-      await updateBackendOrderStatus(orderId, newStatus);
+    renderStaffOrders();
 
-    } catch (error) {
+    alert(
+      `Unable to update order status.\n${error.message}`
+    );
 
-      console.error('Backend status update failed:', error);
-
-      renderStaffOrders();
-
-      alert(
-        `Unable to update order status.\n${error.message}`
-      );
-
-      return;
-    }
+    return;
   }
+}
 
+// Backend handles inventory deduction.
+order.status = newStatus;
 
+// Save the updated order.
+order.statusUpdatedAt = new Date().toISOString();
 
-  // Deduct inventory when accepted or preparation begins
-  else if (
-    ['Confirmed', 'Preparing', 'Ready for Pickup', 'Completed']
-      .includes(newStatus) &&
-    !order.inventoryDeducted
-  ) {
-    const result = deductOrderInventory(order);
-
-    if (!result.success) {
-      renderStaffOrders();
-
-      alert(
-        `Cannot process this order.\n${result.message}\nPlease check Ingredient Inventory.`
-      );
-
-      return;
-    }
-
-    order.status = newStatus;
-  }
-
-  else {
-    order.status = newStatus;
-  }
-
-  order.statusUpdatedAt = new Date().toISOString();
-
-  
-   localStorage.setItem(
+localStorage.setItem(
   STORAGE_KEY,
   JSON.stringify(orders)
 );
 
+// Refresh the Staff Orders display.
 renderStaffOrders();
+renderSalesDashboard();
 
-window.dispatchEvent(
-  new CustomEvent('smartbite:orders-updated')
-); 
+// Close the order status change event listener.
 });
-
 
 /* =========================
    Staff View Order Details
@@ -4359,7 +4391,7 @@ window.addEventListener('smartbite:orders-updated', () => {
 
 (() => {
   const PROMO_KEY = 'smartbiteActivePromotions';
-  const API_BASE_URL = 'http://localhost:8080/api';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
   let editingPromotionId = null;
 

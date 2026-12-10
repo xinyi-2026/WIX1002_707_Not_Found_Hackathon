@@ -10,6 +10,7 @@ import model.food.Food;
 import model.food.FoodManager;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.InvalidOrderException;
+import model.storage.SupabaseStorage;
 
 public class OrderFileManager {
 
@@ -86,6 +87,9 @@ public class OrderFileManager {
         }
 
         }
+        
+        SupabaseStorage.uploadFile(orderFileName);
+        SupabaseStorage.uploadFile(itemFileName);
 
         System.out.println("Orders saved successfully!");
     }

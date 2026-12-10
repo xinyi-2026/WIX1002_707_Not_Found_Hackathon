@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.Scanner;
 
 import model.exceptions.InvalidPickupException;
+import model.storage.SupabaseStorage;
 
 public class PickupFileManager {
 
@@ -54,6 +55,8 @@ public class PickupFileManager {
         }
 
         }
+        
+        SupabaseStorage.uploadFile(fileName);
 
         System.out.println("Pickup slots saved successfully!");
     }

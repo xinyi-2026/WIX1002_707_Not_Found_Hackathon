@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.Scanner;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.DuplicateFoodException;
+import model.storage.SupabaseStorage;
 
 public class FoodFileManager {
 
@@ -49,6 +50,8 @@ public class FoodFileManager {
                 }
             }
         }
+
+        SupabaseStorage.uploadFile(fileName);
 
         System.out.println("Foods saved successfully!");
     }
