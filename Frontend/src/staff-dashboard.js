@@ -2039,7 +2039,7 @@ async function loadIngredientsFromBackend() {
 
     console.log('Ingredients loaded from Java backend');
 
-  } catch (error) {
+    } catch (error) {
     console.error('Unable to load ingredients:', error);
 
     alert(
@@ -2048,6 +2048,15 @@ async function loadIngredientsFromBackend() {
     );
   }
 }
+
+// Automatically refresh ingredient inventory when a student places an order
+window.addEventListener('storage', (event) => {
+  if (event.key === 'smartbiteInventoryRefresh') {
+    console.log('New order detected. Refreshing ingredient inventory...');
+
+    loadIngredientsFromBackend();
+  }
+});
 
 
 loadIngredientsFromBackend();

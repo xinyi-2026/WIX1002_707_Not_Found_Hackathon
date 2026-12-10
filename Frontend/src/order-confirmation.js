@@ -251,6 +251,12 @@ try {
 
     backendOrderResult = result;
 
+    // Notify the Staff Dashboard to refresh ingredient inventory
+    localStorage.setItem(
+      'smartbiteInventoryRefresh',
+      Date.now().toString()
+    );
+
     total = Number(result.total);
     discountTotal = Number(result.promotionDiscount) || 0;
     pointsDiscount = Number(result.pointsDiscount) || 0;
