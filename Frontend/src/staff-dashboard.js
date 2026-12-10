@@ -2593,7 +2593,13 @@ const dailyReportTab = document.querySelector(
 );
 
 dailyReportTab?.addEventListener('click', () => {
-  requestAnimationFrame(renderDailyReportCharts);
+  requestAnimationFrame(() => {
+    renderDailyReportCharts();
+
+    // Resize charts after the hidden tab becomes visible.
+    dailyHourlyChart?.resize();
+    dailyCategoryChart?.resize();
+  });
 });
 
 // Keep report data current if another tab creates an order.
