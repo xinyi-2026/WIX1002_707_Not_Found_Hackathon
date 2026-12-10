@@ -4544,88 +4544,145 @@ async function loadAIRecommendations() {
 
     recommendations = result.promotions.map(item => {
 
-      const rawType = String(
-        item.discountType || ''
-      ).toLowerCase();
-      const type = rawType === 'order' ? 'percentage' : rawType;
+      
+const rawType = String(item.discountType || '').toLowerCase();
+const type = rawType === 'order' ? 'percentage' : rawType;
 
-      const targetNames = type === 'bundle'
-        ? String(item.targetFood || '')
-            .split(/\s*\+\s*/)
-            .map(name => name.trim())
-        : [String(item.targetFood || '').trim()];
+const discountValue = Number(item.discountValue);
+const minSpend = Number(item.minSpend ?? 0);
 
-      const matchedFoods = targetNames.map(name =>
-        vendorMenuItems.find(food =>
-          String(food.name || '').trim().toLowerCase() ===
-          name.toLowerCase()
-        )
-      );
+const validValue =
+    Number.isFinite(discountValue) &&
+    discountValue > 0 &&
+    Number.isFinite(minSpend) &&
+    minSpend >= 0;
 
-      // A refreshed recommendation with different rules needs its own identity.
-      const id = `ai-${type}-${matchedFoods.map(food => food?.foodId || 'ALL').join('-')}-${Number(item.discountValue)}-${Number(item.minSpend || 0)}`;
-      const discountValue = Number(item.discountValue);
-      const minSpend = Number(item.minSpend || 0);
-      const validValue = Number.isFinite(discountValue) && discountValue > 0 &&
-        Number.isFinite(minSpend) && minSpend >= 0;
+const normalizeFoodName = name =>
+    String(name || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
 
-      let promotion = null;
+const targetNames = type === 'bundle'
+    ? String(item.targetFood || '')
+        .split(/\s*\+\s*/)
+        .map(name => name.trim())
+    : [String(item.targetFood || '').trim()];
 
-      if (type === 'item' && matchedFoods[0] && validValue && discountValue <= 100) {
+const matchedFoods = targetNames.map(name => {
+    if (!name || name.toUpperCase() === 'ALL') {
+        return null;
+    }
 
+    const normalizedName = normalizeFoodName(name);
+
+    // First: exact normalized food-name match.
+    let match = vendorMenuItems.find(food =>
+        normalizeFoodName(food.name) === normalizedName
+    );
+
+    // Second: allow a recommendation containing the actual menu name.
+    if (!match && normalizedName.length >= 4) {
+        match = vendorMenuItems.find(food => {
+            const menuName = normalizeFoodName(food.name);
+            return menuName.length >= 4 &&
+                (normalizedName.includes(menuName) ||
+                 menuName.includes(normalizedName));
+        });
+    }
+
+    return match || null;
+});
+
+const isAllFoods =
+    targetNames.length === 1 &&
+    targetNames[0].toUpperCase() === 'ALL';
+
+const id = `ai-${type}-${matchedFoods.map(food =>
+    food?.foodId || 'ALL'
+).join('-')}-${discountValue}-${minSpend}`;
+
+let promotion = null;
+
+// 1. Individual food discount, including All Foods.
+if (
+    type === 'item' &&
+    (matchedFoods[0] || isAllFoods) &&
+    validValue &&
+    discountValue <= 100
+) {
+    promotion = {
+        id,
+        name: item.title || 'AI Food Discount',
+        type: 'item',
+        itemId: isAllFoods ? 'ALL' : matchedFoods[0].foodId,
+        percent: discountValue,
+        minSpend,
+        active: false
+    };
+}
+
+// 2. Bundle discount.
+else if (
+    type === 'bundle' &&
+    matchedFoods.length === 2 &&
+    matchedFoods.every(Boolean) &&
+    new Set(matchedFoods.map(food => food.foodId)).size === 2 &&
+    validValue
+) {
+    const originalPrice = matchedFoods.reduce(
+        (total, food) => total + Number(food.price || 0),
+        0
+    );
+
+    const bundlePrice = originalPrice - discountValue;
+
+    if (
+        originalPrice > 0 &&
+        bundlePrice > 0 &&
+        bundlePrice < originalPrice
+    ) {
         promotion = {
-          id,
-          name: item.title,
-          type: 'item',
-          itemId: matchedFoods[0].foodId,
-          percent: Number(item.discountValue || 0),
-          minSpend: Number(item.minSpend || 0),
-          active: false
+            id,
+            name: item.title || 'AI Bundle Deal',
+            type: 'bundle',
+            itemIds: matchedFoods.map(food => food.foodId),
+            bundlePrice,
+            percent: 0,
+            minSpend: 0,
+            active: false
         };
+    }
+}
 
-      } else if (
-        type === 'bundle' &&
-        matchedFoods.length === 2 &&
-        matchedFoods.every(Boolean) &&
-        new Set(matchedFoods.map(food => food.foodId)).size === 2 &&
-        validValue
-      ) {
+// 3. Order-wide percentage discount.
+else if (
+    type === 'percentage' &&
+    validValue &&
+    discountValue <= 100
+) {
+    promotion = {
+        id,
+        name: item.title || 'AI Order Discount',
+        type: 'order',
+        itemId: 'ALL',
+        percent: discountValue,
+        minSpend,
+        maxDiscount: 0,
+        active: false
+    };
+}
 
-        const originalPrice = matchedFoods.reduce(
-          (total, food) =>
-            total + Number(food.price || 0),
-          0
-        );
+if (!promotion) {
+    console.warn(
+        'Invalid AI promotion recommendation:',
+        item,
+        'Matched foods:',
+        matchedFoods
+    );
+}
 
-        const bundlePrice = Math.max(
-          0,
-          originalPrice - Number(item.discountValue || 0)
-        );
-
-        if (bundlePrice > 0 && bundlePrice < originalPrice) promotion = {
-          id,
-          name: item.title,
-          type: 'bundle',
-          itemIds: matchedFoods.map(food => food.foodId),
-          bundlePrice,
-          percent: 0,
-          minSpend: 0,
-          active: false
-        };
-
-      } else if (type === 'percentage' && validValue && discountValue <= 100) {
-
-        promotion = {
-          id,
-          name: item.title,
-          type: 'order',
-          itemId: 'ALL',
-          percent: Number(item.discountValue || 0),
-          minSpend: Number(item.minSpend || 0),
-          maxDiscount: 0,
-          active: false
-        };
-      }
 
       return {
         id,
