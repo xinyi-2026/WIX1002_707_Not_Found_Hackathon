@@ -331,21 +331,33 @@ if (mainCnt > 0 && drinkCnt > 0) {
 
                 if (isCustomerRankedComboQuestion) {
                     StringBuilder exactReply = new StringBuilder(
-                            "Current available menu prices (active item discounts included):\n");
-                    int rankedCount = Math.min(3, totalCombos);
-                    if (wantsCheapestCombo) {
-                        exactReply.append("Cheapest combos (lowest to highest):\n");
-                        for (int i = 0; i < rankedCount; i++) {
-                            exactReply.append(String.format("%d. %s = RM %.2f\n",
-                                    i + 1, comboDesc[i], comboTotals[i]));
+                            "Current prices include active item discounts:\n");
+                    boolean wantsBothRankings = wantsCheapestCombo && wantsMostExpensiveCombo;
+                    int rankedCount = Math.min(wantsBothRankings ? 1 : 3, totalCombos);
+                    if (wantsBothRankings) {
+                        exactReply.append("\nCheapest combo: ")
+                                .append(comboDesc[0])
+                                .append(String.format(" = RM %.2f\n", comboTotals[0]));
+
+                        int comboIndex = totalCombos - 1;
+                        exactReply.append("Most expensive combo: ")
+                                .append(comboDesc[comboIndex])
+                                .append(String.format(" = RM %.2f", comboTotals[comboIndex]));
+                    } else {
+                        if (wantsCheapestCombo) {
+                            exactReply.append("Cheapest combos (lowest to highest):\n");
+                            for (int i = 0; i < rankedCount; i++) {
+                                exactReply.append(String.format("%d. %s = RM %.2f\n",
+                                        i + 1, comboDesc[i], comboTotals[i]));
+                            }
                         }
-                    }
-                    if (wantsMostExpensiveCombo) {
-                        exactReply.append("Most expensive combos (highest to lowest):\n");
-                        for (int i = 0; i < rankedCount; i++) {
-                            int comboIndex = totalCombos - 1 - i;
-                            exactReply.append(String.format("%d. %s = RM %.2f\n",
-                                    i + 1, comboDesc[comboIndex], comboTotals[comboIndex]));
+                        if (wantsMostExpensiveCombo) {
+                            exactReply.append("Most expensive combos (highest to lowest):\n");
+                            for (int i = 0; i < rankedCount; i++) {
+                                int comboIndex = totalCombos - 1 - i;
+                                exactReply.append(String.format("%d. %s = RM %.2f\n",
+                                        i + 1, comboDesc[comboIndex], comboTotals[comboIndex]));
+                            }
                         }
                     }
                     exactComboReply = exactReply.toString().trim();
