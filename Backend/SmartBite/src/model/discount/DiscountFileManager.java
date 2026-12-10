@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
+import model.storage.SupabaseStorage;
 
 public class DiscountFileManager {
 
@@ -50,6 +51,14 @@ public class DiscountFileManager {
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Unable to save discounts: " + e.getMessage(), e);
+        }
+        
+        try {
+            SupabaseStorage.uploadFile(fileName);
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Unable to upload discounts: "
+                    + e.getMessage(), e);
         }
     }
 

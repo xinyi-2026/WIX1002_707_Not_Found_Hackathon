@@ -2466,18 +2466,6 @@ function renderDailyReportCharts() {
 
   console.log("Selected Report Date:", dateString);
 
-console.table(
-  sbLoadOrders().map(order => ({
-    orderId: order.orderId || order.id,
-    status: order.status,
-    createdAt: order.createdAt,
-    confirmedAt: order.confirmedAt,
-    parsedDate: sbGetOrderDate(order),
-    total: order.total,
-    calculatedRevenue: sbGetOrderRevenue(order)
-  }))
-);
-
   dailyFoodSales = report.foods;
   dailyHourlySales = report.hourly;
   dailyCategorySales = report.categories;

@@ -6,6 +6,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
 import model.exceptions.InvalidIngredientException;
+import model.storage.SupabaseStorage;
 
 public class IngredientFileManager {
 
@@ -44,6 +45,9 @@ public class IngredientFileManager {
                     writer.write(System.lineSeparator());
                 }
             }
+            
+            SupabaseStorage.uploadFile(fileName);
+            
         }
 
         System.out.println("Ingredients saved successfully!");

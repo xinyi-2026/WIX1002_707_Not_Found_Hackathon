@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.Scanner;
 import model.exceptions.InvalidFoodException;
 import model.exceptions.InvalidIngredientException;
+import model.storage.SupabaseStorage;
 
 public class FoodIngredientFileManager {
 
@@ -44,6 +45,8 @@ public class FoodIngredientFileManager {
                     writer.write(System.lineSeparator());
                 }
             }
+            
+            SupabaseStorage.uploadFile(fileName);
         }
 
         System.out.println(
