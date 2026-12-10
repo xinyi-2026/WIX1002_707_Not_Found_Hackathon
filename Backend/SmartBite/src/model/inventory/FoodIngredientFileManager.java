@@ -46,8 +46,9 @@ public class FoodIngredientFileManager {
                 }
             }
             
-            SupabaseStorage.uploadFile(fileName);
-        }
+       }
+
+        SupabaseStorage.uploadFile(fileName);
 
         System.out.println(
                 "Food ingredient relationships saved successfully!"

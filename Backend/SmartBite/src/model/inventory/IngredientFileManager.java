@@ -46,9 +46,9 @@ public class IngredientFileManager {
                 }
             }
             
-            SupabaseStorage.uploadFile(fileName);
-            
-        }
+    }
+
+        SupabaseStorage.uploadFile(fileName);
 
         System.out.println("Ingredients saved successfully!");
     }

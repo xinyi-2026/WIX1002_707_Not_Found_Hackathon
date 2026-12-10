@@ -49,8 +49,9 @@ public class FoodFileManager {
                     writer.write(System.lineSeparator());
                 }
             }
-            SupabaseStorage.uploadFile(fileName);
         }
+
+        SupabaseStorage.uploadFile(fileName);
 
         System.out.println("Foods saved successfully!");
     }
