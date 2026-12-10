@@ -2480,6 +2480,11 @@ function renderDailyReportCharts() {
   const hourlyLabels = dailyHourlySales.map(item => item.hour);
   const hourlyValues = dailyHourlySales.map(item => item.revenue);
 
+  console.log("Hourly Sales Data:", dailyHourlySales);
+console.log("Hourly Labels:", hourlyLabels);
+console.log("Hourly Values:", hourlyValues);
+console.log("All Orders:", sbLoadOrders());
+
   const categoryLabels = dailyCategorySales.map(item => item.name);
   const categoryValues = dailyCategorySales.map(item => item.revenue);
 
