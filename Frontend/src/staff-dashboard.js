@@ -3386,6 +3386,9 @@ async function refreshBackendOrders() {
     renderStaffOrders();
     renderSalesDashboard();
 
+    // Refresh Daily Sales Report using the latest backend orders.
+    renderDailyReportCharts();
+
   } catch (error) {
     console.error(
       'Unable to refresh backend orders:',
