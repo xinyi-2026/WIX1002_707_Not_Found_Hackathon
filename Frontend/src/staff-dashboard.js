@@ -12,6 +12,42 @@ if (dateElement) {
   });
 }
 
+const runAIInsightsButton = document.getElementById('run-ai-insights-btn');
+
+if (runAIInsightsButton) {
+  runAIInsightsButton.onclick = async () => {
+    runAIInsightsButton.textContent = '⏳ Analysing Sales Data...';
+    runAIInsightsButton.disabled = true;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/ai/insights`);
+      if (!response.ok) {
+        throw new Error(`The backend returned HTTP ${response.status}.`);
+      }
+
+      const data = await response.json();
+      if (!data?.success) {
+        throw new Error(data?.error || 'The backend could not generate insights.');
+      }
+
+      document.getElementById('insight-bundle-action').textContent = data.bundle || '';
+      document.getElementById('insight-hour-action').textContent = data.happyHour || '';
+      document.getElementById('insight-slow-action').textContent = data.slowMoving || '';
+      document.getElementById('insight-trend-action').textContent = data.salesTrend || '';
+    } catch (error) {
+      console.error('Unable to load AI insights:', error);
+      const detail = error instanceof Error ? error.message : String(error);
+      alert(
+        `Could not load AI insights: ${detail}\n` +
+        `Check that the Java backend is running at ${API_BASE_URL}.`
+      );
+    } finally {
+      runAIInsightsButton.textContent = '✦ Refresh AI Insights';
+      runAIInsightsButton.disabled = false;
+    }
+  };
+}
+
 
 /* =========================
    Dynamic Sales Dashboard
