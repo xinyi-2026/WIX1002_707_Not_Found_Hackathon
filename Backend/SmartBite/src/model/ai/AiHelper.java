@@ -153,6 +153,8 @@ public class AiHelper {
                 }
             }
         }
+        
+        StringBuilder drinkMenuList = new StringBuilder();
 
         StringBuilder menuList = new StringBuilder();
         if (foodManager != null) {
@@ -162,6 +164,33 @@ public class AiHelper {
                     menuList.append(String.format("- %s (%s): RM %.2f [%s]\n",
                             f.getName(), f.getCategory(), f.getPrice(),
                             f.isAvailable() ? "Available" : "Unavailable"));
+                    
+                    String foodName = f.getName().toLowerCase();
+String category = f.getCategory().toLowerCase();
+
+boolean isDrink =
+        category.contains("drink") ||
+        category.contains("beverage") ||
+        category.contains("beverages") ||
+        category.contains("drinks") ||
+        foodName.contains("tea") ||
+        foodName.contains("coffee") ||
+        foodName.contains("milo") ||
+        foodName.contains("juice") ||
+        foodName.contains("water") ||
+        foodName.contains("smoothie") ||
+        foodName.contains("latte") ||
+        foodName.contains("milk");
+
+if (isDrink) {
+    drinkMenuList.append(String.format(
+        "- %s | Category: %s | Price: RM %.2f | Available: %s\n",
+        f.getName(),
+        f.getCategory(),
+        f.getPrice(),
+        f.isAvailable() ? "Yes" : "No"
+    ));
+}
                 }
             }
         }
@@ -351,7 +380,14 @@ public class AiHelper {
                     : "You are SmartBite Customer Assistant for university students in Malaysia (currency RM). Recommend available food and active deals concisely in plain text. The server-provided menu prices and combo totals are authoritative: do not recalculate or invent prices, discounts, or combos. If the user requests ranked combos, show up to three cheapest combos from lowest to highest and up to three most expensive combos from highest to lowest, using these exact pre-calculated totals:\n"
                       + precomputedCombos
                       + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
-                      + "Menu:\n" + menuList;
+                        + "Menu:\n" + menuList
+                        + "\nDRINK MENU (items identified by the Java backend):\n"
+                        + (drinkMenuList.length() > 0
+                                ? drinkMenuList.toString()
+                                : "No drinks detected in the menu.\n")
+                        + "\nWhen the owner asks about drinks or beverages, use the DRINK MENU above.\n"
+                        + "Do not say there are no drinks if the DRINK MENU contains items.\n"
+                        + "Recommend only available drinks.\n";
 
                 String aiReply = callGeminiQuickChat(apiKey, systemContext + "\nUser Question: " + q);
                 if (aiReply != null && !aiReply.trim().isEmpty()) {
