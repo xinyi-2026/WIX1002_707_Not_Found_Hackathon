@@ -258,28 +258,48 @@ public class AiHelper {
                 }
             }
 
-            int maxCombos = Math.max(1, mainCnt * drinkCnt * Math.max(snackCnt, 1));
-            String[] comboDesc = new String[maxCombos];
-            double[] comboTotals = new double[maxCombos];
-            int totalCombos = 0;
+           int maxCombos = Math.max(1, (mainCnt + snackCnt) * Math.max(drinkCnt + snackCnt, 1) * Math.max(snackCnt, 1));
+String[] comboDesc = new String[maxCombos];
+double[] comboTotals = new double[maxCombos];
+int totalCombos = 0;
 
-            for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
-                for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
-                    if (snackCnt > 0) {
-                        for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
-                            double sum = Math.round((mainPrices[m] + snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
-                            comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f) + %s (RM %.2f)",
-                                    mains[m].getName(), mainPrices[m], snacks[s].getName(), snackPrices[s], drinks[d].getName(), drinkPrices[d]);
-                            comboTotals[totalCombos++] = sum;
-                        }
-                    } else {
-                        double sum = Math.round((mainPrices[m] + drinkPrices[d]) * 100.0) / 100.0;
-                        comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
-                                mains[m].getName(), mainPrices[m], drinks[d].getName(), drinkPrices[d]);
-                        comboTotals[totalCombos++] = sum;
-                    }
+if (mainCnt > 0 && drinkCnt > 0) {
+    for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
+        for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
+            if (snackCnt > 0) {
+                for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
+                    double sum = Math.round((mainPrices[m] + snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
+                    comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f) + %s (RM %.2f)",
+                            mains[m].getName(), mainPrices[m], snacks[s].getName(), snackPrices[s], drinks[d].getName(), drinkPrices[d]);
+                    comboTotals[totalCombos++] = sum;
                 }
+            } else {
+                double sum = Math.round((mainPrices[m] + drinkPrices[d]) * 100.0) / 100.0;
+                comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
+                        mains[m].getName(), mainPrices[m], drinks[d].getName(), drinkPrices[d]);
+                comboTotals[totalCombos++] = sum;
             }
+        }
+    }
+} else if (mainCnt > 0 && snackCnt > 0) {
+    for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
+        for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
+            double sum = Math.round((mainPrices[m] + snackPrices[s]) * 100.0) / 100.0;
+            comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
+                    mains[m].getName(), mainPrices[m], snacks[s].getName(), snackPrices[s]);
+            comboTotals[totalCombos++] = sum;
+        }
+    }
+} else if (snackCnt > 0 && drinkCnt > 0) {
+    for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
+        for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
+            double sum = Math.round((snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
+            comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
+                    snacks[s].getName(), snackPrices[s], drinks[d].getName(), drinkPrices[d]);
+            comboTotals[totalCombos++] = sum;
+        }
+    }
+}
 
             // Bubble sort all combos from lowest to highest total price
             for (int i = 0; i < totalCombos - 1; i++) {
