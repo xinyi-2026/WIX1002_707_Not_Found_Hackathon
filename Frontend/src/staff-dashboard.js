@@ -4685,8 +4685,14 @@ async function loadAIRecommendations() {
       error
     );
 
-    recommendationGrid.innerHTML =
-      '<p>Unable to connect to AI recommendations. Check the Java backend and Gemini API key, then refresh.</p>';
+    const errorMessage = error instanceof Error
+      ? error.message
+      : 'Unknown error';
+    const errorElement = document.createElement('p');
+    errorElement.textContent =
+      `Gemini recommendations are unavailable: ${errorMessage} ` +
+      'Check GEMINI_API_KEY on the Java backend, then refresh.';
+    recommendationGrid.replaceChildren(errorElement);
   }
 }
 

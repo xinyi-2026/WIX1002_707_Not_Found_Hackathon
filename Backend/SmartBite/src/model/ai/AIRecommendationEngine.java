@@ -79,8 +79,8 @@ public abstract class AIRecommendationEngine {
         String key = loadApiKey();
 
         if (key.isEmpty()) {
-            System.err.println("Gemini API key is missing!");
-            return null;
+            throw new IllegalStateException(
+                    "GEMINI_API_KEY is not configured on the Java backend.");
         }
 
         HttpURLConnection conn = null;
@@ -88,15 +88,14 @@ public abstract class AIRecommendationEngine {
         try {
 
             URL url = new URL(
-               "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="
-                + key
-            );
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
 
             conn = (HttpURLConnection) url.openConnection();
 
             conn.setRequestMethod("POST");
             conn.setRequestProperty(
                     "Content-Type", "application/json; charset=UTF-8");
+            conn.setRequestProperty("x-goog-api-key", key);
 
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(20000);
@@ -138,22 +137,33 @@ public abstract class AIRecommendationEngine {
                 }
             }
 
-            if (status != 200) {
+            if (status < 200 || status >= 300) {
                 System.err.println(
                     "Gemini HTTP Error " + status + ": "
                     + response
                 );
-                return null;
+                throw new IllegalStateException(
+                        "Gemini API returned HTTP " + status + ".");
             }
 
-            return extractTextFromGeminiJson(response.toString());
+            String generatedText =
+                    extractTextFromGeminiJson(response.toString());
+            if (generatedText == null || generatedText.trim().isEmpty()) {
+                throw new IllegalStateException(
+                        "Gemini API returned no generated text.");
+            }
+            return generatedText;
+
+        } catch (IllegalStateException e) {
+            throw e;
 
         } catch (Exception e) {
 
             System.err.println(
                     "Gemini API connection failed: " + e.getMessage());
 
-            return null;
+            throw new IllegalStateException(
+                    "Gemini API request failed. Check backend network access and logs.", e);
 
         } finally {
 

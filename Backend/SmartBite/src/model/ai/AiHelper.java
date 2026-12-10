@@ -28,6 +28,9 @@ public class AiHelper {
                     results[i] = engines[i].executeAnalysis(foodManager, orderManager, pickupManager);
                 } catch (InsufficientSalesDataException e) {
                     results[i] = "Data Notice: " + e.getMessage();
+                } catch (RuntimeException e) {
+                    System.err.println("Gemini insight generation failed: " + e.getMessage());
+                    return "{\"success\":false,\"error\":\"Gemini AI is unavailable. Configure GEMINI_API_KEY on the Java backend, then retry.\"}";
                 }
                 writer.println("=== " + engines[i].getInsightTitle() + " ===");
                 writer.println(results[i]);
@@ -111,12 +114,13 @@ public class AiHelper {
                 || customerQuestionLower.contains("priciest")
                 || customerQuestionLower.contains("highest");
 
-        // Queue and recipe facts must not depend on a generated Gemini answer.
+        // Queue status and ingredient lists are exact backend facts; answer them locally.
         if (!"owner".equalsIgnoreCase(role)) {
             String factualReply = CustomerAssistantFacts.replyTo(q, foodManager,
                     orderManager, ingredientManager, foodIngredientManager);
             if (factualReply != null) {
-                return "{\"success\":true,\"reply\":\"" + escapeJson(factualReply) + "\"}";
+                return "{\"success\":true,\"reply\":\""
+                        + escapeJson(factualReply) + "\"}";
             }
         }
 
@@ -337,11 +341,23 @@ public class AiHelper {
             exactComboReply = "There are not enough currently available menu items to build a combo.";
         }
 
+        String customerVerifiedData = "owner".equalsIgnoreCase(role)
+                ? ""
+                : buildCustomerVerifiedData(q, foodManager, orderManager);
+        String customerBudgetReply = "owner".equalsIgnoreCase(role)
+                ? null
+                : buildCustomerBudgetReply(q, foodManager);
+
         // 2. Try calling Gemini API if config.txt has an API key
+        String geminiFailure =
+                "GEMINI_API_KEY is not configured on the Java backend.";
         try {
             String apiKey = loadGeminiApiKey();
-            if (apiKey != null && !apiKey.isEmpty()) {
-                String systemContext = "owner".equalsIgnoreCase(role)
+            if (apiKey == null || apiKey.trim().isEmpty()) {
+                throw new IllegalStateException(geminiFailure);
+            }
+
+            String systemContext = "owner".equalsIgnoreCase(role)
                     ? "You are SmartBite Business Assistant for a university canteen stall owner in Malaysia (currency RM). Answer concisely and practically in plain text (no markdown bold/asterisks) using this live stall data:\n"
                       + String.format("Orders: %d total (%d completed, %d active/pending), Completed Revenue: RM %.2f\n",
                                       totalOrders, completedOrders, pendingOrders, totalRevenue)
@@ -350,19 +366,38 @@ public class AiHelper {
                       + "Menu:\n" + menuList
                     : "You are SmartBite Customer Assistant for university students in Malaysia (currency RM). Recommend available food and active deals concisely in plain text. The server-provided menu prices and combo totals are authoritative: do not recalculate or invent prices, discounts, or combos. If the user requests ranked combos, show up to three cheapest combos from lowest to highest and up to three most expensive combos from highest to lowest, using these exact pre-calculated totals:\n"
                       + precomputedCombos
+                      + "Backend-calculated sales, prices, availability, and budget matches (authoritative; do not count, sum, rank, estimate, or change any numeric values):\n"
+                      + customerVerifiedData
+                      + (customerBudgetReply == null ? "" : "For this budget question, write only a short nonnumeric introduction. Do not list foods or include any amounts; the backend will append its exact eligible menu items and prices.\n")
                       + "Active Promotions:\n" + (activePromos > 0 ? promoList : "None.\n")
                       + "Menu:\n" + menuList;
 
-                String aiReply = callGeminiQuickChat(apiKey, systemContext + "\nUser Question: " + q);
-                if (aiReply != null && !aiReply.trim().isEmpty()) {
-                    if (exactComboReply != null) {
-                        return "{\"success\":true,\"reply\":\"" + escapeJson(exactComboReply) + "\"}";
-                    }
-                    return "{\"success\":true,\"reply\":\"" + escapeJson(aiReply.trim()) + "\"}";
+            String aiReply = callGeminiQuickChat(apiKey, systemContext + "\nUser Question: " + q);
+            if (aiReply != null && !aiReply.trim().isEmpty()) {
+                if (!"owner".equalsIgnoreCase(role) && exactComboReply != null) {
+                    return "{\"success\":true,\"reply\":\"" + escapeJson(exactComboReply) + "\"}";
                 }
+                String customerReply = aiReply.trim();
+                if (!"owner".equalsIgnoreCase(role) && customerBudgetReply != null) {
+                    customerReply += "\n\n" + customerBudgetReply;
+                }
+                return "{\"success\":true,\"reply\":\"" + escapeJson(customerReply) + "\"}";
             }
+            throw new IllegalStateException("Gemini API returned no generated text.");
         } catch (Exception e) {
-            System.err.println("Gemini Chat fallback triggered: " + e.getMessage());
+            if (e.getMessage() != null && !e.getMessage().trim().isEmpty()) {
+                geminiFailure = e.getMessage();
+            }
+            System.err.println("Gemini chat request failed: " + geminiFailure);
+        }
+
+        if (!"owner".equalsIgnoreCase(role)
+                || !"true".equalsIgnoreCase(
+                        System.getenv("AI_ALLOW_OFFLINE_FALLBACK"))) {
+            return "{\"success\":false,\"reply\":\""
+                    + escapeJson("Gemini AI is unavailable: " + geminiFailure
+                            + ". Check GEMINI_API_KEY on the Java backend and retry.")
+                    + "\"}";
         }
 
         if (exactComboReply != null) {
@@ -1514,7 +1549,158 @@ public class AiHelper {
     }
 
     
-         private static String loadGeminiApiKey() {
+    private static String buildCustomerVerifiedData(
+            String question, FoodManager foodManager, OrderManager orderManager) {
+        StringBuilder facts = new StringBuilder();
+        if (foodManager == null || foodManager.getCount() == 0) {
+            return "Current menu data is unavailable. Do not invent menu items or prices.\n";
+        }
+
+        int foodCount = foodManager.getCount();
+        int[] unitsSold = new int[foodCount];
+        double[] foodRevenue = new double[foodCount];
+        int activeOrders = 0;
+        int cancelledOrders = 0;
+
+        if (orderManager != null) {
+            for (int i = 0; i < orderManager.getCount(); i++) {
+                model.order.Order order = orderManager.getOrder(i);
+                if (order == null) continue;
+                if ("Cancelled".equalsIgnoreCase(order.getStatus())) {
+                    cancelledOrders++;
+                    continue;
+                }
+                activeOrders++;
+
+                model.order.OrderItem[] items = order.getItems();
+                if (items == null) continue;
+                for (int j = 0; j < order.getItemCount(); j++) {
+                    model.order.OrderItem item = items[j];
+                    if (item == null || item.getFood() == null) continue;
+                    for (int f = 0; f < foodCount; f++) {
+                        model.food.Food food = foodManager.getFood(f);
+                        if (food != null && food.getFoodId().equalsIgnoreCase(
+                                item.getFood().getFoodId())) {
+                            unitsSold[f] += item.getQuantity();
+                            foodRevenue[f] += item.getSubtotal();
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        facts.append(String.format(
+                "Backend-calculated order summary: %d non-cancelled orders and %d cancelled orders excluded from item sales.\n",
+                activeOrders, cancelledOrders));
+        facts.append("Backend-calculated menu facts (name | category | base price | available | units sold | sales revenue):\n");
+        for (int i = 0; i < foodCount; i++) {
+            model.food.Food food = foodManager.getFood(i);
+            if (food == null) continue;
+            boolean available = food.isAvailable()
+                    && food.isManualAvailable()
+                    && food.isStockAvailable();
+            facts.append(String.format(
+                    "- %s | %s | RM %.2f | %s | %d units | RM %.2f revenue\n",
+                    food.getName(), food.getCategory(), food.getPrice(),
+                    available ? "available" : "unavailable",
+                    unitsSold[i], foodRevenue[i]));
+        }
+
+        String budgetReply = buildCustomerBudgetReply(question, foodManager);
+        if (budgetReply != null) {
+            facts.append("Backend-calculated budget result (do not recalculate):\n")
+                    .append(budgetReply).append('\n');
+        }
+        return facts.toString();
+    }
+
+    private static String buildCustomerBudgetReply(
+            String question, FoodManager foodManager) {
+        double budget = extractCustomerBudget(question);
+        if (budget <= 0) return null;
+        if (foodManager == null || foodManager.getCount() == 0) {
+            return String.format(java.util.Locale.ROOT,
+                    "Menu data is unavailable, so I can't confirm options within RM %.2f.", budget);
+        }
+
+        model.food.Food[] availableFoods =
+                new model.food.Food[foodManager.getCount()];
+        int availableCount = 0;
+        for (int i = 0; i < foodManager.getCount(); i++) {
+            model.food.Food food = foodManager.getFood(i);
+            if (food != null && food.isAvailable()
+                    && food.isManualAvailable() && food.isStockAvailable()) {
+                availableFoods[availableCount++] = food;
+            }
+        }
+
+        for (int i = 0; i < availableCount - 1; i++) {
+            for (int j = 0; j < availableCount - 1 - i; j++) {
+                int rankA = customerCategoryRank(availableFoods[j].getCategory());
+                int rankB = customerCategoryRank(availableFoods[j + 1].getCategory());
+                boolean swap = rankA > rankB
+                        || (rankA == rankB && availableFoods[j].getPrice()
+                                > availableFoods[j + 1].getPrice());
+                if (swap) {
+                    model.food.Food temp = availableFoods[j];
+                    availableFoods[j] = availableFoods[j + 1];
+                    availableFoods[j + 1] = temp;
+                }
+            }
+        }
+
+        StringBuilder matches = new StringBuilder();
+        int matchCount = 0;
+        for (int i = 0; i < availableCount; i++) {
+            model.food.Food food = availableFoods[i];
+            if (food.getPrice() <= budget) {
+                if (matches.length() > 0) matches.append('\n');
+                matches.append(String.format(java.util.Locale.ROOT,
+                        "• %s (%s) — RM %.2f",
+                        food.getName(), food.getCategory(), food.getPrice()));
+                matchCount++;
+            }
+        }
+
+        if (matchCount == 0) {
+            return String.format(java.util.Locale.ROOT,
+                    "No currently available menu items are priced at or below RM %.2f.", budget);
+        }
+        return String.format(java.util.Locale.ROOT,
+                "Available meals within RM %.2f (%d locally matched item(s)):\n%s",
+                budget, matchCount, matches.toString());
+    }
+
+    private static double extractCustomerBudget(String question) {
+        String lower = question == null ? "" : question.toLowerCase(java.util.Locale.ROOT);
+        boolean budgetQuestion = lower.contains("rm")
+                || lower.contains("budget") || lower.contains("under")
+                || lower.contains("below") || lower.contains("cheap")
+                || lower.contains("within") || lower.contains("afford")
+                || lower.contains("spend") || lower.contains("ringgit");
+        if (!budgetQuestion) return -1;
+
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?:rm\\s*)?(\\d+(?:\\.\\d+)?)")
+                .matcher(lower);
+        if (!matcher.find()) return -1;
+        try {
+            return Double.parseDouble(matcher.group(1));
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
+    }
+
+    private static int customerCategoryRank(String category) {
+        String value = category == null ? "" : category.toLowerCase(java.util.Locale.ROOT);
+        if (value.contains("rice")) return 1;
+        if (value.contains("noodle")) return 2;
+        if (value.contains("snack")) return 3;
+        return 4;
+    }
+
+    private static String loadGeminiApiKey() {
 
          String key = System.getenv("GEMINI_API_KEY");
 
@@ -1556,11 +1742,12 @@ public class AiHelper {
 
     private static String callGeminiQuickChat(String apiKey, String prompt) throws Exception {
         java.net.URL url = new java.net.URL(
-           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey
+           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
         );
         java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        conn.setRequestProperty("x-goog-api-key", apiKey);
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(12000);
         conn.setDoOutput(true);
@@ -1570,7 +1757,11 @@ public class AiHelper {
             os.write(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
 
-        if (conn.getResponseCode() != 200) return null;
+        int status = conn.getResponseCode();
+        if (status != 200) {
+            throw new IllegalStateException(
+                    "Gemini API returned HTTP " + status + ".");
+        }
 
         StringBuilder response = new StringBuilder();
         try (BufferedReader br = new BufferedReader(
@@ -1623,7 +1814,8 @@ public class AiHelper {
         } catch (InsufficientSalesDataException e) {
             return "{\"success\":false,\"error\":\"" + escapeJson(e.getMessage()) + "\"}";
         } catch (Exception e) {
-            return "{\"success\":false,\"error\":\"Failed to generate smart promotions.\"}";
+            System.err.println("Gemini promotion generation failed: " + e.getMessage());
+            return "{\"success\":false,\"error\":\"Gemini AI is unavailable. Configure GEMINI_API_KEY on the Java backend, then retry.\"}";
         }
     }
 }   

@@ -21,9 +21,10 @@ final class CustomerAssistantFacts {
         }
         if (normalized.matches(".*\\b(queue|pending|waiting|ahead)\\b.*")
                 || normalized.contains("in front")
+                || normalized.contains("in the kitchen")
+                || normalized.contains("kitchen queue")
                 || normalized.contains("wait time")
-                || normalized.contains("how long do i wait")
-                || normalized.matches(".*\\b(how many|number of) orders?\\b.*")) {
+                || normalized.contains("how long do i wait")) {
             return queueReply(orders);
         }
         return null;

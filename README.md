@@ -19,3 +19,9 @@
 4. Install the required dependencies: npm install
 5. Start the Vite development server: npm.cmd run dev
 6. Open the frontend URL displayed in the terminal. By default: http://localhost:5174/
+
+### 4. Deploying the AI Integration
+- Set `GEMINI_API_KEY` as a secret environment variable on the host running the Java backend.
+- Set `VITE_API_BASE_URL` on the frontend host to the public Java API base URL, ending in `/api`.
+- Keep the Gemini key on the backend. Do not use a `VITE_GEMINI_API_KEY` variable or put the key in frontend code.
+- The local `Backend/SmartBite/config.txt` file is ignored by Git, so it is not available to a backend deployed from the repository. Use the backend host's environment-variable settings instead.

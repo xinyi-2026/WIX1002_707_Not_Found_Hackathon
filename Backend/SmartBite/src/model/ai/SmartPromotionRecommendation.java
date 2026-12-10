@@ -90,6 +90,9 @@ public class SmartPromotionRecommendation extends AIRecommendationEngine {
 
              return jsonArray;
          }
+
+         throw new IllegalStateException(
+                 "Gemini returned an invalid promotion response.");
      }
 
           System.err.println(
