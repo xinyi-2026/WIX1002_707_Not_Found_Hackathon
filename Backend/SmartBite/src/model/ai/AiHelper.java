@@ -11,6 +11,16 @@ public class AiHelper {
 
     private static final String INSIGHTS_FILE = "ai_insights.txt";
 
+    private static String formatComboItem(model.food.Food food,
+                                          double finalPrice,
+                                          double discountPercent) {
+        if (discountPercent > 0) {
+            return String.format("- %s (RM %.2f with %.0f%% OFF = RM %.2f)",
+                    food.getName(), food.getPrice(), discountPercent, finalPrice);
+        }
+        return String.format("- %s (RM %.2f)", food.getName(), finalPrice);
+    }
+
     public static String getSalesInsightsJson(FoodManager foodManager,
                                               OrderManager orderManager,
                                               PickupManager pickupManager) {
@@ -214,14 +224,17 @@ public class AiHelper {
             int maxF = foodManager.getCount();
             model.food.Food[] mains = new model.food.Food[maxF];
             double[] mainPrices = new double[maxF];
+            double[] mainDiscounts = new double[maxF];
             int mainCnt = 0;
 
             model.food.Food[] snacks = new model.food.Food[maxF];
             double[] snackPrices = new double[maxF];
+            double[] snackDiscounts = new double[maxF];
             int snackCnt = 0;
 
             model.food.Food[] drinks = new model.food.Food[maxF];
             double[] drinkPrices = new double[maxF];
+            double[] drinkDiscounts = new double[maxF];
             int drinkCnt = 0;
 
             for (int i = 0; i < maxF; i++) {
@@ -248,13 +261,16 @@ public class AiHelper {
                 String c = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
                 if (c.contains("rice") || c.contains("noodle")) {
                     mains[mainCnt] = f;
-                    mainPrices[mainCnt++] = finalPrice;
+                    mainPrices[mainCnt] = finalPrice;
+                    mainDiscounts[mainCnt++] = bestItemDiscountPercent;
                 } else if (c.contains("snack")) {
                     snacks[snackCnt] = f;
-                    snackPrices[snackCnt++] = finalPrice;
+                    snackPrices[snackCnt] = finalPrice;
+                    snackDiscounts[snackCnt++] = bestItemDiscountPercent;
                 } else if (c.contains("drink") || c.contains("beverage")) {
                     drinks[drinkCnt] = f;
-                    drinkPrices[drinkCnt++] = finalPrice;
+                    drinkPrices[drinkCnt] = finalPrice;
+                    drinkDiscounts[drinkCnt++] = bestItemDiscountPercent;
                 }
             }
 
@@ -269,14 +285,15 @@ if (mainCnt > 0 && drinkCnt > 0) {
             if (snackCnt > 0) {
                 for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
                     double sum = Math.round((mainPrices[m] + snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
-                    comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f) + %s (RM %.2f)",
-                            mains[m].getName(), mainPrices[m], snacks[s].getName(), snackPrices[s], drinks[d].getName(), drinkPrices[d]);
+                    comboDesc[totalCombos] = formatComboItem(mains[m], mainPrices[m], mainDiscounts[m])
+                            + "\n" + formatComboItem(snacks[s], snackPrices[s], snackDiscounts[s])
+                            + "\n" + formatComboItem(drinks[d], drinkPrices[d], drinkDiscounts[d]);
                     comboTotals[totalCombos++] = sum;
                 }
             } else {
                 double sum = Math.round((mainPrices[m] + drinkPrices[d]) * 100.0) / 100.0;
-                comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
-                        mains[m].getName(), mainPrices[m], drinks[d].getName(), drinkPrices[d]);
+                comboDesc[totalCombos] = formatComboItem(mains[m], mainPrices[m], mainDiscounts[m])
+                        + "\n" + formatComboItem(drinks[d], drinkPrices[d], drinkDiscounts[d]);
                 comboTotals[totalCombos++] = sum;
             }
         }
@@ -285,8 +302,8 @@ if (mainCnt > 0 && drinkCnt > 0) {
     for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
         for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
             double sum = Math.round((mainPrices[m] + snackPrices[s]) * 100.0) / 100.0;
-            comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
-                    mains[m].getName(), mainPrices[m], snacks[s].getName(), snackPrices[s]);
+            comboDesc[totalCombos] = formatComboItem(mains[m], mainPrices[m], mainDiscounts[m])
+                    + "\n" + formatComboItem(snacks[s], snackPrices[s], snackDiscounts[s]);
             comboTotals[totalCombos++] = sum;
         }
     }
@@ -294,8 +311,8 @@ if (mainCnt > 0 && drinkCnt > 0) {
     for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
         for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
             double sum = Math.round((snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
-            comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
-                    snacks[s].getName(), snackPrices[s], drinks[d].getName(), drinkPrices[d]);
+            comboDesc[totalCombos] = formatComboItem(snacks[s], snackPrices[s], snackDiscounts[s])
+                    + "\n" + formatComboItem(drinks[d], drinkPrices[d], drinkDiscounts[d]);
             comboTotals[totalCombos++] = sum;
         }
     }
@@ -330,34 +347,27 @@ if (mainCnt > 0 && drinkCnt > 0) {
                 }
 
                 if (isCustomerRankedComboQuestion) {
-                    StringBuilder exactReply = new StringBuilder(
-                            "Current prices include active item discounts:\n");
                     boolean wantsBothRankings = wantsCheapestCombo && wantsMostExpensiveCombo;
-                    int rankedCount = Math.min(wantsBothRankings ? 1 : 3, totalCombos);
-                    if (wantsBothRankings) {
-                        exactReply.append("\nCheapest combo: ")
-                                .append(comboDesc[0])
-                                .append(String.format(" = RM %.2f\n", comboTotals[0]));
-
-                        int comboIndex = totalCombos - 1;
-                        exactReply.append("Most expensive combo: ")
-                                .append(comboDesc[comboIndex])
-                                .append(String.format(" = RM %.2f", comboTotals[comboIndex]));
-                    } else {
-                        if (wantsCheapestCombo) {
-                            exactReply.append("Cheapest combos (lowest to highest):\n");
-                            for (int i = 0; i < rankedCount; i++) {
-                                exactReply.append(String.format("%d. %s = RM %.2f\n",
-                                        i + 1, comboDesc[i], comboTotals[i]));
-                            }
+                    String intro = wantsBothRankings
+                            ? "Here are the most affordable and most expensive combos available at current prices (active item discounts included):\n"
+                            : wantsCheapestCombo
+                                    ? "Here are the most affordable combos available at current prices (active item discounts included):\n"
+                                    : "Here are the most expensive combos available at current prices (active item discounts included):\n";
+                    StringBuilder exactReply = new StringBuilder(intro);
+                    int rankedCount = Math.min(3, totalCombos);
+                    if (wantsCheapestCombo) {
+                        exactReply.append("\nCheapest Combos (lowest to highest):\n");
+                        for (int i = 0; i < rankedCount; i++) {
+                            exactReply.append(String.format("%d. Cheapest Combo (RM %.2f):\n%s\n",
+                                    i + 1, comboTotals[i], comboDesc[i]));
                         }
-                        if (wantsMostExpensiveCombo) {
-                            exactReply.append("Most expensive combos (highest to lowest):\n");
-                            for (int i = 0; i < rankedCount; i++) {
-                                int comboIndex = totalCombos - 1 - i;
-                                exactReply.append(String.format("%d. %s = RM %.2f\n",
-                                        i + 1, comboDesc[comboIndex], comboTotals[comboIndex]));
-                            }
+                    }
+                    if (wantsMostExpensiveCombo) {
+                        exactReply.append("\nMost Expensive Combos (highest to lowest):\n");
+                        for (int i = 0; i < rankedCount; i++) {
+                            int comboIndex = totalCombos - 1 - i;
+                            exactReply.append(String.format("%d. Most Expensive Combo (RM %.2f):\n%s\n",
+                                    i + 1, comboTotals[comboIndex], comboDesc[comboIndex]));
                         }
                     }
                     exactComboReply = exactReply.toString().trim();
