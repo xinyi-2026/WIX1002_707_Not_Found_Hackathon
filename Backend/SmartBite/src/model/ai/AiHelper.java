@@ -11,22 +11,22 @@ public class AiHelper {
 
     private static final String INSIGHTS_FILE = "ai_insights.txt";
 
-    private static boolean isAvailableForCombo(
+   private static boolean isAvailableForCombo(
             model.food.Food food,
             model.inventory.FoodIngredientManager foodIngredientManager) {
-        if (food == null || !food.isManualAvailable()) {
+        if (food == null || !food.isManualAvailable() || !food.isAvailable()) {
             return false;
         }
 
         if (foodIngredientManager == null) {
-            return food.isAvailable() && food.isStockAvailable();
+            return food.isStockAvailable();
         }
 
         try {
             return foodIngredientManager.hasEnoughIngredients(food.getFoodId(), 1);
         } catch (model.exceptions.InvalidFoodException |
                  model.exceptions.InvalidIngredientException e) {
-            return false;
+            return food.isStockAvailable();
         }
     }
 
