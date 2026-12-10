@@ -11,6 +11,35 @@ public class AiHelper {
 
     private static final String INSIGHTS_FILE = "ai_insights.txt";
 
+   private static boolean isAvailableForCombo(
+            model.food.Food food,
+            model.inventory.FoodIngredientManager foodIngredientManager) {
+        if (food == null || !food.isManualAvailable() || !food.isAvailable()) {
+            return false;
+        }
+
+        if (foodIngredientManager == null) {
+            return food.isStockAvailable();
+        }
+
+        try {
+            return foodIngredientManager.hasEnoughIngredients(food.getFoodId(), 1);
+        } catch (model.exceptions.InvalidFoodException |
+                 model.exceptions.InvalidIngredientException e) {
+            return food.isStockAvailable();
+        }
+    }
+
+    private static String formatComboItem(model.food.Food food,
+                                          double finalPrice,
+                                          double discountPercent) {
+        if (discountPercent > 0) {
+            return String.format("- %s (RM %.2f with %.0f%% OFF = RM %.2f)",
+                    food.getName(), food.getPrice(), discountPercent, finalPrice);
+        }
+        return String.format("- %s (RM %.2f)", food.getName(), finalPrice);
+    }
+
     public static String getSalesInsightsJson(FoodManager foodManager,
                                               OrderManager orderManager,
                                               PickupManager pickupManager) {
@@ -243,19 +272,22 @@ if (isDrink) {
             int maxF = foodManager.getCount();
             model.food.Food[] mains = new model.food.Food[maxF];
             double[] mainPrices = new double[maxF];
+            double[] mainDiscounts = new double[maxF];
             int mainCnt = 0;
 
             model.food.Food[] snacks = new model.food.Food[maxF];
             double[] snackPrices = new double[maxF];
+            double[] snackDiscounts = new double[maxF];
             int snackCnt = 0;
 
             model.food.Food[] drinks = new model.food.Food[maxF];
             double[] drinkPrices = new double[maxF];
+            double[] drinkDiscounts = new double[maxF];
             int drinkCnt = 0;
 
             for (int i = 0; i < maxF; i++) {
                 model.food.Food f = foodManager.getFood(i);
-                if (f == null || !f.isAvailable() || !f.isManualAvailable() || !f.isStockAvailable()) continue;
+                if (!isAvailableForCombo(f, foodIngredientManager)) continue;
 
                 double bestItemDiscountPercent = 0.0;
                 if (discountManager != null) {
@@ -277,38 +309,63 @@ if (isDrink) {
                 String c = f.getCategory() == null ? "" : f.getCategory().toLowerCase();
                 if (c.contains("rice") || c.contains("noodle")) {
                     mains[mainCnt] = f;
-                    mainPrices[mainCnt++] = finalPrice;
+                    mainPrices[mainCnt] = finalPrice;
+                    mainDiscounts[mainCnt++] = bestItemDiscountPercent;
                 } else if (c.contains("snack")) {
                     snacks[snackCnt] = f;
-                    snackPrices[snackCnt++] = finalPrice;
+                    snackPrices[snackCnt] = finalPrice;
+                    snackDiscounts[snackCnt++] = bestItemDiscountPercent;
                 } else if (c.contains("drink") || c.contains("beverage")) {
                     drinks[drinkCnt] = f;
-                    drinkPrices[drinkCnt++] = finalPrice;
+                    drinkPrices[drinkCnt] = finalPrice;
+                    drinkDiscounts[drinkCnt++] = bestItemDiscountPercent;
                 }
             }
 
-            int maxCombos = Math.max(1, mainCnt * drinkCnt * Math.max(snackCnt, 1));
-            String[] comboDesc = new String[maxCombos];
-            double[] comboTotals = new double[maxCombos];
-            int totalCombos = 0;
+           int maxCombos = Math.max(1, (mainCnt + snackCnt) * Math.max(drinkCnt + snackCnt, 1) * Math.max(snackCnt, 1));
+String[] comboDesc = new String[maxCombos];
+double[] comboTotals = new double[maxCombos];
+int totalCombos = 0;
 
-            for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
-                for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
-                    if (snackCnt > 0) {
-                        for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
-                            double sum = Math.round((mainPrices[m] + snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
-                            comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f) + %s (RM %.2f)",
-                                    mains[m].getName(), mainPrices[m], snacks[s].getName(), snackPrices[s], drinks[d].getName(), drinkPrices[d]);
-                            comboTotals[totalCombos++] = sum;
-                        }
-                    } else {
-                        double sum = Math.round((mainPrices[m] + drinkPrices[d]) * 100.0) / 100.0;
-                        comboDesc[totalCombos] = String.format("%s (RM %.2f) + %s (RM %.2f)",
-                                mains[m].getName(), mainPrices[m], drinks[d].getName(), drinkPrices[d]);
-                        comboTotals[totalCombos++] = sum;
-                    }
+if (mainCnt > 0 && drinkCnt > 0) {
+    for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
+        for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
+            if (snackCnt > 0) {
+                for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
+                    double sum = Math.round((mainPrices[m] + snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
+                    comboDesc[totalCombos] = formatComboItem(mains[m], mainPrices[m], mainDiscounts[m])
+                            + "\n" + formatComboItem(snacks[s], snackPrices[s], snackDiscounts[s])
+                            + "\n" + formatComboItem(drinks[d], drinkPrices[d], drinkDiscounts[d]);
+                    comboTotals[totalCombos++] = sum;
                 }
+            } else {
+                double sum = Math.round((mainPrices[m] + drinkPrices[d]) * 100.0) / 100.0;
+                comboDesc[totalCombos] = formatComboItem(mains[m], mainPrices[m], mainDiscounts[m])
+                        + "\n" + formatComboItem(drinks[d], drinkPrices[d], drinkDiscounts[d]);
+                comboTotals[totalCombos++] = sum;
             }
+        }
+    }
+// If there are no available drinks, still build combos from a main and a snack.
+} else if (mainCnt > 0 && snackCnt > 0) {
+    for (int m = 0; m < mainCnt && totalCombos < maxCombos; m++) {
+        for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
+            double sum = Math.round((mainPrices[m] + snackPrices[s]) * 100.0) / 100.0;
+            comboDesc[totalCombos] = formatComboItem(mains[m], mainPrices[m], mainDiscounts[m])
+                    + "\n" + formatComboItem(snacks[s], snackPrices[s], snackDiscounts[s]);
+            comboTotals[totalCombos++] = sum;
+        }
+    }
+} else if (snackCnt > 0 && drinkCnt > 0) {
+    for (int s = 0; s < snackCnt && totalCombos < maxCombos; s++) {
+        for (int d = 0; d < drinkCnt && totalCombos < maxCombos; d++) {
+            double sum = Math.round((snackPrices[s] + drinkPrices[d]) * 100.0) / 100.0;
+            comboDesc[totalCombos] = formatComboItem(snacks[s], snackPrices[s], snackDiscounts[s])
+                    + "\n" + formatComboItem(drinks[d], drinkPrices[d], drinkDiscounts[d]);
+            comboTotals[totalCombos++] = sum;
+        }
+    }
+}
 
             // Bubble sort all combos from lowest to highest total price
             for (int i = 0; i < totalCombos - 1; i++) {
@@ -339,22 +396,27 @@ if (isDrink) {
                 }
 
                 if (isCustomerRankedComboQuestion) {
-                    StringBuilder exactReply = new StringBuilder(
-                            "Current available menu prices (active item discounts included):\n");
+                    boolean wantsBothRankings = wantsCheapestCombo && wantsMostExpensiveCombo;
+                    String intro = wantsBothRankings
+                            ? "Here are the most affordable and most expensive combos available at current prices (active item discounts included):\n"
+                            : wantsCheapestCombo
+                                    ? "Here are the most affordable combos available at current prices (active item discounts included):\n"
+                                    : "Here are the most expensive combos available at current prices (active item discounts included):\n";
+                    StringBuilder exactReply = new StringBuilder(intro);
                     int rankedCount = Math.min(3, totalCombos);
                     if (wantsCheapestCombo) {
-                        exactReply.append("Cheapest combos (lowest to highest):\n");
+                        exactReply.append("\nCheapest Combos (lowest to highest):\n");
                         for (int i = 0; i < rankedCount; i++) {
-                            exactReply.append(String.format("%d. %s = RM %.2f\n",
-                                    i + 1, comboDesc[i], comboTotals[i]));
+                            exactReply.append(String.format("%d. Cheapest Combo (RM %.2f):\n%s\n",
+                                    i + 1, comboTotals[i], comboDesc[i]));
                         }
                     }
                     if (wantsMostExpensiveCombo) {
-                        exactReply.append("Most expensive combos (highest to lowest):\n");
+                        exactReply.append("\nMost Expensive Combos (highest to lowest):\n");
                         for (int i = 0; i < rankedCount; i++) {
                             int comboIndex = totalCombos - 1 - i;
-                            exactReply.append(String.format("%d. %s = RM %.2f\n",
-                                    i + 1, comboDesc[comboIndex], comboTotals[comboIndex]));
+                            exactReply.append(String.format("%d. Most Expensive Combo (RM %.2f):\n%s\n",
+                                    i + 1, comboTotals[comboIndex], comboDesc[comboIndex]));
                         }
                     }
                     exactComboReply = exactReply.toString().trim();
