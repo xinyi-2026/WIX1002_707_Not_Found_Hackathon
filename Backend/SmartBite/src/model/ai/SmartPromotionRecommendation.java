@@ -26,9 +26,15 @@ public class SmartPromotionRecommendation extends AIRecommendationEngine {
         sb.append("Generate 3 actionable discount promotions in JSON array format based on sales data.\n");
         sb.append("Required JSON format (strictly 3 objects):\n");
         sb.append("[{\"tag\":\"Food Discount\",\"badge\":\"15% OFF\",\"title\":\"Slow-Moving Food Promotion\",\"description\":\"...\",\"discountType\":\"item\",\"targetFood\":\"...\",\"discountValue\":15,\"minSpend\":0},");
-        sb.append("{\"tag\":\"Bundle Deal\",\"badge\":\"RM 1.50 OFF\",\"title\":\"Smart Bundle Recommendation\",\"description\":\"...\",\"discountType\":\"bundle\",\"targetFood\":\"...\",\"discountValue\":1.50,\"minSpend\":0},");
+        sb.append("{\"tag\":\"Bundle Deal\",\"badge\":\"RM 1.50 OFF\",\"title\":\"Smart Bundle Recommendation\",\"description\":\"...\",\"discountType\":\"bundle\",\"targetFood\":\"Chicken Noodle Soup + Curry Puff\",\"discountValue\":1.50,\"minSpend\":0},");
         sb.append("{\"tag\":\"Order Discount\",\"badge\":\"10% OFF\",\"title\":\"Order Value Promotion\",\"description\":\"...\",\"discountType\":\"percentage\",\"targetFood\":\"ALL\",\"discountValue\":10,\"minSpend\":20}]\n");
         sb.append("Return ONLY the JSON array. Do not use Markdown code fences or extra explanations.\n");
+        sb.append("IMPORTANT BUNDLE RULES:\n");
+        sb.append("1. Every bundle promotion MUST contain exactly TWO food names in targetFood.\n");
+        sb.append("2. Separate the two names using ' + '.\n");
+        sb.append("3. Use exact food names from the Menu provided below.\n");
+        sb.append("4. Both foods must exist in the menu and be available.\n");
+        sb.append("5. Never return only one food name for a bundle.\n");
         sb.append("\nMenu (FoodName|Price|Available):\n");
         for (int f = 0; f < foodManager.getCount(); f++) {
             Food food = foodManager.getFood(f);
