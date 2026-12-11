@@ -194,23 +194,23 @@ public class AiHelper {
                             f.getName(), f.getCategory(), f.getPrice(),
                             f.isAvailable() ? "Available" : "Unavailable"));
                     
-                    String foodName = f.getName().toLowerCase();
-String category = f.getCategory().toLowerCase();
+          String foodName = f.getName() == null
+        ? "" : f.getName().toLowerCase();
+
+String category = f.getCategory() == null
+        ? "" : f.getCategory().toLowerCase();
 
 boolean isDrink =
         category.contains("drink") ||
         category.contains("beverage") ||
-        category.contains("beverages") ||
-        category.contains("drinks") ||
-        foodName.contains("tea") ||
-        foodName.contains("coffee") ||
         foodName.contains("milo") ||
+        foodName.contains("coffee") ||
         foodName.contains("juice") ||
         foodName.contains("water") ||
         foodName.contains("smoothie") ||
         foodName.contains("latte") ||
-        foodName.contains("milk");
-
+        foodName.contains("milk") ||
+        foodName.contains("tea ");          
 if (isDrink) {
     drinkMenuList.append(String.format(
         "- %s | Category: %s | Price: RM %.2f | Available: %s\n",
@@ -427,11 +427,54 @@ if (mainCnt > 0 && drinkCnt > 0) {
         if (isCustomerRankedComboQuestion && exactComboReply == null) {
             exactComboReply = "There are not enough currently available menu items to build a combo.";
         }
+        
+        
+String ownerQuestionLower = q.toLowerCase();
+
+boolean ownerHasKnownIntent =
+        "owner".equalsIgnoreCase(role) && (
+            ownerQuestionLower.contains("today") ||
+            ownerQuestionLower.contains("week") ||
+            ownerQuestionLower.contains("month") ||
+            ownerQuestionLower.contains("best") ||
+            ownerQuestionLower.contains("top") ||
+            ownerQuestionLower.contains("popular") ||
+            ownerQuestionLower.contains("rank") ||
+            ownerQuestionLower.contains("slow") ||
+            ownerQuestionLower.contains("worst") ||
+            ownerQuestionLower.contains("least") ||
+            ownerQuestionLower.contains("lowest") ||
+            ownerQuestionLower.contains("zero sales") ||
+            ownerQuestionLower.contains("not selling") ||
+            ownerQuestionLower.contains("stock") ||
+            ownerQuestionLower.contains("inventory") ||
+            ownerQuestionLower.contains("ingredient") ||
+            ownerQuestionLower.contains("restock") ||
+            ownerQuestionLower.contains("peak") ||
+            ownerQuestionLower.contains("busy") ||
+            ownerQuestionLower.contains("hour") ||
+            ownerQuestionLower.contains("quiet") ||
+            ownerQuestionLower.contains("promo") ||
+            ownerQuestionLower.contains("discount") ||
+            
+            ownerQuestionLower.contains("order") ||
+            ownerQuestionLower.contains("queue") ||
+            ownerQuestionLower.contains("pending") ||
+            ownerQuestionLower.contains("sales") ||
+            ownerQuestionLower.contains("revenue") ||
+            ownerQuestionLower.contains("earn") ||
+            ownerQuestionLower.contains("money") ||
+            ownerQuestionLower.contains("menu") ||
+            ownerQuestionLower.contains("drink") ||
+            ownerQuestionLower.contains("beverage") ||
+            ownerQuestionLower.contains("available")
+        );
 
         // 2. Try calling Gemini API if config.txt has an API key
         try {
             String apiKey = loadGeminiApiKey();
-            if (apiKey != null && !apiKey.isEmpty()) {
+            if (apiKey != null && !apiKey.isEmpty()
+        && !ownerHasKnownIntent) {
                 String systemContext = "owner".equalsIgnoreCase(role)
                     ? "You are SmartBite Business Assistant for a university canteen stall owner in Malaysia (currency RM). Answer concisely and practically in plain text (no markdown bold/asterisks) using this live stall data:\n"
   + String.format("Orders: %d total (%d completed, %d active/pending), Completed Revenue: RM %.2f\n",
@@ -580,7 +623,12 @@ if (mainCnt > 0 && drinkCnt > 0) {
             boolean asksPromo = lower.contains("promo") || lower.contains("discount") || lower.contains("strategy") || lower.contains("suggest");
             boolean asksOrder = lower.contains("order") || lower.contains("queue") || lower.contains("pending");
             boolean asksSale = lower.contains("sale") || lower.contains("revenue") || lower.contains("earn") || lower.contains("money");
-
+            boolean asksMenu =
+        lower.contains("menu") ||
+        lower.contains("available") ||
+        lower.contains("drink") ||
+        lower.contains("beverage") ||
+        lower.contains("food");
             if (asksToday || asksWeek || asksMonth) {
                 java.time.LocalDate today = java.time.LocalDate.now();
                 java.time.LocalDate startDate = asksToday ? today : (asksWeek ? today.minusDays(6) : today.minusDays(29));
@@ -1076,10 +1124,87 @@ if (mainCnt > 0 && drinkCnt > 0) {
                     if (pendingOrders > 0) {
                         sb.append("\n\nNext Up in Queue:\n").append(pendingDetails.toString().trim());
                     }
-                    reply = sb.toString();
+                                        reply = sb.toString();
+                }
+
+            } else if (asksMenu) {
+
+                boolean drinkOnly =
+                        lower.contains("drink") ||
+                        lower.contains("beverage");
+
+                boolean asksUnavailable =
+                        lower.contains("unavailable") ||
+                        lower.contains("out of stock");
+
+                boolean showAll =
+                        lower.contains("all") ||
+                        lower.contains("full") ||
+                        lower.contains("every");
+
+                StringBuilder menuReply = new StringBuilder();
+                int shown = 0;
+
+                if (foodManager != null) {
+                    for (int i = 0; i < foodManager.getCount(); i++) {
+
+                        model.food.Food f = foodManager.getFood(i);
+                        if (f == null) continue;
+
+                        String name = f.getName() == null
+                                ? "" : f.getName().toLowerCase();
+
+                        String category = f.getCategory() == null
+                                ? "" : f.getCategory().toLowerCase();
+
+                        boolean isDrink =
+        category.contains("drink") ||
+        category.contains("beverage") ||
+        name.contains("milo") ||
+        name.contains("coffee") ||
+        name.contains("juice") ||
+        name.contains("water") ||
+        name.contains("smoothie") ||
+        name.contains("latte") ||
+        name.contains("milk") ||
+        name.contains("tea ");
+                        if (drinkOnly && !isDrink) continue;
+
+                        boolean available =
+                                isAvailableForCombo(f, foodIngredientManager);
+
+                        if (asksUnavailable && available) continue;
+
+                        if (!asksUnavailable && !showAll && !available) {
+                            continue;
+                        }
+
+                        menuReply.append(String.format(
+                                "• %s (%s) — RM %.2f [%s]\n",
+                                f.getName(),
+                                f.getCategory(),
+                                f.getPrice(),
+                                available ? "Available" : "Unavailable"
+                        ));
+
+                        shown++;
+                    }
+                }
+
+                String heading = drinkOnly
+                        ? "SmartBite Drink Menu:\n"
+                        : "SmartBite Food Menu:\n";
+
+                if (shown == 0) {
+                    reply = drinkOnly
+                            ? "No matching drinks were found in the menu."
+                            : "No matching menu items were found.";
+                } else {
+                    reply = heading + menuReply.toString().trim();
                 }
 
             } else {
+
                 String topName = (validFoodCount > 0) ? sortedFoods[0].getName() : "N/A";
                 int topQty = (validFoodCount > 0) ? sortedUnits[0] : 0;
                 String lowName = (validFoodCount > 0) ? sortedFoods[validFoodCount - 1].getName() : "N/A";
@@ -1647,7 +1772,7 @@ if (mainCnt > 0 && drinkCnt > 0) {
          return "";
    }
 
-
+         
     private static String callGeminiQuickChat(String apiKey, String prompt) throws Exception {
         java.net.URL url = new java.net.URL(
            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey

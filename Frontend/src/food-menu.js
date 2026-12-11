@@ -261,13 +261,21 @@ function getMenuItems() {
         );
           
         return {
-          ...item,
-          ...(savedItem || {}),
+  ...item,
+  ...(savedItem || {}),
 
-          // Always use the image mapping from the current source item
-          sheet: item.sheet,
-          position: item.position,
-          image: item.image || null,
+  // Always use the latest Java backend data
+  id: item.id,
+  foodId: item.foodId,
+  name: item.name,
+  price: Number(item.price),
+  category: item.category,
+  description: item.description,
+
+  // Preserve image mapping
+  sheet: item.sheet,
+  position: item.position,
+  image: item.image || null,
 
           // Always preserve backend identity
           id: item.id,
