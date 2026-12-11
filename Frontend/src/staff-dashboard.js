@@ -5602,10 +5602,7 @@ document.getElementById('custom-promo-cancel')
     }
   });
   // Load AI recommendations after the menu is available.
-  window.addEventListener('smartbite:foods-loaded', loadAIRecommendations);
-  if (Array.isArray(vendorMenuItems) && vendorMenuItems.length > 0) {
-    loadAIRecommendations();
-  }
+window.addEventListener('smartbite:foods-loaded', loadAIRecommendations);
 })();
 
 // Staff Sidebar Toggle
