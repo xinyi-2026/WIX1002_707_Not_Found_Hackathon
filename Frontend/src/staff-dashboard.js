@@ -1,5 +1,6 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL;
+  import.meta.env.VITE_API_BASE_URL ||
+  'http://localhost:8080/api';
 
 const dateElement = document.getElementById('current-date');
 
@@ -1205,7 +1206,7 @@ const newFood = {
 
 if (editingFoodId !== null) {
   try {
-    const response = await fetch('http://localhost:8080/api/foods', {
+    const response = await fetch(`${API_BASE_URL}/foods`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json'
