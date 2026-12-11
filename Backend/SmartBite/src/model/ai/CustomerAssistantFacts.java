@@ -19,6 +19,9 @@ final class CustomerAssistantFacts {
         if (normalized.matches(".*\\b(ingredients?|recipe|contains?|made of|made from|what is in|what s in)\\b.*")) {
             return ingredientReply(normalized, foods, ingredients, recipes);
         }
+        if (normalized.matches(".*\\b(price|cost|how much|priced)\\b.*")) {
+            return priceReply(normalized, foods);
+        }
         if (normalized.matches(".*\\b(queue|pending|waiting|ahead)\\b.*")
                 || normalized.contains("in front")
                 || normalized.contains("wait time")
@@ -27,6 +30,22 @@ final class CustomerAssistantFacts {
             return queueReply(orders);
         }
         return null;
+    }
+
+    private static String priceReply(String question, FoodManager foods) {
+        if (foods == null || foods.getCount() == 0) {
+            return "The live menu is temporarily unavailable. Please check the Food Menu.";
+        }
+        for (int i = 0; i < foods.getCount(); i++) {
+            Food food = foods.getFood(i);
+            if (food == null || food.getName() == null) continue;
+            String name = normalize(food.getName());
+            if (name.isEmpty() || !(" " + question + " ").contains(" " + name + " ")) continue;
+            return String.format("%s costs RM %.2f.%s",
+                    food.getName(), food.getPrice(),
+                    food.isAvailable() ? "" : " It is currently unavailable.");
+        }
+        return "I couldn't match that item to the live menu. Please use the exact food name shown in the Food Menu.";
     }
 
     private static String queueReply(OrderManager orders) {
